@@ -95,11 +95,12 @@ export async function POST(req: Request) {
       const line_items: CheckoutLineItem[] = (lineItems || []).map((item: (ItemType | BundleTypeExtended)) => {
         const rawItem = item as (ItemType | BundleTypeExtended) & {
           event_ksuid?: string;
+          checkout_price_id?: string;
           stripe_primary_price_id?: string;
         };
 
         const resolvedEventKsuid = rawItem.parent_event_ksuid || rawItem.event_ksuid || "";
-        const resolvedPriceId = rawItem.stripe_price_id || rawItem.stripe_primary_price_id || "";
+        const resolvedPriceId = rawItem.checkout_price_id || rawItem.stripe_price_id || rawItem.stripe_primary_price_id || "";
 
         return {
           "ksuid": rawItem.ksuid,

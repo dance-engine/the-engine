@@ -38,7 +38,7 @@ export default function SanityPage({
     const background = sectionBackground(section);
     if (!background) return rendered;
     return (
-      <div key={section._key} className={`${sectionBackgroundClasses[background]} ${options.compact ? "h-full" : ""}`}>
+      <div key={section._key} data-slope-fill="" data-section-background="" className={`${sectionBackgroundClasses[background]} ${options.compact ? "h-full" : ""}`}>
         {/* display: contents, so it adds no box; it only swaps out decorations that match the background colour. */}
         {sectionAccentOverrideClasses[background] ? <div className={`contents ${sectionAccentOverrideClasses[background]}`}>{rendered}</div> : rendered}
       </div>

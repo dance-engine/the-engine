@@ -69,3 +69,26 @@ body {
     transform: translateX(-50%);
   }
 }
+
+/* Sloped call to action (modern-edge). The band is skewed 2.5deg about its centre, so its top and bottom edges
+   rise or drop by width × tan(2.5deg) / 2 = 2.19% of the width at each side, leaving a triangle of page
+   background next to it. A neighbour with a colour of its own ([data-slope-fill]) is pulled 2.2% under the band
+   and padded by the same amount (--slope-extend-*), so its colour or image fills the triangle and its content
+   stays where it was. Percentages in margin and padding are of the width, which is what the slope needs.
+   A section colour wrapper takes the padding itself; the section inside it doesn't add it again. */
+[data-slope-fill]:has(+ [data-slope]) {
+  margin-bottom: -2.2%;
+  --slope-extend-bottom: 2.2%;
+}
+[data-slope] + [data-slope-fill] {
+  margin-top: -2.2%;
+  --slope-extend-top: 2.2%;
+}
+[data-section-background] {
+  padding-top: var(--slope-extend-top, 0px);
+  padding-bottom: var(--slope-extend-bottom, 0px);
+}
+[data-section-background] > * {
+  --slope-extend-top: 0px;
+  --slope-extend-bottom: 0px;
+}

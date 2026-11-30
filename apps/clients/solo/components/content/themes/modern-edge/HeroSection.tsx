@@ -20,7 +20,7 @@ export default function HeroSection({ section, project, compact = false }: Secti
   const textCentred = hasFeatureImage ? `w-full [&>*]:mx-auto ${sideBySide ? "md:[&>*]:mx-0" : ""}` : "";
 
   return (
-    <section className="relative isolate flex min-h-80 items-end overflow-hidden bg-de-background-dark px-6 py-16 text-white sm:px-10">
+    <section data-slope-fill="" className="relative isolate flex min-h-80 items-end overflow-hidden bg-de-background-dark px-6 pt-[calc(4rem+var(--slope-extend-top,0px))] pb-[calc(4rem+var(--slope-extend-bottom,0px))] text-white sm:px-10">
       {/* Full-width wide image on desktop; square crop around the hotspot on mobile, where the hero is
           roughly square. object-cover + the hotspot position handle whatever shape the box ends up.
           It's the main image the page waits on, so load it straight away. */}

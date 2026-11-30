@@ -40,7 +40,7 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
     // The org's dark background (Dance Engine navy if not set). --fg is the readable text colour worked out for it
     // (white or near-black); every text, card and outline colour below is made from it, so the section stays
     // readable whatever background the org picks.
-    <section className="bg-[var(--org-custom-background-dark,#01164d)] px-6 py-16 text-(--fg) [--fg:var(--org-custom-background-dark-text,var(--color-white))] sm:px-10">
+    <section data-slope-fill="" className="bg-[var(--org-custom-background-dark,#01164d)] px-6 pt-[calc(4rem+var(--slope-extend-top,0px))] pb-[calc(4rem+var(--slope-extend-bottom,0px))] text-(--fg) [--fg:var(--org-custom-background-dark-text,var(--color-white))] sm:px-10">
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto max-w-3xl text-center">
           {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl"><HeadingText section={section} /></h2>}

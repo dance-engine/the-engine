@@ -7,10 +7,12 @@ import { HeadingText } from "../HeadingText";
 // A band in the org's secondary colour, sloped like the header, with a primary-colour button.
 // The slope is a skewed background layer (centre origin, so top and bottom stay parallel). It spills a little
 // over the neighbouring sections' padding, so the section sits above them (z-10). Keep -skew-y in sync with the header.
+// data-slope lets neighbours with a colour of their own reach under the slope, so no white triangle shows
+// between them (see "Sloped call to action" in app/globals.css).
 // In a section grid (compact) it stays a flat block.
 export default function CallToActionSection({ section, compact = false }: SectionProps<"callToActionSection">) {
   return (
-    <section className={`relative z-10 isolate px-6 text-center text-(--org-color-secondary-text) ${compact ? "h-full bg-(--org-color-secondary) py-8" : "py-16 sm:px-10"}`}>
+    <section data-slope={compact ? undefined : ""} className={`relative z-10 isolate px-6 text-center text-(--org-color-secondary-text) ${compact ? "h-full bg-(--org-color-secondary) py-8" : "py-16 sm:px-10"}`}>
       {!compact && <div aria-hidden="true" className="absolute inset-0 -z-10 -skew-y-[2.5deg] bg-(--org-color-secondary)" />}
       <div className="mx-auto max-w-3xl">
         {section.heading && <h2 className="text-3xl font-black uppercase"><HeadingText section={section} /></h2>}

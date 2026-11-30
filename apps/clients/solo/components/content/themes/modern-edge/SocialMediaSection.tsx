@@ -11,7 +11,7 @@ export default function SocialMediaSection({ section }: SectionProps<"socialMedi
   if (profiles.length === 0) return null;
 
   return (
-    <section className="bg-(--section-bg,var(--color-slate-100)) px-6 py-14 sm:px-10">
+    <section data-slope-fill="" className="bg-(--section-bg,var(--color-slate-100)) px-6 pt-[calc(3.5rem+var(--slope-extend-top,0px))] pb-[calc(3.5rem+var(--slope-extend-bottom,0px))] sm:px-10">
       <div className="mx-auto max-w-5xl text-center">
         {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl"><HeadingText section={section} /></h2>}
         {section.body && <p className="mx-auto mt-4 max-w-2xl text-(--section-muted,var(--color-slate-600))">{section.body}</p>}

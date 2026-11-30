@@ -11,7 +11,7 @@ import { HeadingText } from "../HeadingText";
 // the body in the middle takes the remaining space. Below md the three stack.
 export default function ThreeColumnCalloutSection({ section }: SectionProps<"threeColumnCalloutSection">) {
   return (
-    <section className="bg-black px-6 py-10 text-white sm:px-10">
+    <section data-slope-fill="" className="bg-black px-6 pt-[calc(2.5rem+var(--slope-extend-top,0px))] pb-[calc(2.5rem+var(--slope-extend-bottom,0px))] text-white sm:px-10">
       <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-12">
         <div>
           {section.heading && (

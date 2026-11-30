@@ -1,5 +1,6 @@
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
+import { HeadingText } from "../HeadingText";
 
 export default function SectionGrid({ section, renderSection }: SectionProps<"sectionGrid">) {
   const columns = stegaClean(section.maxColumns) || 3;
@@ -20,7 +21,7 @@ export default function SectionGrid({ section, renderSection }: SectionProps<"se
       <div className="mx-auto max-w-7xl">
         {(section.heading || section.body) && (
           <div className="mx-auto mb-10 max-w-3xl text-center">
-            {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{section.heading}</h2>}
+            {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl"><HeadingText section={section} /></h2>}
             {section.body && <p className="mt-4 text-(--section-muted,var(--color-slate-600))">{section.body}</p>}
           </div>
         )}

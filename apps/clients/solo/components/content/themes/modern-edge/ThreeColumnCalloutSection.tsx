@@ -3,6 +3,7 @@ import Link from "next/link";
 import { LuArrowRight } from "react-icons/lu";
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
+import { HeadingText } from "../HeadingText";
 
 // Same layout as the default callout, with its fixed cerise and lime swapped for the org's colours:
 // the heading highlight in secondary and the button in primary (primary is kept for clickable things).
@@ -15,7 +16,7 @@ export default function ThreeColumnCalloutSection({ section }: SectionProps<"thr
         <div>
           {section.heading && (
             <h2 className="inline box-decoration-clone bg-(--org-color-secondary) px-2 py-1 text-3xl font-black uppercase leading-[1.05] text-(--org-color-secondary-text) sm:text-4xl md:whitespace-nowrap">
-              {section.heading}
+              <HeadingText section={section} />
             </h2>
           )}
         </div>

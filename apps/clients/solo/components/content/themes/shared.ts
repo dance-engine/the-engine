@@ -163,9 +163,46 @@ export const sectionBackgroundClasses: Record<SectionBackground, string> = {
   surfaceDark: `bg-(--section-bg) ${onSectionBackground} [--section-bg:var(--org-custom-surface-dark,var(--theme-fallback-surface-dark,#14275e))] [--section-fg:var(--org-custom-surface-dark-text,var(--theme-fallback-surface-dark-text,var(--color-white)))]`,
 };
 
+/**
+ * On a primary or secondary background, decorations in that same colour (buttons, icons, rules, links, focus rings,
+ * highlight bands) would vanish into it. These classes swap that colour for the section's text colour (white on
+ * dark colours, near-black on light ones), with the section colour as its text, for everything inside.
+ *
+ * They go on an element inside the one with sectionBackgroundClasses: they read the --section-bg and --section-fg
+ * it worked out, and redefining the colours on that same element would make them refer to themselves. Every name a
+ * theme uses for these colours is covered: --org-custom-* (default theme), --org-color-* (modern-edge, event
+ * lists) and --cc-* (classy-candela).
+ */
+export const sectionAccentOverrideClasses: Partial<Record<SectionBackground, string>> = {
+  primary:
+    "[--org-custom-primary:var(--section-fg)] [--org-custom-primary-text:var(--section-bg)] [--org-color-primary:var(--section-fg)] [--org-color-primary-text:var(--section-bg)] [--cc-action:var(--section-fg)] [--cc-action-text:var(--section-bg)]",
+  secondary:
+    "[--org-custom-secondary:var(--section-fg)] [--org-custom-secondary-text:var(--section-bg)] [--org-color-secondary:var(--section-fg)] [--org-color-secondary-text:var(--section-bg)] [--cc-wine:var(--section-fg)] [--cc-wine-text:var(--section-bg)]",
+};
+
 /** The section's background setting, if it has a valid one. */
 export function sectionBackground(section: unknown): SectionBackground | undefined {
   const value = (section as { background?: string } | null)?.background;
   const clean = typeof value === "string" ? value.replace(/[​-‍⁠-⁤﻿]/g, "") : undefined;
   return clean && Object.prototype.hasOwnProperty.call(sectionBackgroundClasses, clean) ? (clean as SectionBackground) : undefined;
+}
+
+/** A section's "Heading size" setting. Normal (or unset) leaves the theme's own heading size alone. */
+export type HeadingSize = "normal" | "big" | "massive";
+
+/**
+ * Big and massive scale the heading relative to the size each theme already gives it (em units on an inner
+ * element), so every theme keeps its own proportions and breakpoints. Class strings are written out in full
+ * so Tailwind finds them.
+ */
+export const headingSizeClasses: Record<Exclude<HeadingSize, "normal">, string> = {
+  big: "block text-[1.35em] leading-[1.15] break-words",
+  massive: "block text-[1.8em] leading-[1.05] break-words",
+};
+
+/** The section's heading size setting, if it has a valid one other than normal. */
+export function headingSize(section: unknown): Exclude<HeadingSize, "normal"> | undefined {
+  const value = (section as { headingSize?: string } | null)?.headingSize;
+  const clean = typeof value === "string" ? value.replace(/[​-‍⁠-⁤﻿]/g, "") : undefined;
+  return clean && Object.prototype.hasOwnProperty.call(headingSizeClasses, clean) ? (clean as Exclude<HeadingSize, "normal">) : undefined;
 }

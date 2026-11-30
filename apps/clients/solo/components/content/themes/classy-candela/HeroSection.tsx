@@ -3,6 +3,7 @@ import PlainOrRichText from "../PlainOrRichText";
 import { hotspotObjectPosition } from "../shared";
 import type { SectionProps } from "../types";
 import { goldRule, onDark } from "./styles";
+import { HeadingText } from "../HeadingText";
 
 // Large serif heading over the photo, which fades into the dark background: from the bottom on phones
 // (text centred over the lower part) and from the left on wider screens (text on the left, photo on the right).
@@ -53,7 +54,7 @@ export default function HeroSection({ section, project, compact = false }: Secti
         <div className={`min-w-0 flex-1 text-center md:text-left ${compact ? "" : "md:max-w-2xl"}`}>
           {section.heading && (
             <h1 className={`text-balance leading-[0.95] ${compact ? "text-4xl" : "text-5xl sm:text-7xl"}`}>
-              {section.heading}
+              <HeadingText section={section} />
             </h1>
           )}
           <span aria-hidden="true" className={`mx-auto mt-6 md:mx-0 ${goldRule}`} />

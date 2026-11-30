@@ -4,6 +4,7 @@ import { stegaClean } from "next-sanity";
 import SanityPicture from "../SanityPicture";
 import { fullSizeImageUrl } from "../shared";
 import type { SectionProps } from "../types";
+import { HeadingText } from "../HeadingText";
 
 export default function ImageTextSection({ section, project, compact = false }: SectionProps<"imageTextSection">) {
   const imagePosition = stegaClean(section.imagePosition);
@@ -91,7 +92,7 @@ export default function ImageTextSection({ section, project, compact = false }: 
           )
         )}
         <div className={`prose prose-slate ${stacked ? "max-w-none" : ""} ${textOrder}`}>
-          {section.heading && <h2>{section.heading}</h2>}
+          {section.heading && <h2><HeadingText section={section} /></h2>}
           {section.body && <PortableText value={section.body} />}
         </div>
       </div>

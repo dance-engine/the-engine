@@ -5,6 +5,7 @@ import SanityPicture from "../SanityPicture";
 import { fullSizeImageUrl } from "../shared";
 import type { SectionProps } from "../types";
 import { goldRule } from "./styles";
+import { HeadingText } from "../HeadingText";
 
 // The default image-and-text layout with square-cornered photos and a gold rule under the heading.
 // In a section grid (compact) it becomes a card: the photo edge to edge on top, the text beneath with a
@@ -92,7 +93,7 @@ export default function ImageTextSection({ section, project, compact = false }: 
         <div className="flex h-full flex-col">
           {imagePosition !== "below" && image}
           <div className={`prose flex-1 px-5 py-4 prose-p:my-2 ${hasImage ? (imagePosition === "below" ? "border-b border-(--cc-gold)/60" : "border-t border-(--cc-gold)/60") : ""}`}>
-            {section.heading && <h2 className="!my-0 text-2xl sm:text-3xl">{section.heading}</h2>}
+            {section.heading && <h2 className="!my-0 text-2xl sm:text-3xl"><HeadingText section={section} /></h2>}
             {section.body && <PortableText value={section.body} />}
           </div>
           {imagePosition === "below" && image}
@@ -108,7 +109,7 @@ export default function ImageTextSection({ section, project, compact = false }: 
         <div className={`prose prose-lg ${stacked ? "max-w-none" : ""} ${textOrder}`}>
           {section.heading && (
             <>
-              <h2 className="!mb-0 text-4xl sm:text-5xl">{section.heading}</h2>
+              <h2 className="!mb-0 text-4xl sm:text-5xl"><HeadingText section={section} /></h2>
               <span aria-hidden="true" className={`my-6 ${goldRule}`} />
             </>
           )}

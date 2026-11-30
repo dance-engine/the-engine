@@ -6,6 +6,7 @@ import type { SanityProjectConfig } from "@/lib/sanity/projects";
 import SanityPicture from "../SanityPicture";
 import { isLogo } from "../shared";
 import type { SectionProps } from "../types";
+import { HeadingText } from "../HeadingText";
 
 // Seconds for one logo to travel its own slot width, so the scroll speed stays the same however many logos there are.
 const SECONDS_PER_LOGO = 3;
@@ -24,7 +25,7 @@ export default function LogoCarouselSection({ section, project }: SectionProps<"
     <section className={contained ? "py-12" : "bg-current/5 py-12 xl:bg-transparent"}>
       <div className={contained ? "mx-6 max-w-6xl rounded-2xl bg-current/5 py-10 sm:mx-10 xl:mx-auto" : "xl:mx-auto xl:w-[calc(100%-5rem)] xl:max-w-[88rem] xl:rounded-2xl xl:bg-current/5 xl:py-10"}>
         {section.heading && (
-          <h2 className="mb-8 px-6 text-center text-sm font-semibold uppercase tracking-widest opacity-70">{section.heading}</h2>
+          <h2 className="mb-8 px-6 text-center text-sm font-semibold uppercase tracking-widest opacity-70"><HeadingText section={section} /></h2>
         )}
         {scrolls ? (
           // Two copies of the list side by side; sliding the track left by one copy's width loops seamlessly.

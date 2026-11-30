@@ -1,6 +1,7 @@
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
 import { goldRule, onSurfaceLight } from "./styles";
+import { HeadingText } from "../HeadingText";
 
 // The default grid with a centred serif heading and gold rule. "Show as cards" gives each item a fine gold
 // border, square corners and the surface-light colour, instead of the default rounded, shadowed card.
@@ -26,7 +27,7 @@ export default function SectionGrid({ section, renderSection }: SectionProps<"se
           <div className="mx-auto mb-10 max-w-3xl text-center">
             {section.heading && (
               <>
-                <h2 className="text-4xl sm:text-5xl">{section.heading}</h2>
+                <h2 className="text-4xl sm:text-5xl"><HeadingText section={section} /></h2>
                 <span aria-hidden="true" className={`mx-auto mt-5 ${goldRule}`} />
               </>
             )}

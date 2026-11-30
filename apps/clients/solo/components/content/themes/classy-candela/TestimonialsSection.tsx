@@ -5,6 +5,7 @@ import SanityPicture from "../SanityPicture";
 import { EXCERPT_HIGHLIGHT_MARK, highlightExcerpt, isTestimonial } from "../shared";
 import type { SectionProps } from "../types";
 import { onWine, smallCaps } from "./styles";
+import { HeadingText } from "../HeadingText";
 
 // The excerpt, highlighted where it appears in the full testimonial: full-strength text on a faint gold wash.
 const quoteComponents: PortableTextComponents = {
@@ -30,7 +31,7 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
       <div className="mx-auto max-w-4xl">
         {(section.heading || section.body) && (
           <div className="mb-10">
-            {section.heading && <h2 className="text-3xl sm:text-4xl">{section.heading}</h2>}
+            {section.heading && <h2 className="text-3xl sm:text-4xl"><HeadingText section={section} /></h2>}
             {section.body && <p className="mx-auto mt-3 max-w-2xl text-(--section-muted)">{section.body}</p>}
           </div>
         )}

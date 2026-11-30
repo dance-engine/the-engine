@@ -2,7 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { PageSection, SanityContentPage } from "@/lib/sanity/content";
 import type { SanityProjectConfig } from "@/lib/sanity/projects";
 import { resolveTheme } from "./themes/registry";
-import { sectionBackground, sectionBackgroundClasses } from "./themes/shared";
+import { sectionAccentOverrideClasses, sectionBackground, sectionBackgroundClasses } from "./themes/shared";
 import type { RenderSectionOptions, SectionProps, SectionType } from "./themes/types";
 
 /** Renders a Sanity page using the org's content theme, falling back to the default theme. */
@@ -39,7 +39,8 @@ export default function SanityPage({
     if (!background) return rendered;
     return (
       <div key={section._key} className={`${sectionBackgroundClasses[background]} ${options.compact ? "h-full" : ""}`}>
-        {rendered}
+        {/* display: contents, so it adds no box; it only swaps out decorations that match the background colour. */}
+        {sectionAccentOverrideClasses[background] ? <div className={`contents ${sectionAccentOverrideClasses[background]}`}>{rendered}</div> : rendered}
       </div>
     );
   };

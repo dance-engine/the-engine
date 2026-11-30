@@ -3,6 +3,7 @@ import Link from "next/link";
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
 import { onSurfaceDark, outlineButtonOnDark } from "./styles";
+import { HeadingText } from "../HeadingText";
 
 // Heading, text and button in three columns on surface dark, divided by fine gold lines
 // (like the evening's timetable). Stacks on phones, with the lines between the rows instead.
@@ -11,7 +12,7 @@ export default function ThreeColumnCalloutSection({ section }: SectionProps<"thr
     <section className={`px-6 py-12 sm:px-10 ${onSurfaceDark}`}>
       <div className="mx-auto grid max-w-6xl items-center divide-y divide-(--cc-gold)/40 md:grid-cols-[minmax(min-content,1fr)_minmax(0,2.2fr)_minmax(10rem,0.9fr)] md:divide-x md:divide-y-0">
         <div className="pb-6 md:pr-10 md:pb-0">
-          {section.heading && <h2 className="text-4xl leading-tight italic sm:text-5xl">{section.heading}</h2>}
+          {section.heading && <h2 className="text-4xl leading-tight italic sm:text-5xl"><HeadingText section={section} /></h2>}
         </div>
         {section.body && (
           // Plain prose: PageShell points its colours at this area's text, so no prose-invert.

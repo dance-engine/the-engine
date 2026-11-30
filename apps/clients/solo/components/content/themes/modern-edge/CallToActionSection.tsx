@@ -2,6 +2,7 @@ import Link from "next/link";
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
 import PlainOrRichText from "../PlainOrRichText";
+import { HeadingText } from "../HeadingText";
 
 // A band in the org's secondary colour, sloped like the header, with a primary-colour button.
 // The slope is a skewed background layer (centre origin, so top and bottom stay parallel). It spills a little
@@ -12,7 +13,7 @@ export default function CallToActionSection({ section, compact = false }: Sectio
     <section className={`relative z-10 isolate px-6 text-center text-(--org-color-secondary-text) ${compact ? "h-full bg-(--org-color-secondary) py-8" : "py-16 sm:px-10"}`}>
       {!compact && <div aria-hidden="true" className="absolute inset-0 -z-10 -skew-y-[2.5deg] bg-(--org-color-secondary)" />}
       <div className="mx-auto max-w-3xl">
-        {section.heading && <h2 className="text-3xl font-black uppercase">{section.heading}</h2>}
+        {section.heading && <h2 className="text-3xl font-black uppercase"><HeadingText section={section} /></h2>}
         <PlainOrRichText value={section.body} className="mt-4 opacity-80" />
         {section.label && section.href && (
           <Link

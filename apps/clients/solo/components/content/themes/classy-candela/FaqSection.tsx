@@ -2,6 +2,7 @@ import { LuPlus } from "react-icons/lu";
 import PlainOrRichText from "../PlainOrRichText";
 import type { SectionProps } from "../types";
 import { goldRule, onSurfaceLight } from "./styles";
+import { HeadingText } from "../HeadingText";
 
 // Serif italic heading with a gold rule, questions between fine gold lines, and a plus on the right
 // (the clickable part, in the primary colour) that turns into a cross when open.
@@ -13,7 +14,7 @@ export default function FaqSection({ section }: SectionProps<"faqSection">) {
       <div className="mx-auto max-w-4xl">
         {section.heading && (
           <>
-            <h2 className="text-4xl italic sm:text-5xl">{section.heading}</h2>
+            <h2 className="text-4xl italic sm:text-5xl"><HeadingText section={section} /></h2>
             <span aria-hidden="true" className={`mt-5 ${goldRule}`} />
           </>
         )}

@@ -2,6 +2,7 @@ import { PortableText } from "@portabletext/react";
 import Link from "next/link";
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
+import { HeadingText } from "../HeadingText";
 
 // The default callout, with the heading on the yellow from the mlf logo instead of the org's secondary colour,
 // and a heading column that's never narrower than its longest word (min-content), so a long one-word heading
@@ -17,7 +18,7 @@ export default function ThreeColumnCalloutSection({ section }: SectionProps<"thr
         <div>
           {section.heading && (
             <h2 className="inline box-decoration-clone bg-[#ffdc6e] px-2 py-1 text-3xl font-black uppercase leading-[1.05] text-slate-950 sm:text-4xl">
-              {section.heading}
+              <HeadingText section={section} />
             </h2>
           )}
         </div>

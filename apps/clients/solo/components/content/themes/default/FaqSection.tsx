@@ -1,12 +1,13 @@
 import { LuChevronDown } from "react-icons/lu";
 import type { SectionProps } from "../types";
 import PlainOrRichText from "../PlainOrRichText";
+import { HeadingText } from "../HeadingText";
 
 export default function FaqSection({ section }: SectionProps<"faqSection">) {
   return (
     <section className="px-6 py-14 sm:px-10">
       <div className="mx-auto max-w-4xl">
-        {section.heading && <h2 className="text-3xl font-bold">{section.heading}</h2>}
+        {section.heading && <h2 className="text-3xl font-bold"><HeadingText section={section} /></h2>}
         <div className="mt-8 divide-y divide-(--section-border,var(--color-slate-200)) border-y border-(--section-border,var(--color-slate-200))">
           {section.items?.map((item) => (
             // Open/close animation on the answer's ::details-content box: height and opacity transition between

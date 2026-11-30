@@ -2,6 +2,7 @@ import { PortableText } from "@portabletext/react";
 import Link from "next/link";
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
+import { HeadingText } from "../HeadingText";
 
 export default function ThreeColumnCalloutSection({ section }: SectionProps<"threeColumnCalloutSection">) {
   return (
@@ -10,7 +11,7 @@ export default function ThreeColumnCalloutSection({ section }: SectionProps<"thr
         <div>
           {section.heading && (
             <h2 className="inline box-decoration-clone bg-[var(--org-custom-secondary,var(--color-cerise-logo))] px-2 py-1 text-3xl font-black uppercase leading-[1.05] text-[var(--org-custom-secondary-text,#1d1719)] sm:text-4xl">
-              {section.heading}
+              <HeadingText section={section} />
             </h2>
           )}
         </div>

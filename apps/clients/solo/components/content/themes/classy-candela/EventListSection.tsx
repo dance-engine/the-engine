@@ -4,6 +4,7 @@ import { getPublicEvents } from "../default/EventListSection";
 import PlainOrRichText from "../PlainOrRichText";
 import type { SectionProps } from "../types";
 import { goldRule, onDark } from "./styles";
+import { HeadingText } from "../HeadingText";
 
 // The shared events carousel on the dark background, under a serif italic heading and gold rule.
 // The carousel's Prev/Next buttons use the primary colour, as they're clickable.
@@ -17,7 +18,7 @@ export default async function EventListSection({ section, organisation }: Sectio
     >
       {(section.heading || section.body) && (
         <div className="mx-auto mb-10 max-w-4xl text-center">
-          {section.heading && <h2 className="text-4xl italic sm:text-5xl">{section.heading}</h2>}
+          {section.heading && <h2 className="text-4xl italic sm:text-5xl"><HeadingText section={section} /></h2>}
           <span aria-hidden="true" className={`mx-auto mt-5 ${goldRule}`} />
           <PlainOrRichText value={section.body} className="mx-auto mt-5 max-w-2xl text-(--section-muted)" />
         </div>

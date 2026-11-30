@@ -4,6 +4,7 @@ import { stegaClean } from "next-sanity";
 import SanityPicture from "../SanityPicture";
 import { EXCERPT_HIGHLIGHT_MARK, highlightExcerpt, isTestimonial } from "../shared";
 import type { SectionProps } from "../types";
+import { HeadingText } from "../HeadingText";
 
 // The excerpt, highlighted where it appears in the full testimonial: the org's secondary colour, solid, with
 // the readable text colour worked out for it (white or near-black). Dance Engine cerise if the org hasn't set one.
@@ -42,7 +43,7 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
     <section className="bg-[var(--org-custom-background-dark,#01164d)] px-6 py-16 text-(--fg) [--fg:var(--org-custom-background-dark-text,var(--color-white))] sm:px-10">
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto max-w-3xl text-center">
-          {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl">{section.heading}</h2>}
+          {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl"><HeadingText section={section} /></h2>}
           {section.body && <p className="mt-4 text-(--fg)/75">{section.body}</p>}
         </div>
         <div className={`mx-auto mt-10 flex flex-wrap justify-center gap-6 ${layout.row}`}>

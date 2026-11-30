@@ -23,6 +23,24 @@ const backgroundField = () =>
     },
   });
 
+// "Heading size" for any section with a heading: scales the theme's own heading size up, so it works in every theme.
+const headingSizeField = () =>
+  defineField({
+    name: "headingSize",
+    title: "Heading size",
+    type: "string",
+    initialValue: "normal",
+    options: {
+      layout: "radio",
+      direction: "horizontal",
+      list: [
+        { title: "Normal", value: "normal" },
+        { title: "Big", value: "big" },
+        { title: "Massive", value: "massive" },
+      ],
+    },
+  });
+
 const blockContent = defineType({
   name: "blockContent",
   title: "Content",
@@ -37,6 +55,7 @@ const heroSection = defineType({
   icon: HomeIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
     defineField({ name: "image", title: "Background image", type: "image", options: { hotspot: true } }),
     defineField({
@@ -66,6 +85,7 @@ const richTextSection = defineType({
   icon: TextIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
     defineField({ name: "body", title: "Body", type: "blockContent" }),
     backgroundField(),
   ],
@@ -85,6 +105,7 @@ const imageTextSection = defineType({
   icon: SplitHorizontalIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
     defineField({ name: "body", title: "Body", type: "blockContent" }),
     defineField({ name: "image", title: "Image", type: "image", options: { hotspot: true } }),
     defineField({
@@ -246,6 +267,7 @@ const callToActionSection = defineType({
   icon: LaunchIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
     defineField({ name: "body", title: "Body", type: "text", rows: 3 }),
     defineField({ name: "label", title: "Button label", type: "string" }),
     defineField({ name: "href", title: "Button link", type: "url", validation: (rule) => rule.uri({ allowRelative: true, scheme: ["http", "https", "mailto", "tel"] }) }),
@@ -266,6 +288,7 @@ const threeColumnCalloutSection = defineType({
       type: "string",
       validation: (rule) => rule.required(),
     }),
+    headingSizeField(),
     defineField({ name: "body", title: "Body", type: "blockContent" }),
     defineField({ name: "label", title: "Button label", type: "string" }),
     defineField({
@@ -346,6 +369,7 @@ const socialMediaSection = defineType({
   icon: ShareIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
     defineField({
       name: "iconStyle",
@@ -445,6 +469,7 @@ const testimonialsSection = defineType({
   icon: CommentIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
     defineField({
       name: "testimonials",
@@ -528,6 +553,7 @@ const logoCarouselSection = defineType({
       description: "Optional. For example, “Used by” or “Our partners”.",
       type: "string",
     }),
+    headingSizeField(),
     defineField({
       name: "logos",
       title: "Logos to show",
@@ -582,6 +608,7 @@ const sectionGrid = defineType({
   icon: ThLargeIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
     defineField({
       name: "maxColumns",
@@ -723,6 +750,7 @@ const faqSection = defineType({
   icon: HelpCircleIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
     defineField({
       name: "items",
       title: "Questions",
@@ -903,6 +931,7 @@ const eventListSection = defineType({
   icon: CalendarIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
     defineField({ name: "body", title: "Body", type: "text", rows: 3 }),
   ],
   preview: {

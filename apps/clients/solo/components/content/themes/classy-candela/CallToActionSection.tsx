@@ -3,6 +3,7 @@ import { stegaClean } from "next-sanity";
 import PlainOrRichText from "../PlainOrRichText";
 import type { SectionProps } from "../types";
 import { onWine } from "./styles";
+import { HeadingText } from "../HeadingText";
 
 // A wine band (secondary) with a serif italic line and one button. The button is the org's primary colour
 // with a gold edge, so it still stands out if primary and secondary are close shades of the same red.
@@ -10,7 +11,7 @@ export default function CallToActionSection({ section, compact = false }: Sectio
   return (
     <section className={`px-6 text-center ${onWine} ${compact ? "h-full py-10" : "py-16 sm:px-10"}`}>
       <div className="mx-auto max-w-3xl">
-        {section.heading && <h2 className="text-4xl italic sm:text-5xl">{section.heading}</h2>}
+        {section.heading && <h2 className="text-4xl italic sm:text-5xl"><HeadingText section={section} /></h2>}
         <PlainOrRichText value={section.body} className="mx-auto mt-4 max-w-xl text-(--section-muted)" />
         {section.label && section.href && (
           <Link

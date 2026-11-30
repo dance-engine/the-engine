@@ -1,6 +1,7 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { MenuJumpSelectInput } from "./MenuJumpSelectInput";
 import { ExcerptPickerInput } from "./ExcerptPickerInput";
+import { HelpTooltipBooleanInput } from "./HelpTooltipBooleanInput";
 import { BulbOutlineIcon, ImagesIcon, TagIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
 
 // "Background colour" for sections that have no colour of their own: one of the org's theme colours
@@ -188,12 +189,13 @@ const imageTextSection = defineType({
       name: "imageBreakOut",
       title: "Break out of box",
       type: "boolean",
+      description:
+        "Lets the image stick out of the coloured band. Above or below the text: out of that edge. Left or right: out of the top, or with the text centred, out of the top and bottom when the image is taller than the text.",
       initialValue: false,
-      // Only for a full-width image above or below the text on a coloured background.
-      hidden: ({ parent }) => {
-        const section = parent as { imagePosition?: string; background?: string } | undefined;
-        return !section?.background || (section.imagePosition !== "above" && section.imagePosition !== "below");
-      },
+      // The explanation is long, so it sits behind a (?) icon beside the title.
+      components: { input: HelpTooltipBooleanInput },
+      // Only on a coloured background, where there's a band to break out of.
+      hidden: ({ parent }) => !(parent as { background?: string } | undefined)?.background,
     }),
     backgroundField(),
   ],

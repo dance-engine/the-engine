@@ -16,14 +16,28 @@ export default function ImageTextSection({ section, project, compact = false }: 
   // (phones always stack with the image first).
   const imageOrder = stacked ? (imageFirst ? "order-1" : "order-2") : imageFirst ? "md:order-1" : "md:order-2";
   const textOrder = stacked ? (imageFirst ? "order-2" : "order-1") : imageFirst ? "md:order-2" : "md:order-1";
-  // "Break out of box" (offered for a full-width image above or below the text on a background colour): the image
+  // "Break out of box" (offered on a background colour): a full-width image above or below the text
   // sticks out of the coloured band on its own edge: 5rem at the top, 3rem at the bottom. Its margin on that side is pulled in by the section's
   // padding plus that amount (py-14 is 3.5rem: -mt-34 is 8.5rem, -mb-26 is 6.5rem), and relative z-10 draws it on top. A matching margin outside
   // the section keeps it off the neighbouring section; with a background colour this margin passes through the
   // colour wrapper (which has no padding), so the gap is page background, outside the band.
-  const breaksOut = !compact && stacked && Boolean(section.imageBreakOut) && Boolean(stegaClean(section.background));
-  const overhang = !breaksOut ? "" : imageFirst ? "relative z-10 -mt-34" : "relative z-10 -mb-26";
-  const overhangSpace = !breaksOut ? "" : imageFirst ? "mt-20" : "mb-12";
+  const breaksOut = !compact && Boolean(section.imageBreakOut) && Boolean(stegaClean(section.background));
+  // Side by side (left or right), the image breaks out where it's aligned. Level with the top: it always sticks out
+  // of the top of the band, like an image above. Centred: it gets the same pull at the bottom from md up, so the row
+  // is only as tall as the image minus both pulls. An image taller than the text by more than that sticks out of the
+  // top and bottom equally (by up to 5rem); a shorter one stays inside the band, centred on the text as usual.
+  // On phones the image is stacked first, so it only breaks out of the top.
+  const centred = stegaClean(section.verticalAlignment) === "center";
+  const overhang = !breaksOut
+    ? ""
+    : stacked
+      ? imageFirst ? "relative z-10 -mt-34" : "relative z-10 -mb-26"
+      : `relative z-10 -mt-34 ${centred ? "md:-mb-34" : ""}`;
+  const overhangSpace = !breaksOut
+    ? ""
+    : stacked
+      ? imageFirst ? "mt-20" : "mb-12"
+      : `mt-20 ${centred ? "md:mb-20" : ""}`;
   // Sanity "Text alignment": the text level with the top of the image (the default) or centred on it.
   // Only matters side by side (md up); stacked, the text is under the image either way.
   const alignText = stegaClean(section.verticalAlignment) === "center" ? "md:items-center" : "md:items-start";

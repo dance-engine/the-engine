@@ -25,9 +25,23 @@ export default function ImageTextSection({ section, project, compact = false }: 
   // padding plus that amount (py-16 is 4rem: -mt-36 is 9rem, -mb-28 is 7rem), and relative z-10 draws it on top. A matching margin outside
   // the section keeps it off the neighbouring section; with a background colour this margin passes through the
   // colour wrapper (which has no padding), so the gap is page background, outside the band.
-  const breaksOut = !compact && stacked && Boolean(section.imageBreakOut) && Boolean(stegaClean(section.background));
-  const overhang = !breaksOut ? "" : imageFirst ? "relative z-10 -mt-36" : "relative z-10 -mb-28";
-  const overhangSpace = !breaksOut ? "" : imageFirst ? "mt-20" : "mb-12";
+  const breaksOut = !compact && Boolean(section.imageBreakOut) && Boolean(stegaClean(section.background));
+  // Side by side (left or right), the image breaks out where it's aligned. Level with the top: it always sticks out
+  // of the top of the band, like an image above. Centred: it gets the same pull at the bottom from md up, so the row
+  // is only as tall as the image minus both pulls. An image taller than the text by more than that sticks out of the
+  // top and bottom equally (by up to 5rem); a shorter one stays inside the band, centred on the text as usual.
+  // On phones the image is stacked first, so it only breaks out of the top.
+  const centred = stegaClean(section.verticalAlignment) === "center";
+  const overhang = !breaksOut
+    ? ""
+    : stacked
+      ? imageFirst ? "relative z-10 -mt-36" : "relative z-10 -mb-28"
+      : `relative z-10 -mt-36 ${centred ? "md:-mb-36" : ""}`;
+  const overhangSpace = !breaksOut
+    ? ""
+    : stacked
+      ? imageFirst ? "mt-20" : "mb-12"
+      : `mt-20 ${centred ? "md:mb-20" : ""}`;
   // Sanity "Text alignment": level with the top of the image or centred on it. Side by side (md up) only.
   const alignText = stegaClean(section.verticalAlignment) === "center" ? "md:items-center" : "md:items-start";
   const imageWidth = stegaClean(section.imageWidth) || "1/2";

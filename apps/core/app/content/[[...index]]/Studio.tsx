@@ -8,6 +8,11 @@ import { PageEditorShell } from "../../lib/sanity/PageEditorShell";
 import { createPublishWithLinkedProfilesAction } from "../../lib/sanity/PublishWithLinkedProfilesAction";
 import { schemaTypes } from "../../lib/sanity/schemaTypes";
 
+// Sanity spaces an object's fields 52px apart (Stack space 6). Tighten that to 24px for a more compact form.
+// PageEditorShell wraps every object input's field list in [data-compact-fields]; the Stack directly inside it
+// is that list, so nested inputs and other stacks keep their own spacing.
+const COMPACT_FORM_CSS = `[data-compact-fields] > [data-ui="Stack"] { grid-gap: 1.5rem !important; gap: 1.5rem !important; }`;
+
 // Organisations with single_page_site enabled serve the "home" page at the site root.
 const HOME_PAGE_SLUG = "home";
 
@@ -116,5 +121,10 @@ export default function ContentStudio({
     },
   });
 
-  return <Studio config={config} />;
+  return (
+    <>
+      <style>{COMPACT_FORM_CSS}</style>
+      <Studio config={config} />
+    </>
+  );
 }

@@ -1,15 +1,27 @@
 "use client";
 
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { Card, Stack, Text } from "@sanity/ui";
 import type { InputProps, ObjectInputProps } from "sanity";
 
-export function PageEditorShell(props: InputProps) {
-  if (props.id !== "root" || props.schemaType.name !== "page") {
-    return props.renderDefault(props);
-  }
+// Marks an object input's field list so the Studio's compact form style (see COMPACT_FORM_CSS in Studio.tsx) can
+// tighten the gap between its fields. display: contents, so the wrapper itself adds no box.
+function CompactFields({ children }: { children: ReactNode }) {
+  return (
+    <div data-compact-fields="" style={{ display: "contents" }}>
+      {children}
+    </div>
+  );
+}
 
-  return <PageRootInput {...(props as ObjectInputProps)} />;
+export function PageEditorShell(props: InputProps) {
+  if (props.id === "root" && props.schemaType.name === "page") {
+    return <PageRootInput {...(props as ObjectInputProps)} />;
+  }
+  if (props.schemaType.jsonType === "object") {
+    return <CompactFields>{props.renderDefault(props)}</CompactFields>;
+  }
+  return props.renderDefault(props);
 }
 
 function PageRootInput(props: ObjectInputProps) {
@@ -31,7 +43,7 @@ function PageRootInput(props: ObjectInputProps) {
           Arrange sections under Content. Title, address and search settings are under Page settings. Changes save automatically as a draft.
         </Text>
       </Card>
-      {props.renderDefault(props)}
+      <CompactFields>{props.renderDefault(props)}</CompactFields>
     </Stack>
   );
 }

@@ -7,7 +7,7 @@ import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import { readableText } from "@dance-engine/ui/event/lib/organisationTheme";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaTiktok, FaXTwitter, FaYoutube } from "react-icons/fa6";
 import { LuAtSign } from "react-icons/lu";
-import type { SocialProfile, Testimonial } from "@/lib/sanity/content";
+import type { Logo, SocialProfile, Testimonial } from "@/lib/sanity/content";
 import type { SanityProjectConfig } from "@/lib/sanity/projects";
 
 type SanityImageSource = Parameters<ReturnType<typeof createImageUrlBuilder>["image"]>[0];
@@ -76,6 +76,13 @@ export function isTestimonial(testimonial: Testimonial | null): testimonial is T
   return Boolean(testimonial?.name && testimonial.shortQuote);
 }
 
+// The highlighted-excerpt matcher is shared with the Studio's excerpt picker, so both agree on what matches.
+export { EXCERPT_HIGHLIGHT_MARK, highlightExcerpt } from "@dance-engine/utils/testimonial-excerpt";
+
+export function isLogo(logo: Logo | null): logo is Logo {
+  return Boolean(logo?._id && logo.image?.asset);
+}
+
 type OrgColourKey =
   | "colour_primary"
   | "colour_secondary"
@@ -122,4 +129,43 @@ export function orgCustomColourVariables(org: OrganisationType | null | undefine
     ...(surfaceLight && { "--org-custom-surface-light": surfaceLight, "--org-custom-surface-light-text": readableText(surfaceLight) }),
     ...(surfaceDark && { "--org-custom-surface-dark": surfaceDark, "--org-custom-surface-dark-text": readableText(surfaceDark) }),
   } as CSSProperties;
+}
+
+/** A section's "Background colour" setting: one of the org's theme colours, or unset for the theme's own look. */
+export type SectionBackground = "primary" | "secondary" | "backgroundLight" | "backgroundDark" | "surfaceLight" | "surfaceDark";
+
+// Text and rich text (.prose) take the area's colours: muted text at 75%, borders at 20%, links in the text colour.
+const onSectionBackground = [
+  "text-(--section-fg) [--section-muted:color-mix(in_srgb,var(--section-fg)_75%,transparent)] [--section-border:color-mix(in_srgb,var(--section-fg)_20%,transparent)]",
+  "[&_.prose]:[--tw-prose-body:var(--section-fg)] [&_.prose]:[--tw-prose-headings:var(--section-fg)]",
+  "[&_.prose]:[--tw-prose-lead:var(--section-fg)] [&_.prose]:[--tw-prose-bold:var(--section-fg)]",
+  "[&_.prose]:[--tw-prose-links:var(--section-fg)] [&_.prose]:[--tw-prose-quotes:var(--section-fg)]",
+  "[&_.prose]:[--tw-prose-counters:var(--section-muted)] [&_.prose]:[--tw-prose-bullets:var(--section-muted)]",
+  "[&_.prose]:[--tw-prose-captions:var(--section-muted)] [&_.prose]:[--tw-prose-quote-borders:var(--section-muted)]",
+  "[&_.prose]:[--tw-prose-hr:var(--section-border)] [&_.prose]:[--tw-prose-th-borders:var(--section-border)] [&_.prose]:[--tw-prose-td-borders:var(--section-border)]",
+].join(" ");
+
+/**
+ * Classes that paint a section in one of the org's theme colours (core app → Settings → Theme), with the
+ * readable text worked out for it. They also set --section-bg and --section-fg, which sections without their
+ * own colour already read, so a section that paints its own --section-bg background shows the chosen colour too.
+ *
+ * Colours the org hasn't set fall back to the theme's --theme-fallback-* variables (classy-candela sets these
+ * from its palette in PageShell), then to Dance Engine colours. Class strings are written out in full so
+ * Tailwind finds them.
+ */
+export const sectionBackgroundClasses: Record<SectionBackground, string> = {
+  primary: `bg-(--section-bg) ${onSectionBackground} [--section-bg:var(--org-custom-primary,var(--theme-fallback-primary,var(--color-keppel-on-light)))] [--section-fg:var(--org-custom-primary-text,var(--theme-fallback-primary-text,var(--color-white)))]`,
+  secondary: `bg-(--section-bg) ${onSectionBackground} [--section-bg:var(--org-custom-secondary,var(--theme-fallback-secondary,var(--color-cerise-on-light)))] [--section-fg:var(--org-custom-secondary-text,var(--theme-fallback-secondary-text,var(--color-white)))]`,
+  backgroundLight: `bg-(--section-bg) ${onSectionBackground} [--section-bg:var(--org-custom-background-light,var(--theme-fallback-background-light,#f0eefc))] [--section-fg:var(--org-custom-background-light-text,var(--theme-fallback-background-light-text,var(--color-slate-900)))]`,
+  backgroundDark: `bg-(--section-bg) ${onSectionBackground} [--section-bg:var(--org-custom-background-dark,var(--theme-fallback-background-dark,var(--color-de-background-dark)))] [--section-fg:var(--org-custom-background-dark-text,var(--theme-fallback-background-dark-text,var(--color-white)))]`,
+  surfaceLight: `bg-(--section-bg) ${onSectionBackground} [--section-bg:var(--org-custom-surface-light,var(--theme-fallback-surface-light,var(--color-slate-100)))] [--section-fg:var(--org-custom-surface-light-text,var(--theme-fallback-surface-light-text,var(--color-slate-900)))]`,
+  surfaceDark: `bg-(--section-bg) ${onSectionBackground} [--section-bg:var(--org-custom-surface-dark,var(--theme-fallback-surface-dark,#14275e))] [--section-fg:var(--org-custom-surface-dark-text,var(--theme-fallback-surface-dark-text,var(--color-white)))]`,
+};
+
+/** The section's background setting, if it has a valid one. */
+export function sectionBackground(section: unknown): SectionBackground | undefined {
+  const value = (section as { background?: string } | null)?.background;
+  const clean = typeof value === "string" ? value.replace(/[​-‍⁠-⁤﻿]/g, "") : undefined;
+  return clean && Object.prototype.hasOwnProperty.call(sectionBackgroundClasses, clean) ? (clean as SectionBackground) : undefined;
 }

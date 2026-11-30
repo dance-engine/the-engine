@@ -6,6 +6,7 @@ import Header from "./Header";
 import HeroSection from "./HeroSection";
 import ImageSection from "./ImageSection";
 import ImageTextSection from "./ImageTextSection";
+import LogoCarouselSection from "./LogoCarouselSection";
 import MenuJumpSection from "./MenuJumpSection";
 import MenuSection from "./MenuSection";
 import PageShell from "./PageShell";
@@ -30,6 +31,7 @@ const defaultTheme: ResolvedTheme = {
     threeColumnCalloutSection: ThreeColumnCalloutSection,
     socialMediaSection: SocialMediaSection,
     testimonialsSection: TestimonialsSection,
+    logoCarouselSection: LogoCarouselSection,
     sectionGrid: SectionGrid,
     sidebarSection: SidebarSection,
     menuSection: MenuSection,

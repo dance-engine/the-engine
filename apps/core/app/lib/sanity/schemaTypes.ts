@@ -1,6 +1,27 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { MenuJumpSelectInput } from "./MenuJumpSelectInput";
-import { BulbOutlineIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
+import { ExcerptPickerInput } from "./ExcerptPickerInput";
+import { BulbOutlineIcon, ImagesIcon, TagIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
+
+// "Background colour" for sections that have no colour of their own: one of the org's theme colours
+// (core app → Settings → Theme), or left empty for the theme's usual look. Text colours follow automatically.
+const backgroundField = () =>
+  defineField({
+    name: "background",
+    title: "Background colour",
+    description: "Optional. Uses the organisation's theme colours; text switches to stay readable.",
+    type: "string",
+    options: {
+      list: [
+        { title: "Primary", value: "primary" },
+        { title: "Secondary", value: "secondary" },
+        { title: "Background light", value: "backgroundLight" },
+        { title: "Background dark", value: "backgroundDark" },
+        { title: "Surface light", value: "surfaceLight" },
+        { title: "Surface dark", value: "surfaceDark" },
+      ],
+    },
+  });
 
 const blockContent = defineType({
   name: "blockContent",
@@ -46,9 +67,16 @@ const richTextSection = defineType({
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({ name: "body", title: "Body", type: "blockContent" }),
+    backgroundField(),
   ],
   preview: { select: { title: "heading" }, prepare: ({ title }) => ({ title: title || "Untitled text section", subtitle: "Text" }) },
 });
+
+// Image above or below the text: full width and stacked, so the side-by-side options (width, text alignment) don't apply.
+function isStackedImagePosition(parent: unknown) {
+  const position = (parent as { imagePosition?: string } | undefined)?.imagePosition;
+  return position === "above" || position === "below";
+}
 
 const imageTextSection = defineType({
   name: "imageTextSection",
@@ -87,10 +115,28 @@ const imageTextSection = defineType({
       initialValue: "original",
     }),
     defineField({
+      name: "imagePosition",
+      title: "Image position",
+      description: "Above or below makes the image full width, with the text stacked with it.",
+      type: "string",
+      initialValue: "left",
+      options: {
+        layout: "radio",
+        direction: "horizontal",
+        list: [
+          { title: "Left", value: "left" },
+          { title: "Right", value: "right" },
+          { title: "Above the text", value: "above" },
+          { title: "Below the text", value: "below" },
+        ],
+      },
+    }),
+    defineField({
       name: "imageWidth",
       title: "Image width",
       description: "How much of the row the image takes on larger screens; the text gets the rest. On phones the image and text stack.",
       type: "string",
+      hidden: ({ parent }) => isStackedImagePosition(parent),
       options: {
         layout: "radio",
         list: [
@@ -101,12 +147,12 @@ const imageTextSection = defineType({
       },
       initialValue: "1/2",
     }),
-    defineField({ name: "imagePosition", title: "Image position", type: "string", initialValue: "left", options: { layout: "radio", list: [{ title: "Left", value: "left" }, { title: "Right", value: "right" }] } }),
     defineField({
       name: "verticalAlignment",
       title: "Text alignment",
       description: "Where the text sits next to the image on larger screens: level with the top of the image, or centred on it. On phones the image and text stack.",
       type: "string",
+      hidden: ({ parent }) => isStackedImagePosition(parent),
       options: {
         layout: "radio",
         direction: "horizontal",
@@ -117,6 +163,18 @@ const imageTextSection = defineType({
       },
       initialValue: "top",
     }),
+    defineField({
+      name: "imageBreakOut",
+      title: "Break out of box",
+      type: "boolean",
+      initialValue: false,
+      // Only for a full-width image above or below the text on a coloured background.
+      hidden: ({ parent }) => {
+        const section = parent as { imagePosition?: string; background?: string } | undefined;
+        return !section?.background || (section.imagePosition !== "above" && section.imagePosition !== "below");
+      },
+    }),
+    backgroundField(),
   ],
   preview: { select: { title: "heading", media: "image" }, prepare: ({ title, media }) => ({ title: title || "Untitled image section", subtitle: "Image and text", media }) },
 });
@@ -169,6 +227,7 @@ const imageSection = defineType({
         scheme: ["http", "https", "mailto", "tel"],
       }),
     }),
+    backgroundField(),
   ],
   preview: {
     select: { title: "image.alt", media: "image" },
@@ -315,6 +374,7 @@ const socialMediaSection = defineType({
       ],
       validation: (rule) => rule.unique(),
     }),
+    backgroundField(),
   ],
   preview: {
     select: { title: "heading", profiles: "profiles" },
@@ -358,8 +418,9 @@ const testimonial = defineType({
     defineField({
       name: "shortQuote",
       title: "Highlighted excerpt",
-      description: "A short, pithy excerpt copied from the full testimonial.",
+      description: "A short, pithy part of the full testimonial, highlighted where it appears. Select it in the testimonial below and press Highlight selection. If it doesn't match the full testimonial word for word, the website shows it separately instead.",
       type: "text",
+      components: { input: ExcerptPickerInput },
       rows: 2,
       validation: (rule) => [
         rule.required(),
@@ -392,12 +453,124 @@ const testimonialsSection = defineType({
       of: [defineArrayMember({ type: "reference", to: [{ type: "testimonial" }], weak: true })],
       validation: (rule) => rule.unique(),
     }),
+    defineField({
+      name: "imageDisplay",
+      title: "Photo",
+      description: "How each testimonial's photo is shown, for testimonials that have one.",
+      type: "string",
+      initialValue: "card",
+      options: {
+        layout: "radio",
+        list: [
+          { title: "In the card: beside the text when there's room, otherwise above it", value: "card" },
+          { title: "Small, with the name", value: "name" },
+          { title: "Hidden", value: "hidden" },
+        ],
+      },
+    }),
   ],
   preview: {
     select: { title: "heading", testimonials: "testimonials" },
     prepare: ({ title, testimonials }) => ({
       title: title || "Testimonials",
       subtitle: `${Array.isArray(testimonials) ? testimonials.length : 0} testimonial${Array.isArray(testimonials) && testimonials.length === 1 ? "" : "s"}`,
+    }),
+  },
+});
+
+const logo = defineType({
+  name: "logo",
+  title: "Logo",
+  type: "document",
+  icon: TagIcon,
+  fields: [
+    defineField({
+      name: "name",
+      title: "Name",
+      description: "Who the logo belongs to. Used to find it in lists and as its description for screen readers.",
+      type: "string",
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "image",
+      title: "Logo",
+      description: "A transparent PNG or SVG works best.",
+      type: "image",
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "link",
+      title: "Link",
+      description: "Optional. Use a path such as /about for pages on this site, or a full address (https://…) for other sites, which opens in a new tab.",
+      type: "url",
+      validation: (rule) => rule.uri({ allowRelative: true, scheme: ["http", "https"] }),
+    }),
+  ],
+  preview: {
+    select: { title: "name", subtitle: "link", media: "image" },
+    prepare: ({ title, subtitle, media }) => ({
+      title: title || "Unnamed logo",
+      subtitle: subtitle || "No link",
+      media,
+    }),
+  },
+});
+
+const logoCarouselSection = defineType({
+  name: "logoCarouselSection",
+  title: "Logo carousel",
+  type: "object",
+  icon: ImagesIcon,
+  fields: [
+    defineField({
+      name: "heading",
+      title: "Heading",
+      description: "Optional. For example, “Used by” or “Our partners”.",
+      type: "string",
+    }),
+    defineField({
+      name: "logos",
+      title: "Logos to show",
+      description: "Logos are shared, so a change to one updates every page that shows it.",
+      type: "array",
+      of: [defineArrayMember({ type: "reference", to: [{ type: "logo" }], weak: true })],
+      validation: (rule) => rule.unique(),
+    }),
+    defineField({
+      name: "width",
+      title: "Width",
+      type: "string",
+      initialValue: "full",
+      options: {
+        layout: "radio",
+        direction: "horizontal",
+        list: [
+          { title: "Full width", value: "full" },
+          { title: "Contained", value: "contained" },
+        ],
+      },
+    }),
+    defineField({
+      name: "motion",
+      title: "Display",
+      type: "string",
+      initialValue: "scroll",
+      options: {
+        layout: "radio",
+        direction: "horizontal",
+        list: [
+          { title: "Scrolling", value: "scroll" },
+          { title: "Still row", value: "static" },
+        ],
+      },
+    }),
+    backgroundField(),
+  ],
+  preview: {
+    select: { title: "heading", logos: "logos" },
+    prepare: ({ title, logos }) => ({
+      title: title || "Logo carousel",
+      subtitle: `${Array.isArray(logos) ? logos.length : 0} logo${Array.isArray(logos) && logos.length === 1 ? "" : "s"}`,
     }),
   },
 });
@@ -451,6 +624,7 @@ const sectionGrid = defineType({
         defineArrayMember({ type: "faqSection" }),
       ],
     }),
+    backgroundField(),
   ],
   preview: {
     select: { title: "heading", items: "items", maxColumns: "maxColumns" },
@@ -514,6 +688,7 @@ const sidebarSection = defineType({
       type: "array",
       of: columnSectionMembers(),
     }),
+    backgroundField(),
   ],
   preview: {
     select: { main: "main", sidebar: "sidebar", sidebarPosition: "sidebarPosition" },
@@ -554,6 +729,7 @@ const faqSection = defineType({
       type: "array",
       of: [defineArrayMember({ type: "faqItem" })],
     }),
+    backgroundField(),
   ],
   preview: {
     select: { title: "heading", items: "items" },
@@ -612,6 +788,7 @@ const menuJumpSection = defineType({
           return duplicate ? "Another menu jump on this page already uses this anchor" : true;
         }),
     }),
+    backgroundField(),
   ],
   preview: {
     select: { title: "title", anchor: "anchor.current", showTitle: "showTitle" },
@@ -776,9 +953,9 @@ const page = defineType({
     defineField({ name: "title", title: "Page title", type: "string", group: "settings", validation: (rule) => rule.required() }),
     defineField({ name: "slug", title: "Page address", type: "slug", group: "settings", options: { source: "title" }, validation: (rule) => rule.required() }),
     defineField({ name: "seoDescription", title: "Search description", type: "text", group: "settings", rows: 3 }),
-    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", group: "content", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" })] }),
+    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", group: "content", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "logoCarouselSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" })] }),
   ],
   preview: { select: { title: "title", subtitle: "slug.current" } },
 });
 
-export const schemaTypes = [blockContent, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, site, page];
+export const schemaTypes = [blockContent, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, logo, logoCarouselSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, site, page];

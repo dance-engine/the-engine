@@ -12,7 +12,21 @@ import { goldRule } from "./styles";
 export default function ImageTextSection({ section, project, compact = false }: SectionProps<"imageTextSection">) {
   const imagePosition = stegaClean(section.imagePosition);
   const imageAspectRatio = stegaClean(section.imageAspectRatio) || "original";
-  const imageFirst = imagePosition !== "right";
+  // Above or below: the image is full width and stacked with the text at every screen size.
+  const stacked = imagePosition === "above" || imagePosition === "below";
+  const imageFirst = stacked ? imagePosition === "above" : imagePosition !== "right";
+  // Screen order of image and text: at every width when stacked, from md up when side by side
+  // (phones always stack with the image first). Cards (compact) only honour "below".
+  const imageOrder = stacked ? (imageFirst ? "order-1" : "order-2") : imageFirst ? "md:order-1" : "md:order-2";
+  const textOrder = stacked ? (imageFirst ? "order-2" : "order-1") : imageFirst ? "md:order-2" : "md:order-1";
+  // "Break out of box" (offered for a full-width image above or below the text on a background colour): the image
+  // sticks out of the coloured band on its own edge: 5rem at the top, 3rem at the bottom. Its margin on that side is pulled in by the section's
+  // padding plus that amount (py-16 is 4rem: -mt-36 is 9rem, -mb-28 is 7rem), and relative z-10 draws it on top. A matching margin outside
+  // the section keeps it off the neighbouring section; with a background colour this margin passes through the
+  // colour wrapper (which has no padding), so the gap is page background, outside the band.
+  const breaksOut = !compact && stacked && Boolean(section.imageBreakOut) && Boolean(stegaClean(section.background));
+  const overhang = !breaksOut ? "" : imageFirst ? "relative z-10 -mt-36" : "relative z-10 -mb-28";
+  const overhangSpace = !breaksOut ? "" : imageFirst ? "mt-20" : "mb-12";
   // Sanity "Text alignment": level with the top of the image or centred on it. Side by side (md up) only.
   const alignText = stegaClean(section.verticalAlignment) === "center" ? "md:items-center" : "md:items-start";
   const imageWidth = stegaClean(section.imageWidth) || "1/2";
@@ -23,7 +37,9 @@ export default function ImageTextSection({ section, project, compact = false }: 
   }[imageWidth];
   const imageSizes = compact
     ? "(min-width: 1024px) 400px, (min-width: 640px) 50vw, 100vw"
-    : {
+    : stacked
+      ? "(min-width: 1152px) 1152px, 100vw"
+      : {
         "1/3": "(min-width: 1152px) 360px, (min-width: 768px) 33vw, 100vw",
         "1/2": "(min-width: 1152px) 560px, (min-width: 768px) 50vw, 100vw",
         "2/3": "(min-width: 1152px) 750px, (min-width: 768px) 67vw, 100vw",
@@ -44,7 +60,8 @@ export default function ImageTextSection({ section, project, compact = false }: 
   const pictureProps = {
     project,
     image: section.image,
-    shape: { aspect, widths: [480, 800, 1200, 1600] },
+    // Stacked images are full width, so offer larger files.
+    shape: { aspect, widths: stacked && !compact ? [640, 1152, 1600, 2304] : [480, 800, 1200, 1600] },
     sizes: imageSizes,
     loading: "lazy",
     alt: section.image?.alt || "",
@@ -53,7 +70,7 @@ export default function ImageTextSection({ section, project, compact = false }: 
 
   const image = hasImage && (
     section.imageHref ? (
-      <Link href={stegaClean(section.imageHref)} className={`${linkFocus} ${compact ? "" : imageFirst ? "md:order-1" : "md:order-2"}`}>
+      <Link href={stegaClean(section.imageHref)} className={`${linkFocus} ${compact ? "" : `${imageOrder} ${overhang}`}`}>
         <SanityPicture {...pictureProps} className={`${imageClassName} transition hover:opacity-90`} />
       </Link>
     ) : (
@@ -62,7 +79,7 @@ export default function ImageTextSection({ section, project, compact = false }: 
         href={fullSizeImageUrl(project, section.image)}
         target="_blank"
         rel="noreferrer"
-        className={`${linkFocus} cursor-zoom-in ${compact ? "" : imageFirst ? "md:order-1" : "md:order-2"}`}
+        className={`${linkFocus} cursor-zoom-in ${compact ? "" : `${imageOrder} ${overhang}`}`}
       >
         <SanityPicture {...pictureProps} className={imageClassName} />
       </a>
@@ -73,21 +90,22 @@ export default function ImageTextSection({ section, project, compact = false }: 
     return (
       <section className="h-full bg-(--section-bg)">
         <div className="flex h-full flex-col">
-          {image}
-          <div className={`prose flex-1 px-5 py-4 prose-p:my-2 ${hasImage ? "border-t border-(--cc-gold)/60" : ""}`}>
+          {imagePosition !== "below" && image}
+          <div className={`prose flex-1 px-5 py-4 prose-p:my-2 ${hasImage ? (imagePosition === "below" ? "border-b border-(--cc-gold)/60" : "border-t border-(--cc-gold)/60") : ""}`}>
             {section.heading && <h2 className="!my-0 text-2xl sm:text-3xl">{section.heading}</h2>}
             {section.body && <PortableText value={section.body} />}
           </div>
+          {imagePosition === "below" && image}
         </div>
       </section>
     );
   }
 
   return (
-    <section className="bg-(--section-bg) px-6 py-16 sm:px-10">
-      <div className={`mx-auto grid max-w-6xl items-start gap-10 md:gap-14 ${columns} ${alignText}`}>
+    <section className={`bg-(--section-bg) px-6 py-16 sm:px-10 ${overhangSpace}`}>
+      <div className={`mx-auto grid max-w-6xl items-start gap-10 md:gap-14 ${stacked ? "" : `${columns} ${alignText}`}`}>
         {image}
-        <div className={`prose prose-lg ${imageFirst ? "md:order-2" : "md:order-1"}`}>
+        <div className={`prose prose-lg ${stacked ? "max-w-none" : ""} ${textOrder}`}>
           {section.heading && (
             <>
               <h2 className="!mb-0 text-4xl sm:text-5xl">{section.heading}</h2>

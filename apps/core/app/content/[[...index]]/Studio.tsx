@@ -65,6 +65,7 @@ export default function ContentStudio({
             builder.listItem().title("Site settings").schemaType("site").child(builder.document().schemaType("site").documentId("site-primary").title("Site settings")),
             builder.listItem().title("Social media").schemaType("socialProfile").child(builder.documentTypeList("socialProfile").title("Social media")),
             builder.listItem().title("Testimonials").schemaType("testimonial").child(builder.documentTypeList("testimonial").title("Testimonials")),
+            builder.listItem().title("Logos").schemaType("logo").child(builder.documentTypeList("logo").title("Logos")),
           ]),
       }),
       ...(previewOrigin ? [presentationTool({

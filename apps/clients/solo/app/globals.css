@@ -62,3 +62,10 @@ body {
   --font-heading-latin-soul: var(--font-shadows-into-light-two);
   --font-classy: var(--font-cormorant-garamond);
 }
+
+/* Logo carousel section: slides the track left by one copy of the logo list, then loops. */
+@keyframes logo-marquee {
+  to {
+    transform: translateX(-50%);
+  }
+}

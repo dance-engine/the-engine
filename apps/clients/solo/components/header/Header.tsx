@@ -1,7 +1,9 @@
 import { headers } from "next/headers"
 
 import { OrganisationType } from "@dance-engine/schemas/organisation"
+import { readableText } from "@dance-engine/ui/event/lib/organisationTheme"
 import { resolveTheme } from "@/components/content/themes/registry"
+import { orgCustomColours } from "@/components/content/themes/shared"
 import { HOME_PAGE_SLUG, getPublishedMenu, getPublishedNavigationPages } from "@/lib/sanity/content"
 import { getSanityProjectForOrganisation } from "@/lib/sanity/projects"
 import type { NavigationLink } from "./TopLevelNavigation"
@@ -23,6 +25,43 @@ async function getNavigationLinks(
   ];
 }
 
+// The org's theme colours (core app → Settings → Theme) and the CSS variable each one is published as.
+const DEV_COLOUR_VARIABLES = [
+  ["primary", "--org-custom-primary"],
+  ["secondary", "--org-custom-secondary"],
+  ["backgroundLight", "--org-custom-background-light"],
+  ["backgroundDark", "--org-custom-background-dark"],
+  ["surfaceLight", "--org-custom-surface-light"],
+  ["surfaceDark", "--org-custom-surface-dark"],
+] as const;
+
+// Dev-only: one small block per org colour, filled with the colour and labelled with its variable name and value.
+// Colours the org hasn't set are shown as a dashed outline, since themes then use their own fallbacks.
+function DevColourSwatches({ org }: { org: OrganisationType }) {
+  const colours = orgCustomColours(org);
+  return (
+    <span className="inline-flex flex-wrap items-center justify-center gap-1 align-middle">
+      {DEV_COLOUR_VARIABLES.map(([key, variable]) => {
+        const colour = colours[key];
+        return colour ? (
+          <span
+            key={key}
+            title={`${variable}: ${colour}`}
+            className="rounded-sm px-1 ring-1 ring-black/10"
+            style={{ backgroundColor: colour, color: readableText(colour) }}
+          >
+            {variable} {colour}
+          </span>
+        ) : (
+          <span key={key} title={`${variable}: not set`} className="rounded-sm px-1 text-neutral-400 outline-1 outline-dashed outline-neutral-300">
+            {variable} not set
+          </span>
+        );
+      })}
+    </span>
+  );
+}
+
 // Loads the header's data, then renders it with the org's theme (set by middleware from Vercel config).
 const Header = async ({org}:{org: OrganisationType}) => {
   const requestHeaders = await headers();
@@ -33,11 +72,14 @@ const Header = async ({org}:{org: OrganisationType}) => {
   const links = project ? await getNavigationLinks(project, Boolean(org?.single_page_site)) : [];
 
   return <>
+    {/* Dev-only banner. relative z-50 keeps it above theme headers that reach upwards over it
+        (e.g. modern-edge's slanted black background). */}
     {process.env.NODE_ENV === "development" && (
-      <div className="w-full bg-neutral-50 px-2 py-px text-center font-mono text-[10px] leading-tight text-neutral-800">
+      <div className="relative z-50 w-full bg-neutral-50 px-2 py-px text-center font-mono text-[10px] leading-tight text-neutral-800">
         theme: {theme.name}
         {theme.name !== requestedTheme && ` (requested "${requestedTheme}" is not registered)`}
         {" · "}org: {organisation}
+        {" · "}<DevColourSwatches org={org} />
       </div>
     )}
     <theme.Header org={org} links={links} />

@@ -8,6 +8,14 @@ const shellClasses = [
   candelaColourVariables,
   onLight,
   "[--section-border:color-mix(in_srgb,var(--cc-gold)_55%,transparent)]",
+  // Fallbacks for a section's "Background colour" when the org hasn't set that colour: the Candela palette
+  // (see sectionBackgroundClasses in ../shared).
+  "[--theme-fallback-primary:var(--cc-action)] [--theme-fallback-primary-text:var(--cc-action-text)]",
+  "[--theme-fallback-secondary:var(--cc-wine)] [--theme-fallback-secondary-text:var(--cc-wine-text)]",
+  "[--theme-fallback-background-light:var(--cc-light)] [--theme-fallback-background-light-text:var(--cc-light-text)]",
+  "[--theme-fallback-background-dark:var(--cc-dark)] [--theme-fallback-background-dark-text:var(--cc-dark-text)]",
+  "[--theme-fallback-surface-light:var(--cc-surface-light)] [--theme-fallback-surface-light-text:var(--cc-surface-light-text)]",
+  "[--theme-fallback-surface-dark:var(--cc-surface-dark)] [--theme-fallback-surface-dark-text:var(--cc-surface-dark-text)]",
   // Serif headings everywhere, at a lighter weight than the default sections' bold.
   "[&_h1]:font-classy [&_h2]:font-classy [&_h3]:font-classy",
   "[&_h1]:font-medium [&_h2]:font-medium [&_h3]:font-medium",

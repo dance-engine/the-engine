@@ -41,15 +41,16 @@ export default function SocialMediaSection({ section }: SectionProps<"socialMedi
 
 function socialIconColour(platform: string, style: string) {
   if (style === "monochrome") return "text-[var(--org-custom-primary,var(--color-cerise-on-light))]";
-  if (style === "blackWhite") return "text-black";
+  // Black icons use the text colour instead, so they stay visible on a dark section background.
+  if (style === "blackWhite") return "text-current";
 
   return {
     facebook: "text-[#1877f2]",
     instagram: "text-[#e4405f]",
-    tiktok: "text-black",
+    tiktok: "text-current",
     youtube: "text-[#ff0000]",
     linkedin: "text-[#0a66c2]",
-    x: "text-black",
+    x: "text-current",
     other: "text-[#01164d]",
   }[platform] || "text-[#01164d]";
 }

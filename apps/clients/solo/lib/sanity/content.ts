@@ -34,19 +34,23 @@ type SanityImage = {
 export type GridSectionItem =
   | { _key: string; _type: "heroSection"; heading?: string; body?: PlainOrRichTextValue; image?: SanityImage; featureImage?: SanityImage; featureImagePosition?: "left" | "right" }
   | { _key: string; _type: "richTextSection"; heading?: string; body?: PortableTextBlock[] }
-  | { _key: string; _type: "imageTextSection"; heading?: string; body?: PortableTextBlock[]; image?: SanityImage; imageHref?: string; imageAspectRatio?: "original" | "1:1" | "9:16" | "16:9" | "3:1" | "4:3"; imagePosition?: "left" | "right"; imageWidth?: "1/3" | "1/2" | "2/3"; verticalAlignment?: "top" | "center" }
+  | { _key: string; _type: "imageTextSection"; heading?: string; body?: PortableTextBlock[]; image?: SanityImage; imageHref?: string; imageAspectRatio?: "original" | "1:1" | "9:16" | "16:9" | "3:1" | "4:3"; imagePosition?: "left" | "right" | "above" | "below"; imageWidth?: "1/3" | "1/2" | "2/3"; verticalAlignment?: "top" | "center"; imageBreakOut?: boolean; background?: string }
   | { _key: string; _type: "imageSection"; image?: SanityImage; aspectRatio?: "original" | "1:1" | "9:16" | "16:9" | "3:1" | "4:3"; href?: string }
   | { _key: string; _type: "callToActionSection"; heading?: string; body?: PlainOrRichTextValue; label?: string; href?: string }
   | { _key: string; _type: "threeColumnCalloutSection"; heading?: string; body?: PortableTextBlock[]; label?: string; href?: string }
   | { _key: string; _type: "socialMediaSection"; heading?: string; body?: string; iconStyle?: "colour" | "monochrome" | "blackWhite"; profiles?: Array<SocialProfile | null> }
-  | { _key: string; _type: "testimonialsSection"; heading?: string; body?: string; testimonials?: Array<Testimonial | null> }
+  | { _key: string; _type: "testimonialsSection"; heading?: string; body?: string; testimonials?: Array<Testimonial | null>; imageDisplay?: "name" | "card" | "hidden" }
   | { _key: string; _type: "faqSection"; heading?: string; items?: Array<{ _key: string; question?: string; answer?: PlainOrRichTextValue }> };
+
+// Sections without a colour of their own also carry an optional "background" (one of the org's theme colours),
+// applied by SanityPage around the section; see sectionBackground in components/content/themes/shared.ts.
 
 export type PageSection =
   | GridSectionItem
   | { _key: string; _type: "menuSection"; items?: MenuLinkItem[] }
   | { _key: string; _type: "menuJumpSection"; title?: string; showTitle?: boolean; anchor?: { current?: string } }
   | { _key: string; _type: "eventListSection"; heading?: string; body?: PlainOrRichTextValue }
+  | { _key: string; _type: "logoCarouselSection"; heading?: string; logos?: Array<Logo | null>; width?: "full" | "contained"; motion?: "scroll" | "static" }
   | { _key: string; _type: "sectionGrid"; heading?: string; body?: string; maxColumns?: 2 | 3 | 4 | 5; cards?: boolean; items?: GridSectionItem[] }
   // Two columns of sections: main (two thirds) and sidebar (one third), with the sidebar on either side.
   | { _key: string; _type: "sidebarSection"; sidebarPosition?: "left" | "right"; main?: GridSectionItem[] | null; sidebar?: GridSectionItem[] | null };
@@ -74,6 +78,13 @@ export type Testimonial = {
   image?: SanityImage;
   shortQuote: string;
   quote?: PortableTextBlock[];
+};
+
+export type Logo = {
+  _id: string;
+  name: string;
+  link?: string;
+  image?: SanityImage;
 };
 
 export type SanityContentPage = {
@@ -110,7 +121,7 @@ const imageProjection = `{
   }
 }`;
 
-// One section's fields, with its referenced social profiles and testimonials pulled in and image URLs added.
+// One section's fields, with its referenced social profiles, testimonials and logos pulled in and image URLs added.
 const sectionFields = `
   ...,
   profiles[]-> {
@@ -126,6 +137,12 @@ const sectionFields = `
     link,
     shortQuote,
     quote,
+    image${imageProjection}
+  },
+  logos[]-> {
+    _id,
+    name,
+    link,
     image${imageProjection}
   },
   image${imageProjection},

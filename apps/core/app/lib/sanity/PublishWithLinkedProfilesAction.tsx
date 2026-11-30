@@ -12,7 +12,7 @@ import type {
 
 type LinkedDocumentDraft = {
   _id: string;
-  _type: "socialProfile" | "testimonial";
+  _type: "socialProfile" | "testimonial" | "logo";
   name?: string;
   label?: string;
   platform?: string;
@@ -23,6 +23,7 @@ type PageDocument = SanityDocument & {
     _type?: string;
     profiles?: Array<{ _ref?: string }>;
     testimonials?: Array<{ _ref?: string }>;
+    logos?: Array<{ _ref?: string }>;
   }>;
 };
 
@@ -34,6 +35,7 @@ function linkedDocumentIds(document: PageDocument | null): string[] {
       .flatMap((section) => [
         ...(section._type === "socialMediaSection" ? section.profiles ?? [] : []),
         ...(section._type === "testimonialsSection" ? section.testimonials ?? [] : []),
+        ...(section._type === "logoCarouselSection" ? section.logos ?? [] : []),
       ])
       .map((reference) => reference._ref?.replace(/^drafts\./, ""))
       .filter((id): id is string => Boolean(id)),

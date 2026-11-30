@@ -2,6 +2,7 @@ import type { ComponentType, ReactNode } from "react";
 import type { PageSection, SanityContentPage } from "@/lib/sanity/content";
 import type { SanityProjectConfig } from "@/lib/sanity/projects";
 import { resolveTheme } from "./themes/registry";
+import { sectionBackground, sectionBackgroundClasses } from "./themes/shared";
 import type { RenderSectionOptions, SectionProps, SectionType } from "./themes/types";
 
 /** Renders a Sanity page using the org's content theme, falling back to the default theme. */
@@ -22,7 +23,7 @@ export default function SanityPage({
     // Correlated union: the component for section._type takes that section's own type.
     const Component = theme.sections[section._type] as ComponentType<SectionProps<SectionType>> | undefined;
     if (!Component) return null;
-    return (
+    const rendered = (
       <Component
         key={section._key}
         section={section}
@@ -31,6 +32,15 @@ export default function SanityPage({
         compact={options.compact}
         renderSection={renderSection}
       />
+    );
+    // A section's "Background colour" (only offered on sections without a colour of their own) wraps it in that
+    // colour. In a grid or sidebar the wrapper fills the cell, as the section itself does.
+    const background = sectionBackground(section);
+    if (!background) return rendered;
+    return (
+      <div key={section._key} className={`${sectionBackgroundClasses[background]} ${options.compact ? "h-full" : ""}`}>
+        {rendered}
+      </div>
     );
   };
 

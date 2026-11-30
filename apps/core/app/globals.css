@@ -81,6 +81,38 @@
   }
 }
 
+/* Narrow windows, tablets and portrait screens (e.g. a 1080×1920 monitor): stack the editor beneath the preview. */
+@media (min-width: 768px) and (max-width: 1023px), (min-width: 768px) and (orientation: portrait) {
+  .mobile-presentation-content [data-testid="presentation-root"] > div {
+    flex-direction: column;
+  }
+
+  /* Hide the navigator and the drag handles; they only make sense side by side. */
+  .mobile-presentation-content [data-testid="presentation-root"] > div > * {
+    display: none;
+  }
+
+  .mobile-presentation-content [data-testid="presentation-root"] > div > div:has(iframe) {
+    display: block;
+    flex: 0 0 45% !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0;
+    border-bottom: 1px solid var(--card-border-color, rgb(127 127 127 / 0.3));
+  }
+
+  .mobile-presentation-content [data-testid="presentation-root"] > div > div:last-child {
+    display: block;
+    flex: 1 1 0 !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+    min-height: 0;
+    overflow: auto;
+  }
+}
+
 @theme {
   --font-sans: var(--font-open-sans);
   --font-mono: var(--font-open-mono);

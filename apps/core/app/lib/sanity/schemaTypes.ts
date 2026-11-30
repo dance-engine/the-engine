@@ -1,6 +1,6 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { MenuJumpSelectInput } from "./MenuJumpSelectInput";
-import { SectionPreview } from "./PageEditorShell";
+import { BulbOutlineIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
 
 const blockContent = defineType({
   name: "blockContent",
@@ -13,7 +13,7 @@ const heroSection = defineType({
   name: "heroSection",
   title: "Hero",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: HomeIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
@@ -42,7 +42,7 @@ const richTextSection = defineType({
   name: "richTextSection",
   title: "Text",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: TextIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({ name: "body", title: "Body", type: "blockContent" }),
@@ -54,7 +54,7 @@ const imageTextSection = defineType({
   name: "imageTextSection",
   title: "Image and text",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: SplitHorizontalIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({ name: "body", title: "Body", type: "blockContent" }),
@@ -125,7 +125,7 @@ const imageSection = defineType({
   name: "imageSection",
   title: "Image",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: ImageIcon,
   fields: [
     defineField({
       name: "image",
@@ -184,7 +184,7 @@ const callToActionSection = defineType({
   name: "callToActionSection",
   title: "Call to action",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: LaunchIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({ name: "body", title: "Body", type: "text", rows: 3 }),
@@ -198,7 +198,7 @@ const threeColumnCalloutSection = defineType({
   name: "threeColumnCalloutSection",
   title: "Three column callout",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: BulbOutlineIcon,
   fields: [
     defineField({
       name: "heading",
@@ -284,7 +284,7 @@ const socialMediaSection = defineType({
   name: "socialMediaSection",
   title: "Social media",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: ShareIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
@@ -381,7 +381,7 @@ const testimonialsSection = defineType({
   name: "testimonialsSection",
   title: "Testimonials",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: CommentIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
@@ -406,7 +406,7 @@ const sectionGrid = defineType({
   name: "sectionGrid",
   title: "Section grid",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: ThLargeIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
@@ -483,7 +483,7 @@ const sidebarSection = defineType({
   name: "sidebarSection",
   title: "Sidebar",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: SplitVerticalIcon,
   fields: [
     defineField({
       name: "sidebarPosition",
@@ -545,7 +545,7 @@ const faqSection = defineType({
   name: "faqSection",
   title: "Frequently asked questions",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: HelpCircleIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({
@@ -571,7 +571,7 @@ const menuJumpSection = defineType({
   name: "menuJumpSection",
   title: "Menu jump",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: LinkIcon,
   fields: [
     defineField({
       name: "title",
@@ -693,7 +693,7 @@ const menuSection = defineType({
   name: "menuSection",
   title: "Menu",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: MenuIcon,
   fields: [
     defineField({
       name: "items",
@@ -723,7 +723,7 @@ const eventListSection = defineType({
   name: "eventListSection",
   title: "Events listing",
   type: "object",
-  components: { preview: SectionPreview },
+  icon: CalendarIcon,
   fields: [
     defineField({ name: "heading", title: "Heading", type: "string" }),
     defineField({ name: "body", title: "Body", type: "text", rows: 3 }),
@@ -756,6 +756,10 @@ const page = defineType({
   name: "page",
   title: "Page",
   type: "document",
+  groups: [
+    { name: "content", title: "Content", icon: ThLargeIcon, default: true },
+    { name: "settings", title: "Page settings", icon: CogIcon },
+  ],
   fields: [
     defineField({
       name: "site",
@@ -769,10 +773,10 @@ const page = defineType({
       initialValue: { _ref: "site-primary", _weak: true },
       validation: (rule) => rule.required(),
     }),
-    defineField({ name: "title", title: "Page title", type: "string", validation: (rule) => rule.required() }),
-    defineField({ name: "slug", title: "Page address", type: "slug", options: { source: "title" }, validation: (rule) => rule.required() }),
-    defineField({ name: "seoDescription", title: "Search description", type: "text", rows: 3 }),
-    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" })] }),
+    defineField({ name: "title", title: "Page title", type: "string", group: "settings", validation: (rule) => rule.required() }),
+    defineField({ name: "slug", title: "Page address", type: "slug", group: "settings", options: { source: "title" }, validation: (rule) => rule.required() }),
+    defineField({ name: "seoDescription", title: "Search description", type: "text", group: "settings", rows: 3 }),
+    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", group: "content", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" })] }),
   ],
   preview: { select: { title: "title", subtitle: "slug.current" } },
 });

@@ -1,45 +1,37 @@
 "use client";
 
-import { Card, Flex, Stack, Text } from "@sanity/ui";
-import type { InputProps, PreviewProps } from "sanity";
+import { useEffect, useRef } from "react";
+import { Card, Stack, Text } from "@sanity/ui";
+import type { InputProps, ObjectInputProps } from "sanity";
 
 export function PageEditorShell(props: InputProps) {
   if (props.id !== "root" || props.schemaType.name !== "page") {
     return props.renderDefault(props);
   }
 
+  return <PageRootInput {...(props as ObjectInputProps)} />;
+}
+
+function PageRootInput(props: ObjectInputProps) {
+  const { onFieldGroupSelect, value } = props;
+  const isNewPage = !(value as { slug?: { current?: string } } | undefined)?.slug?.current;
+  const hasSelectedInitialTab = useRef(false);
+
+  // New pages need a title and address before anything else, so open them on Page settings.
+  useEffect(() => {
+    if (hasSelectedInitialTab.current) return;
+    hasSelectedInitialTab.current = true;
+    if (isNewPage) onFieldGroupSelect("settings");
+  }, [isNewPage, onFieldGroupSelect]);
+
   return (
     <Stack space={4}>
-      <Card padding={4} radius={3} tone="primary">
-        <Flex align="center" gap={3} justify="space-between" wrap="wrap">
-          <Stack space={2}>
-            <Text size={1} weight="semibold">
-              DANCE ENGINE WEBSITE
-            </Text>
-            <Text size={3} weight="bold">
-              Page editor
-            </Text>
-            <Text muted size={1}>
-              Edit page settings and arrange reusable sections below. Changes
-              are saved automatically as a Sanity draft.
-            </Text>
-          </Stack>
-        </Flex>
+      <Card paddingX={3} paddingY={2} radius={2} tone="primary">
+        <Text muted size={1}>
+          Arrange sections under Content. Title, address and search settings are under Page settings. Changes save automatically as a draft.
+        </Text>
       </Card>
       {props.renderDefault(props)}
     </Stack>
-  );
-}
-
-export function SectionPreview(props: PreviewProps) {
-  return (
-    <Card border padding={3} radius={2} tone="transparent">
-      <Stack space={2}>
-        <Text size={1} weight="semibold">
-          PAGE SECTION
-        </Text>
-        {props.renderDefault(props)}
-      </Stack>
-    </Card>
   );
 }

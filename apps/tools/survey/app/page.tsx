@@ -23,7 +23,7 @@ const substyleScale = [
   { value: "Learning or dancing", shortLabel: "Learning/Dancing Socially" },
   { value: "A favourite", shortLabel: "Favourite" },
 ] as const;
-const stages = ["Welcome", "Location", "Dance styles", "Learning", "Favourites", "Contact"];
+const stages = ["Welcome", "Location", "Dance styles", "Learning", "Favourites", "Anything else?", "Contact"];
 const countryOptions = getCountryOptions();
 const featuredCountryCodes = getFeaturedCountryCodes();
 const featuredCountryOptions = featuredCountryCodes
@@ -42,13 +42,14 @@ type FormData = {
     song: string;
     musicMix: { salsa: number; bachata: number; kizomba: number; policy: string };
   };
+  feedback: { additional: string };
   contact: { wantsUpdates: string; name: string; email: string; phone: string };
 };
 type StageProps = {
   data: FormData;
   update: <K extends keyof FormData>(section: K, values: Partial<FormData[K]>) => void;
 };
-const initial: FormData = { location: { countryFrom: "", countryCurrent: "", area: "" }, styles: {}, learning: { teacher: 0, practice: 0, social: 0, lessonCurrency: "GBP", lessonPrice: "", monthlyDanceSpendCurrency: "GBP", monthlyDanceSpend: "", learningSource: "", congresses: "" }, favourites: { teacher: "", event: "", song: "", musicMix: { salsa: 0, bachata: 0, kizomba: 0, policy: "" } }, contact: { wantsUpdates: "", name: "", email: "", phone: "" } };
+const initial: FormData = { location: { countryFrom: "", countryCurrent: "", area: "" }, styles: {}, learning: { teacher: 0, practice: 0, social: 0, lessonCurrency: "GBP", lessonPrice: "", monthlyDanceSpendCurrency: "GBP", monthlyDanceSpend: "", learningSource: "", congresses: "" }, favourites: { teacher: "", event: "", song: "", musicMix: { salsa: 0, bachata: 0, kizomba: 0, policy: "" } }, feedback: { additional: "" }, contact: { wantsUpdates: "", name: "", email: "", phone: "" } };
 const STORAGE_KEY = "dance-survey-draft-v1";
 
 const styleKey = (group: string, substyle: string) => `${group}: ${substyle}`;
@@ -89,6 +90,7 @@ export default function Survey() {
             ...draft.favourites,
             musicMix: { ...initial.favourites.musicMix, ...draft.favourites?.musicMix },
           },
+          feedback: { ...initial.feedback, ...draft.feedback },
           contact: { ...initial.contact, ...draft.contact },
         });
         setDraftStatus("saved");
@@ -177,6 +179,7 @@ export default function Survey() {
               <p className="mt-5 leading-relaxed text-[var(--sbk-aside-muted)]">A few thoughtful questions about where you dance, what you love, and how you learn.</p> 
               <h2 className="mt-5 text-md leading-relaxed text-[var(--sbk-aside-muted)] font-bold">Survey Duration</h2>
               <p className="mt-3 text-sm leading-relaxed text-[var(--sbk-aside-muted)]">About 5 minutes · Your progress stays on this device until you submit.</p>
+              <div className="mt-6 rounded-2xl border border-[var(--sbk-aside-accent)]/40 bg-[var(--sbk-aside-accent)]/10 p-4 text-sm leading-relaxed text-[var(--sbk-aside-muted)]"><strong className="text-[var(--sbk-on-aside)]">We&apos;ve kept this form short</strong> to respect your time. There&apos;s an optional space at the end if you&apos;d like to share anything else.</div>
             </>
             }
           </aside>
@@ -186,7 +189,8 @@ export default function Survey() {
             {stage === 2 && <Stage2 data={data} update={update} />}
             {stage === 3 && <Stage3 data={data} update={update} />}
             {stage === 4 && <Stage4 data={data} update={update} />}
-            {stage === 5 && <Stage5 data={data} update={update} status={status} />}
+            {stage === 5 && <Stage5 data={data} update={update} />}
+            {stage === 6 && <Stage6 data={data} update={update} status={status} />}
             <div className="mt-10 flex items-center justify-between gap-4">
               {stage > 0 ? 
                 <button type="button" onClick={back} className="rounded-full px-5 py-3 font-bold text-[var(--sbk-text-muted)] hover:bg-[var(--sbk-hover)]">Back</button> : 
@@ -503,7 +507,19 @@ function Stage4({ data, update }: StageProps) {
   </div>;
 }
 
-function Stage5({ data, update, status }: StageProps & { status: "idle" | "sending" | "sent" | "error" }) {
+function Stage5({ data, update }: StageProps) {
+  return <div>
+    <Eyebrow>One last thought</Eyebrow>
+    <Title>Is there anything else you&apos;d like to tell us?</Title>
+    <p className="mt-5 text-lg leading-relaxed text-[var(--sbk-text-muted)]">You can share feedback about your scene, this survey, or anything you think would help us understand the dance community better.</p>
+    <label className="mt-8 block">
+      <span className="mb-2 block font-bold">Anything else you&apos;d like to share?</span>
+      <textarea rows={7} value={data.feedback.additional} onChange={e => update("feedback", { additional: e.target.value })} placeholder="Share as much or as little as you like…" className="w-full rounded-xl border border-[var(--sbk-border)] bg-[var(--sbk-input)] px-4 py-3 text-[var(--sbk-text)]" />
+    </label>
+  </div>;
+}
+
+function Stage6({ data, update, status }: StageProps & { status: "idle" | "sending" | "sent" | "error" }) {
   return <div>
     <Eyebrow>Contact</Eyebrow>
     <Title>Would you like to hear what we learn?</Title>

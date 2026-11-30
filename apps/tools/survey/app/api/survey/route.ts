@@ -144,7 +144,7 @@ export async function POST(request: Request) {
             entity_type: "SURVEY_RESPONSE",
             wantsUpdates,
             submittedAt,
-            schemaVersion: 3,
+            schemaVersion: 4,
           },
           ConditionExpression:
             "attribute_not_exists(PK) AND attribute_not_exists(SK)",

@@ -2,7 +2,7 @@ import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import Link from "next/link";
 import { stegaClean } from "next-sanity";
 import SanityPicture from "../SanityPicture";
-import { EXCERPT_HIGHLIGHT_MARK, highlightExcerpt, isTestimonial } from "../shared";
+import { EXCERPT_HIGHLIGHT_MARK, highlightExcerpt, isTestimonial, sectionBackground } from "../shared";
 import type { SectionProps } from "../types";
 import { HeadingText } from "../HeadingText";
 
@@ -36,11 +36,16 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
     3: { row: "max-w-6xl", card: "w-full md:w-[calc((100%-1.5rem)/2)] lg:w-[calc((100%-3rem)/3)]" },
   }[columns];
 
+  // The org's dark background (Dance Engine navy if not set), or the "Background colour" chosen in Sanity, which
+  // SanityPage paints around the section. --fg is the readable text colour worked out for it (white or
+  // near-black); every text, card and outline colour below is made from it, so the section stays readable
+  // whatever background is used.
+  const band = sectionBackground(section)
+    ? "[--fg:var(--section-fg)]"
+    : "bg-[var(--org-custom-background-dark,#01164d)] [--fg:var(--org-custom-background-dark-text,var(--color-white))]";
+
   return (
-    // The org's dark background (Dance Engine navy if not set). --fg is the readable text colour worked out for it
-    // (white or near-black); every text, card and outline colour below is made from it, so the section stays
-    // readable whatever background the org picks.
-    <section data-slope-fill="" className="bg-[var(--org-custom-background-dark,#01164d)] px-6 pt-[calc(4rem+var(--slope-extend-top,0px))] pb-[calc(4rem+var(--slope-extend-bottom,0px))] text-(--fg) [--fg:var(--org-custom-background-dark-text,var(--color-white))] sm:px-10">
+    <section data-slope-fill="" className={`${band} px-6 pt-[calc(4rem+var(--slope-extend-top,0px))] pb-[calc(4rem+var(--slope-extend-bottom,0px))] text-(--fg) sm:px-10`}>
       <div className="mx-auto max-w-6xl">
         <div className="mx-auto max-w-3xl text-center">
           {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl"><HeadingText section={section} /></h2>}

@@ -495,6 +495,7 @@ const testimonialsSection = defineType({
         ],
       },
     }),
+    backgroundField(),
   ],
   preview: {
     select: { title: "heading", testimonials: "testimonials" },

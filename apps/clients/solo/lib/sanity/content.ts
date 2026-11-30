@@ -39,7 +39,7 @@ export type GridSectionItem =
   | { _key: string; _type: "callToActionSection"; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; label?: string; href?: string }
   | { _key: string; _type: "threeColumnCalloutSection"; heading?: string; headingSize?: string; body?: PortableTextBlock[]; label?: string; href?: string }
   | { _key: string; _type: "socialMediaSection"; heading?: string; headingSize?: string; body?: string; iconStyle?: "colour" | "monochrome" | "blackWhite"; profiles?: Array<SocialProfile | null> }
-  | { _key: string; _type: "testimonialsSection"; heading?: string; headingSize?: string; body?: string; testimonials?: Array<Testimonial | null>; imageDisplay?: "name" | "card" | "hidden" }
+  | { _key: string; _type: "testimonialsSection"; heading?: string; headingSize?: string; body?: string; testimonials?: Array<Testimonial | null>; imageDisplay?: "name" | "card" | "hidden"; background?: string }
   | { _key: string; _type: "faqSection"; heading?: string; headingSize?: string; items?: Array<{ _key: string; question?: string; answer?: PlainOrRichTextValue }> };
 
 // Sections without a colour of their own also carry an optional "background" (one of the org's theme colours),

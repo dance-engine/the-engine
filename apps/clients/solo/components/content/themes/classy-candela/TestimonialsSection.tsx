@@ -2,7 +2,7 @@ import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import Link from "next/link";
 import { stegaClean } from "next-sanity";
 import SanityPicture from "../SanityPicture";
-import { EXCERPT_HIGHLIGHT_MARK, highlightExcerpt, isTestimonial } from "../shared";
+import { EXCERPT_HIGHLIGHT_MARK, highlightExcerpt, isTestimonial, sectionBackground } from "../shared";
 import type { SectionProps } from "../types";
 import { onWine, smallCaps } from "./styles";
 import { HeadingText } from "../HeadingText";
@@ -11,12 +11,13 @@ import { HeadingText } from "../HeadingText";
 const quoteComponents: PortableTextComponents = {
   marks: {
     [EXCERPT_HIGHLIGHT_MARK]: ({ children }) => (
-      <mark className="rounded-sm bg-(--cc-gold)/25 px-1 text-(--cc-wine-text) [box-decoration-break:clone]">{children}</mark>
+      <mark className="rounded-sm bg-(--cc-gold)/25 px-1 text-(--section-fg) [box-decoration-break:clone]">{children}</mark>
     ),
   },
 };
 
-// A wine band (the org's secondary colour) with the name beneath each testimonial in spaced capitals.
+// A wine band (the org's secondary colour, or the "Background colour" chosen in Sanity, which SanityPage paints
+// around the section; colours below use --section-bg and --section-fg, which both set) with the name beneath each testimonial in spaced capitals.
 // When the short quote is found in the full testimonial, the testimonial is shown in full in serif italics with
 // the short quote highlighted in place; otherwise the short quote is shown large, with the full text smaller below.
 // Several testimonials stack, divided by faint gold lines.
@@ -27,7 +28,7 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
   const imageDisplay = stegaClean(section.imageDisplay) || "card";
 
   return (
-    <section className={`px-6 py-14 text-center sm:px-10 ${onWine}`}>
+    <section className={`px-6 py-14 text-center sm:px-10 ${sectionBackground(section) ? "" : onWine}`}>
       <div className="mx-auto max-w-4xl">
         {(section.heading || section.body) && (
           <div className="mb-10">
@@ -63,7 +64,7 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
                 sizes="112px"
                 loading="lazy"
                 alt={testimonial.image?.alt || ""}
-                className="size-20 shrink-0 rounded-full object-cover ring-1 ring-(--cc-gold)/60 ring-offset-4 ring-offset-(--cc-wine) @[36rem]:size-28"
+                className="size-20 shrink-0 rounded-full object-cover ring-1 ring-(--cc-gold)/60 ring-offset-4 ring-offset-(--section-bg) @[36rem]:size-28"
               />
             ) : null;
 

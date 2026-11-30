@@ -33,7 +33,8 @@ export default function SanityPage({
         renderSection={renderSection}
       />
     );
-    // A section's "Background colour" (only offered on sections without a colour of their own) wraps it in that
+    // A section's "Background colour" (offered on sections without a colour of their own, and on testimonials,
+    // whose own band then gives way to it) wraps it in that
     // colour. In a grid or sidebar the wrapper fills the cell, as the section itself does.
     const background = sectionBackground(section);
     if (!background) return rendered;

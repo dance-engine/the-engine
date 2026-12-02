@@ -1,7 +1,11 @@
 "use client";
 
 import SiteThemeSwitcher from "./SiteThemeSwitcher";
-import EventPreview from "@dance-engine/ui/EventPreview";
+import ThemeEditor, {
+  colourFields,
+  normalizeThemeHex,
+  type ThemeEditorValues,
+} from "./ThemeEditor";
 import { useAuth } from "@clerk/nextjs";
 import { useOrgContext } from "@dance-engine/utils/OrgContext";
 import useClerkSWR from "@dance-engine/utils/clerkSWR";
@@ -12,21 +16,6 @@ import { DanceEngineEntity } from "@dance-engine/ui/types";
 type OrgEntity = DanceEngineEntity & {
   theme?: Record<string, unknown>;
   [key: string]: unknown;
-};
-
-const colourFields = [
-  "colour_primary",
-  "colour_secondary",
-  "colour_background_light",
-  "colour_background_dark",
-  "colour_surface_light",
-  "colour_surface_dark",
-] as const;
-
-type ThemeColourFieldKey = (typeof colourFields)[number];
-
-type ThemeFormValues = Record<ThemeColourFieldKey, string> & {
-  css_vars: string;
 };
 
 const baseOrganisationFields = [
@@ -45,27 +34,7 @@ const baseOrganisationFields = [
   "version",
 ] as const;
 
-const themeFieldLabels: Record<string, string> = {
-  colour_primary: "Primary",
-  colour_secondary: "Secondary",
-  colour_background_light: "Light background",
-  colour_background_dark: "Dark background",
-  colour_surface_light: "Light surface",
-  colour_surface_dark: "Dark surface",
-  css_vars: "CSS variables",
-};
-
-const themeFieldDescriptions: Record<string, string> = {
-  colour_primary: "Main accent colour used for buttons and highlights.",
-  colour_secondary: "Supporting accent colour used across the theme.",
-  colour_background_light: "Primary lighter page background colour.",
-  colour_background_dark: "Primary darker page background colour.",
-  colour_surface_light: "Light panel and content surface colour.",
-  colour_surface_dark: "Dark panel and content surface colour.",
-  css_vars: "Optional raw CSS variables for advanced theme overrides.",
-};
-
-const blankTheme: ThemeFormValues = {
+const blankTheme: ThemeEditorValues = {
   colour_primary: "",
   colour_secondary: "",
   colour_background_light: "",
@@ -95,32 +64,6 @@ const normalizeIncomingTheme = (theme: Record<string, unknown>) => {
   return normalized;
 };
 
-const defaultPickerColour = "#000000";
-
-const isHexColour = (value: string) => /^#[0-9a-fA-F]{6}$/.test(value);
-
-const normalizeHex = (value?: string) => {
-  const trimmed = value?.trim() ?? "";
-  if (!trimmed) {
-    return "";
-  }
-
-  const prefixed = trimmed.startsWith("#") ? trimmed : `#${trimmed}`;
-
-  if (/^#[0-9a-fA-F]{3}$/.test(prefixed)) {
-    return `#${prefixed[1]}${prefixed[1]}${prefixed[2]}${prefixed[2]}${prefixed[3]}${prefixed[3]}`.toLowerCase();
-  }
-
-  if (isHexColour(prefixed)) {
-    return prefixed.toLowerCase();
-  }
-
-  return trimmed;
-};
-
-const getPickerValue = (value: string) =>
-  isHexColour(normalizeHex(value)) ? normalizeHex(value) : defaultPickerColour;
-
 const getBaseOrganisationPayload = (entity: OrgEntity) =>
   baseOrganisationFields.reduce<Record<string, unknown>>((payload, field) => {
     const value = entity[field];
@@ -130,11 +73,11 @@ const getBaseOrganisationPayload = (entity: OrgEntity) =>
     return payload;
   }, {});
 
-const buildThemePayload = (values: ThemeFormValues) => {
+const buildThemePayload = (values: ThemeEditorValues) => {
   const payload: Record<string, string> = {};
 
   colourFields.forEach((field) => {
-    const normalized = normalizeHex(values[field]);
+    const normalized = normalizeThemeHex(values[field]);
     if (normalized) {
       payload[field] = normalized;
     }
@@ -147,72 +90,6 @@ const buildThemePayload = (values: ThemeFormValues) => {
 
   return payload;
 };
-
-const ThemeColourField = ({
-  field,
-  value,
-  onChange,
-}: {
-  field: (typeof colourFields)[number];
-  value: string;
-  onChange: (value: string) => void;
-}) => (
-  <div className="space-y-2">
-    <div>
-      <label
-        htmlFor={field}
-        className="block text-sm font-semibold text-gray-900"
-      >
-        {themeFieldLabels[field]}
-      </label>
-      <p className="mt-1 text-sm text-gray-600">
-        {themeFieldDescriptions[field]}
-      </p>
-    </div>
-    <div className="flex items-center gap-3">
-      <input
-        type="color"
-        value={getPickerValue(value)}
-        onChange={(event) => onChange(event.target.value)}
-        className="h-11 w-14 cursor-pointer rounded-md border border-gray-300 bg-white p-1"
-        aria-label={`${themeFieldLabels[field]} picker`}
-      />
-      <input
-        id={field}
-        type="text"
-        value={value}
-        onChange={(event) => onChange(event.target.value)}
-        placeholder="#000000"
-        className="w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm"
-      />
-    </div>
-  </div>
-);
-
-const PreviewModeToggle = ({
-  value,
-  onChange,
-}: {
-  value: "light" | "dark";
-  onChange: (mode: "light" | "dark") => void;
-}) => (
-  <div className="sticky top-0 z-10 flex justify-end border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
-    <div className="inline-flex rounded-md border border-gray-200 bg-gray-50 p-1">
-      {(["light", "dark"] as const).map((mode) => (
-        <button
-          key={mode}
-          type="button"
-          onClick={() => onChange(mode)}
-          className={`rounded px-3 py-1.5 text-sm font-semibold capitalize ${
-            value === mode ? "bg-dark-background text-white" : "text-gray-600"
-          }`}
-        >
-          {mode}
-        </button>
-      ))}
-    </div>
-  </div>
-);
 
 const ThemePageClient = () => {
   const router = useRouter();
@@ -231,9 +108,8 @@ const ThemePageClient = () => {
   const { data, error, isLoading } = useClerkSWR(baseUrlEndpoint);
 
   const [entity, setEntity] = useState<OrgEntity>({ ksuid: "" } as OrgEntity);
-  const [themeData, setThemeData] = useState<ThemeFormValues>(blankTheme);
+  const [themeData, setThemeData] = useState<ThemeEditorValues>(blankTheme);
   const [isSaving, setIsSaving] = useState(false);
-  const [previewMode, setPreviewMode] = useState<"light" | "dark">("light");
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -271,7 +147,7 @@ const ThemePageClient = () => {
         throw new Error(result.message || "Something went wrong");
       }
 
-      const savedTheme = organisationPayload.theme as ThemeFormValues;
+      const savedTheme = organisationPayload.theme as ThemeEditorValues;
       const savedData = {
         ...entity,
         theme: savedTheme,
@@ -335,63 +211,12 @@ const ThemePageClient = () => {
       </section>
 
       <h2 className="pb-4 text-sm font-semibold text-gray-900">Colours</h2>
-
-      <div className="grid gap-6 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
-        <section className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
-          <form onSubmit={handleSubmit} className="space-y-5">
-            {colourFields.map((field) => (
-              <ThemeColourField
-                key={field}
-                field={field}
-                value={themeData[field]}
-                onChange={(value) =>
-                  setThemeData((current) => ({
-                    ...current,
-                    [field]: value,
-                  }))
-                }
-              />
-            ))}
-
-            <div className="space-y-2">
-              <label
-                htmlFor="css_vars"
-                className="block text-sm font-semibold text-gray-900"
-              >
-                {themeFieldLabels.css_vars}
-              </label>
-              <p className="text-sm text-gray-600">
-                {themeFieldDescriptions.css_vars}
-              </p>
-              <textarea
-                id="css_vars"
-                value={themeData.css_vars}
-                onChange={(event) =>
-                  setThemeData((current) => ({
-                    ...current,
-                    css_vars: event.target.value,
-                  }))
-                }
-                rows={6}
-                className="w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm"
-              />
-            </div>
-
-            <button
-              type="submit"
-              disabled={isSaving}
-              className="rounded-md bg-cerise-on-light px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              {isSaving ? "Saving..." : "Save Theme"}
-            </button>
-          </form>
-        </section>
-
-        <section className="min-h-[32rem] overflow-hidden rounded-lg border border-gray-200 bg-white">
-          <PreviewModeToggle value={previewMode} onChange={setPreviewMode} />
-          <EventPreview theme={themeData} mode={previewMode} />
-        </section>
-      </div>
+      <ThemeEditor
+        value={themeData}
+        onChange={setThemeData}
+        onSubmit={handleSubmit}
+        isSaving={isSaving}
+      />
     </div>
   );
 };

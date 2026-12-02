@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
-import type { EventResponseType, EventThemeType } from "@dance-engine/schemas/events";
-import EventThemeInput from "@dance-engine/ui/form/fields/EventThemeInput";
+import type { EventResponseType } from "@dance-engine/schemas/events";
 import { useOrgContext } from "@dance-engine/utils/OrgContext";
 import useClerkSWR from "@dance-engine/utils/clerkSWR";
+import ThemeEditor, { type ThemeEditorValues } from "../../../theme/ThemeEditor";
 
 const EventThemePageClient = ({ ksuid }: { ksuid: string }) => {
   const router = useRouter();
@@ -17,9 +17,20 @@ const EventThemePageClient = ({ ksuid }: { ksuid: string }) => {
       `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/${activeOrg || "demo"}/events/${ksuid}`,
     [activeOrg, ksuid],
   );
+  const orgSettingsUrl = useMemo(
+    () =>
+      activeOrg
+        ? `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/${activeOrg}/settings`
+        : null,
+    [activeOrg],
+  );
   const { data, error, isLoading, mutate } = useClerkSWR(eventApiUrl);
+  const { data: orgSettingsData } = useClerkSWR(orgSettingsUrl);
   const event = data?.event as EventResponseType | undefined;
-  const [theme, setTheme] = useState<EventThemeType>({
+  const inheritedTheme = (
+    orgSettingsData?.organisation?.theme || {}
+  ) as ThemeEditorValues;
+  const [theme, setTheme] = useState<ThemeEditorValues>({
     inherit_organisation_theme: true,
   });
   const [isSaving, setIsSaving] = useState(false);
@@ -74,7 +85,11 @@ const EventThemePageClient = ({ ksuid }: { ksuid: string }) => {
   };
 
   if (error) {
-    return <p className="w-full text-sm text-red-700">Unable to load this event.</p>;
+    return (
+      <p className="w-full text-sm text-red-700">
+        Unable to load this event.
+      </p>
+    );
   }
 
   if (isLoading || !event) {
@@ -82,24 +97,18 @@ const EventThemePageClient = ({ ksuid }: { ksuid: string }) => {
   }
 
   return (
-    <form onSubmit={handleSave} className="w-full max-w-3xl space-y-4">
+    <div className="w-full space-y-4">
       <p className="text-sm text-gray-600">{event.name}</p>
-      <EventThemeInput value={theme} onChange={setTheme} />
-      <div className="flex items-center gap-4">
-        <button
-          type="submit"
-          disabled={isSaving}
-          className="rounded-md bg-dark-background px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-dark-highlight disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {isSaving ? "Saving…" : "Save Theme"}
-        </button>
-        {saveMessage ? (
-          <p role="status" className="text-sm text-gray-700">
-            {saveMessage}
-          </p>
-        ) : null}
-      </div>
-    </form>
+      <ThemeEditor
+        value={theme}
+        onChange={setTheme}
+        onSubmit={handleSave}
+        isSaving={isSaving}
+        inheritedTheme={inheritedTheme}
+        showInheritanceToggle
+        saveMessage={saveMessage}
+      />
+    </div>
   );
 };
 

@@ -8,7 +8,7 @@ import { format } from "date-fns";
 import { Node, generateHTML, type JSONContent } from "@tiptap/core";
 import { createEvent, EventModelType } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
-import { getOrganisationTheme } from "./lib/organisationTheme";
+import { getEventTheme } from "./lib/organisationTheme";
 import {
   RICH_TEXT_ALLOWED_MARK_TYPES,
   RICH_TEXT_ALLOWED_NODE_TYPES,
@@ -351,7 +351,7 @@ export default function Event({
   }
 
   const event = createEvent(eventData.event);
-  const organisationTheme = getOrganisationTheme(org);
+  const organisationTheme = getEventTheme(org, event.theme);
   const isDateTbc = isTbcDateValue(event.starts_at);
   const startDate = parseEventDate(event.starts_at);
   const endDate = parseEventDate(event.ends_at);

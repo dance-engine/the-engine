@@ -1,7 +1,7 @@
 "use client";
 
 import EventHeroBanner from "@dance-engine/ui/event/EventHeroBanner";
-import { getOrganisationTheme } from "@dance-engine/ui/event/lib/organisationTheme";
+import { getEventTheme } from "@dance-engine/ui/event/lib/organisationTheme";
 import { createEvent } from "@dance-engine/schemas/events";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import MediaGalleryClient from "./MediaGalleryClient";
@@ -15,7 +15,7 @@ interface MediaGalleryPageClientProps {
 
 export default function MediaGalleryPageClient({ event, org, eventKsuid, orgSlug }: MediaGalleryPageClientProps) {
   const eventObj = event ? createEvent(event) : null;
-  const organisationTheme = getOrganisationTheme(org);
+  const organisationTheme = getEventTheme(org, eventObj?.theme);
 
   return (
     <div className="w-full" style={{ background: "var(--scheme-page-bg-start)", color: "var(--scheme-page-text)" }}>

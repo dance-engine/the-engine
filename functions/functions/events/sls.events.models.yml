@@ -19,6 +19,33 @@ LocationObject:
             type: number
           lng:
             type: number
+EventThemeObject:
+  name: "EventThemeObject"
+  description: "Optional event-specific theme values"
+  x-internal-group: "events"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          inherit_organisation_theme:
+            type: boolean
+            default: true
+          css_vars:
+            type: string
+          colour_primary:
+            type: string
+          colour_secondary:
+            type: string
+          colour_background_dark:
+            type: string
+          colour_background_light:
+            type: string
+          colour_surface_light:
+            type: string
+          colour_surface_dark:
+            type: string
 EventObject:
   name: "EventObject"
   description: "Event object"
@@ -47,6 +74,11 @@ EventObject:
           banner:
             type: string
             description: "Appears at the top of the event page"
+          logo:
+            type: string
+            description: "Event-specific logo displayed over the event banner"
+          theme:
+            $ref: "#/components/schemas/EventThemeObject"
           name:
             type: string
             minLength: 2
@@ -130,6 +162,11 @@ EventObjectPublic:
           banner:
             type: string
             description: "Appears at the top of the event page"
+          logo:
+            type: string
+            description: "Event-specific logo displayed over the event banner"
+          theme:
+            $ref: "#/components/schemas/EventThemeObject"
           entity_type:
             type: string
           name:
@@ -265,4 +302,4 @@ EventListResponsePublic:
           events: 
             type: array
             items:
-              $ref: "#/components/schemas/EventObjectPublic"          
+              $ref: "#/components/schemas/EventObjectPublic"

@@ -4,7 +4,7 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { createEvent, EventType } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
-import { getOrganisationTheme } from "./lib/organisationTheme";
+import { getEventTheme } from "./lib/organisationTheme";
 import EventHeroBanner from "./EventHeroBanner";
 import EventFooter from "./EventFooter";
 import DevThemeDebug from "./DevThemeDebug";
@@ -29,8 +29,8 @@ export default function EventSuccessExperience({
   org: OrganisationType;
   eventKsuid: string;
 }) {
-  const theme = getOrganisationTheme(org);
   const event = getEventFromResponse(eventData);
+  const theme = getEventTheme(org, event?.theme);
   const startDate = event?.starts_at ? new Date(event.starts_at) : undefined;
   const endDate = event?.ends_at ? new Date(event.ends_at) : undefined;
 

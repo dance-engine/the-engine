@@ -2,7 +2,7 @@
 import dynamic from "next/dynamic";
 import { MapPickerProps, DanceEngineEntity } from '@dance-engine/ui/types'
 import DynamicForm from "@dance-engine/ui/form/DynamicForm";
-import { eventSchema, eventMetadata, EventResponseType } from "@dance-engine/schemas/events"; // Import the schema
+import { eventEditSchema, eventMetadata, EventResponseType } from "@dance-engine/schemas/events";
 import { FieldValues } from "react-hook-form";
 import {useOrgContext} from '@dance-engine/utils/OrgContext'
 import { useAuth } from '@clerk/nextjs'
@@ -164,7 +164,7 @@ const PageClient = ({ ksuid }: { ksuid?: string }) => {
 
   return !isLoading && entity && entity.ksuid && entity.ksuid != ""
     ? <><DynamicForm 
-        schema={eventSchema} 
+        schema={eventEditSchema}
         {...(activeOrg ? {orgSlug: activeOrg} : {})} 
         metadata={formMetadata} 
         onSubmit={handleSubmit}  

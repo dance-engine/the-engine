@@ -1,4 +1,5 @@
 import { OrganisationType } from "@dance-engine/schemas/organisation";
+import type { EventThemeType } from "@dance-engine/schemas/events";
 
 type RGB = { r: number; g: number; b: number };
 
@@ -15,6 +16,7 @@ type OrganisationThemeFields = Partial<OrganisationTheme> & {
   colour_background_alt?: string;
   colour_background?: string;
   css_vars?: string;
+  inherit_organisation_theme?: boolean;
 };
 
 type OrganisationThemeSource = OrganisationThemeFields & {
@@ -31,6 +33,7 @@ export type OrganisationTheme = {
   logoUrl?: string;
   logoSecondaryUrl?: string;
   logoIconUrl?: string;
+  inheritOrganisationTheme: boolean;
   cssText: string;
 };
 
@@ -187,6 +190,8 @@ const getThemeInputs = (
       source.logo_icon_url ||
       source.logo ||
       source.logo_secondary_url,
+    inheritOrganisationTheme:
+      themeFields.inherit_organisation_theme !== false,
   };
 };
 
@@ -315,3 +320,39 @@ export const getOrganisationTheme = (
   org: OrganisationType,
 ): OrganisationTheme =>
   buildOrganisationTheme(org as OrganisationType & OrganisationThemeSource);
+
+export const getEventTheme = (
+  org: OrganisationType,
+  eventTheme?: EventThemeType,
+): OrganisationTheme => {
+  if (!eventTheme) return getOrganisationTheme(org);
+
+  const { inherit_organisation_theme = true, ...eventThemeFields } = eventTheme;
+  const themeOverrides = Object.fromEntries(
+    Object.entries(eventThemeFields).filter(
+      ([, value]) => typeof value !== "string" || value.trim().length > 0,
+    ),
+  );
+  const source: OrganisationThemeSource = inherit_organisation_theme
+    ? {
+        ...org,
+        theme: {
+          ...(org as OrganisationType & OrganisationThemeSource).theme,
+          ...themeOverrides,
+          inherit_organisation_theme,
+        },
+      }
+    : {
+        theme: { ...themeOverrides, inherit_organisation_theme },
+      };
+
+  const resolved = buildOrganisationTheme(source);
+  const organisationThemeFields = (org as OrganisationType & OrganisationThemeSource).theme;
+  const cssVars =
+    eventThemeFields.css_vars ||
+    (inherit_organisation_theme ? organisationThemeFields?.css_vars : undefined);
+
+  return cssVars
+    ? { ...resolved, cssText: `${resolved.cssText}\n${cssVars}` }
+    : resolved;
+};

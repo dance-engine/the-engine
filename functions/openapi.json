@@ -55,6 +55,10 @@
             "type": "string",
             "description": "Appears at the top of the event page"
           },
+          "logo": {
+            "type": "string",
+            "description": "Event-specific logo displayed over the event banner"
+          },
           "name": {
             "type": "string",
             "minLength": 2,
@@ -130,6 +134,9 @@
             "items": {
               "type": "object"
             }
+          },
+          "theme": {
+            "$ref": "#/components/schemas/EventThemeObject"
           }
         },
         "x-internal-group": "events",
@@ -164,6 +171,10 @@
           "banner": {
             "type": "string",
             "description": "Appears at the top of the event page"
+          },
+          "logo": {
+            "type": "string",
+            "description": "Event-specific logo displayed over the event banner"
           },
           "entity_type": {
             "type": "string"
@@ -229,6 +240,9 @@
             "items": {
               "type": "object"
             }
+          },
+          "theme": {
+            "$ref": "#/components/schemas/EventThemeObject"
           }
         },
         "x-internal-group": "events",
@@ -1835,6 +1849,38 @@
       },
       "organisationId": {
         "type": "string"
+      },
+      "EventThemeObject": {
+        "type": "object",
+        "properties": {
+          "inherit_organisation_theme": {
+            "type": "boolean",
+            "default": true
+          },
+          "css_vars": {
+            "type": "string"
+          },
+          "colour_primary": {
+            "type": "string"
+          },
+          "colour_secondary": {
+            "type": "string"
+          },
+          "colour_background_dark": {
+            "type": "string"
+          },
+          "colour_background_light": {
+            "type": "string"
+          },
+          "colour_surface_light": {
+            "type": "string"
+          },
+          "colour_surface_dark": {
+            "type": "string"
+          }
+        },
+        "x-internal-group": "events",
+        "x-internal-path": "_pydantic/models"
       }
     },
     "securitySchemes": {

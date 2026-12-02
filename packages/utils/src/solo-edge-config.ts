@@ -41,6 +41,19 @@ export const normalizePath = (path: string): string => {
   return path.endsWith('/') ? path.slice(0, -1) : path;
 };
 
+/**
+ * Redirect keys to try for a request, most specific first: host-specific URL keys
+ * ("https://example.com/feedback") win over plain path keys ("/feedback").
+ */
+export const redirectLookupKeys = (hostname: string, normalizedPath: string): string[] => {
+  const host = hostname.toLowerCase();
+  const urlPaths = normalizedPath === '/' ? ['', '/'] : [normalizedPath];
+  return [
+    ...['https', 'http'].flatMap((protocol) => urlPaths.map((path) => `${protocol}://${host}${path}`)),
+    normalizedPath,
+  ];
+};
+
 export const resolveOrgFromDomainGroups = (
   hostname: string,
   domainGroups?: Record<string, string[]>,

@@ -1,7 +1,7 @@
 // import next from 'next';
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
-import { getSoloEdgeConfig, toDomainLookupMap, normalizePath } from '@dance-engine/utils/solo-edge-config';
+import { getSoloEdgeConfig, toDomainLookupMap, normalizePath, redirectLookupKeys } from '@dance-engine/utils/solo-edge-config';
 
 
 
@@ -28,7 +28,8 @@ export async function middleware(request: NextRequest) {
     const orgRedirects = soloEdgeConfig?.redirects?.[org];
 
     if (orgRedirects && typeof orgRedirects === 'object') {
-      const redirectPath = orgRedirects[normalizedPath] || null;
+      const redirectKey = redirectLookupKeys(hostname, normalizedPath).find((key) => orgRedirects[key]);
+      const redirectPath = redirectKey ? orgRedirects[redirectKey] : null;
       if (typeof redirectPath === 'string') {
         let target: URL | null = null;
 

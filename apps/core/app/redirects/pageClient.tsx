@@ -18,6 +18,9 @@ const normaliseSource = (value: string) => {
   return withSlash === "/" ? "/" : withSlash.replace(/\/+$/, "");
 };
 
+/** Redirect sources can be host-specific URLs ("https://example.com/feedback") as well as paths. */
+const isUrlSource = (source: string) => /^https?:\/\//.test(source);
+
 const QR_SIZE = 512;
 
 /** QR image URL from goqr.me (api.qrserver.com) for a public address. */
@@ -200,7 +203,7 @@ const RedirectsPageClient = () => {
                 {entries.map(([path, destination]) => (
                   <tr key={path}>
                     <td className="truncate px-4 py-3 font-mono text-gray-900" title={path}>
-                      {siteDomain && <span className="text-gray-500">{siteDomain}</span>}
+                      {siteDomain && !isUrlSource(path) && <span className="text-gray-500">{siteDomain}</span>}
                       {path}
                     </td>
                     <td className="truncate px-4 py-3 font-mono text-gray-700" title={destination}>
@@ -210,8 +213,8 @@ const RedirectsPageClient = () => {
                       <button
                         type="button"
                         onClick={() => setQrPath(path)}
-                        disabled={!siteDomain}
-                        title={siteDomain ? undefined : "Add a live domain to generate QR codes"}
+                        disabled={!siteDomain && !isUrlSource(path)}
+                        title={siteDomain || isUrlSource(path) ? undefined : "Add a live domain to generate QR codes"}
                         className="text-sm font-semibold text-cerise-on-light hover:underline disabled:cursor-not-allowed disabled:opacity-60"
                       >
                         QR code
@@ -233,8 +236,11 @@ const RedirectsPageClient = () => {
         </section>
       </div>
 
-      {qrPath && siteDomain && (
-        <QrCodeDialog url={`https://${siteDomain}${qrPath}`} onClose={() => setQrPath(null)} />
+      {qrPath && (isUrlSource(qrPath) || siteDomain) && (
+        <QrCodeDialog
+          url={isUrlSource(qrPath) ? qrPath : `https://${siteDomain}${qrPath}`}
+          onClose={() => setQrPath(null)}
+        />
       )}
     </div>
   );

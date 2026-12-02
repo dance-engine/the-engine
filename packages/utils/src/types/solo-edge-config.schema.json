@@ -14,7 +14,7 @@
           "type": "object",
           "minProperties": 1,
           "propertyNames": {
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
           },
           "additionalProperties": {
             "type": "array",
@@ -30,7 +30,7 @@
           "type": "object",
           "minProperties": 1,
           "propertyNames": {
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
           },
           "additionalProperties": {
             "type": "array",
@@ -38,20 +38,20 @@
             "uniqueItems": true,
             "items": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
             }
           }
         },
         "redirects": {
           "type": "object",
           "propertyNames": {
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
           },
           "additionalProperties": {
             "type": "object",
             "minProperties": 1,
             "propertyNames": {
-              "pattern": "^/([a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*)?$"
+              "pattern": "^(?:/|https?://[a-z0-9.-]+(?:/|$))[a-zA-Z0-9_/-]*$"
             },
             "additionalProperties": {
               "type": "string",
@@ -73,7 +73,7 @@
           "type": "object",
           "description": "Maps Dance Engine organisation slugs to their Sanity project and dataset.",
           "propertyNames": {
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
           },
           "additionalProperties": {
             "type": "object",

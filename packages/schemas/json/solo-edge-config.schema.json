@@ -39,7 +39,7 @@
           },
           "type": "object",
           "propertyNames": {
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
           },
           "minProperties": 1
         },
@@ -49,13 +49,13 @@
             "type": "array",
             "items": {
               "type": "string",
-              "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+              "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
             },
             "uniqueItems": true
           },
           "type": "object",
           "propertyNames": {
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
           },
           "minProperties": 1
         },
@@ -81,13 +81,13 @@
           },
           "type": "object",
           "propertyNames": {
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
           }
         },
         "redirects": {
           "type": "object",
           "propertyNames": {
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+            "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
           },
           "additionalProperties": {
             "additionalProperties": {
@@ -96,7 +96,7 @@
             },
             "type": "object",
             "propertyNames": {
-              "pattern": "^/([a-zA-Z0-9_-]+(/[a-zA-Z0-9_-]+)*)?$"
+              "pattern": "^(?:/|https?://[a-z0-9.-]+(?:/|$))[a-zA-Z0-9_/-]*$"
             },
             "minProperties": 1
           }

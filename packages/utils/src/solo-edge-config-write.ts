@@ -92,8 +92,8 @@ const hostname = z
 const redirectSource = z
   .string()
   .regex(
-    /^\/([a-zA-Z0-9_-]+(\/[a-zA-Z0-9_-]+)*)?$/,
-    "Redirect source must be a path like /feedback (letters, numbers, - and _ only)",
+    /^(?:\/|https?:\/\/[a-z0-9-]+(?:\.[a-z0-9-]+)*(?:\/|$))([a-zA-Z0-9_-]+(\/[a-zA-Z0-9_-]+)*)?$/,
+    "Redirect source must be a path like /feedback or a URL like https://example.com/feedback (letters, numbers, - and _ only)",
   );
 const redirectTarget = z
   .string()
@@ -328,7 +328,8 @@ export const setOrgTheme = (org: string, theme: string | null) =>
   });
 
 /**
- * Replaces the org's redirects. Keys are paths ("/feedback"), values are a /path or https:// URL.
+ * Replaces the org's redirects. Keys are paths ("/feedback") or host-specific URLs
+ * ("https://example.com/feedback"), values are a /path or https:// URL.
  * Pass {} to remove all redirects.
  */
 export const setOrgRedirects = (org: string, redirects: Record<string, string>) =>

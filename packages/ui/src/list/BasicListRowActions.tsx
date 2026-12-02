@@ -1,7 +1,7 @@
 import ActionIconButton from '../actions/ActionIconButton'
 import ActionRow from '../actions/ActionRow'
 import DestructiveButton from '../general/DestructiveButton'
-import { MdDeleteForever, MdImage, MdInventory2, MdModeEdit } from 'react-icons/md'
+import { MdDeleteForever, MdImage, MdInventory2, MdModeEdit, MdPalette } from 'react-icons/md'
 import { LuPackage } from 'react-icons/lu'
 import { IoTicketOutline } from 'react-icons/io5'
 
@@ -48,6 +48,14 @@ const BasicListRowActions: React.FC<BasicListRowActionsProps> = ({
           label={`Manage Tickets`}
           record_label={` for ${String(record.name)}`}
           icon={<IoTicketOutline className='h-5 w-5' />}
+        />
+      )}
+      {entity === 'EVENT' && (
+        <ActionIconButton
+          href={`/${entityTypeSlug}/${record.ksuid}/theme`}
+          label={`Manage Theme`}
+          record_label={` for ${String(record.name)}`}
+          icon={<MdPalette className='h-5 w-5' />}
         />
       )}
       {rowActions?.(record)}

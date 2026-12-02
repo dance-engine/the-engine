@@ -43,8 +43,8 @@ export default function EventHeroBanner({
             : "py-8 lg:py-10"
         }`}
       >
-        <div className="flex w-full items-end justify-between gap-8">
-          {!legacyHero ? <div className="max-w-3xl" style={{ color: foregroundColour }}>
+        <div className="flex w-full flex-col items-start justify-between gap-6 sm:flex-row sm:items-end sm:gap-8">
+          {!legacyHero ? <div className="order-2 max-w-3xl sm:order-1" style={{ color: foregroundColour }}>
             <p
               className="mb-2 text-sm font-semibold tracking-tight sm:text-base"
               style={{ color: mutedColour }}
@@ -57,11 +57,11 @@ export default function EventHeroBanner({
           </div> : null }
 
           {heroLogo && /^https\:\/\//.test(heroLogo) ? (
-            <div className="hidden w-full max-w-[200px] shrink-0 justify-end md:flex lg:max-w-[240px]">
+            <div className="order-1 w-full max-w-[350px] shrink-0 self-center sm:order-2 sm:self-auto lg:max-w-[340px]">
               <img
                 src={heroLogo}
                 alt={org.name}
-                className="h-auto max-h-[180px] w-full object-contain"
+                className="h-auto max-h-[350px] w-full object-contain md:max-h-[280px]"
               />
             </div>
           ) : null}

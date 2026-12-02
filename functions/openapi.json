@@ -130,6 +130,9 @@
             "items": {
               "type": "object"
             }
+          },
+          "theme": {
+            "$ref": "#/components/schemas/EventThemeObject"
           }
         },
         "x-internal-group": "events",
@@ -229,6 +232,9 @@
             "items": {
               "type": "object"
             }
+          },
+          "theme": {
+            "$ref": "#/components/schemas/EventThemeObject"
           }
         },
         "x-internal-group": "events",
@@ -1835,6 +1841,38 @@
       },
       "organisationId": {
         "type": "string"
+      },
+      "EventThemeObject": {
+        "type": "object",
+        "properties": {
+          "inherit_organisation_theme": {
+            "type": "boolean",
+            "default": true
+          },
+          "css_vars": {
+            "type": "string"
+          },
+          "colour_primary": {
+            "type": "string"
+          },
+          "colour_secondary": {
+            "type": "string"
+          },
+          "colour_background_dark": {
+            "type": "string"
+          },
+          "colour_background_light": {
+            "type": "string"
+          },
+          "colour_surface_light": {
+            "type": "string"
+          },
+          "colour_surface_dark": {
+            "type": "string"
+          }
+        },
+        "x-internal-group": "events",
+        "x-internal-path": "_pydantic/models"
       }
     },
     "securitySchemes": {

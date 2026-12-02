@@ -1,5 +1,6 @@
 models:
   - ${file(functions/events/sls.events.models.yml):LocationObject}
+  - ${file(functions/events/sls.events.models.yml):EventThemeObject}
   - ${file(functions/events/sls.events.models.yml):EventObject}
   - ${file(functions/events/sls.events.models.yml):EventObjectPublic}
   - ${file(functions/events/sls.events.models.yml):CreateEventRequest}

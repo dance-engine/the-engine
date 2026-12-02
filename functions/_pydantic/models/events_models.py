@@ -53,6 +53,9 @@ class EventObject(BaseModel):
     banner: Optional[str] = Field(
         None, description='Appears at the top of the event page'
     )
+    logo: Optional[str] = Field(
+        None, description='Event-specific logo displayed over the event banner'
+    )
     theme: Optional[EventThemeObject] = None
     name: str = Field(..., description='The name of the event.', min_length=2)
     starts_at: Optional[datetime] = None
@@ -80,6 +83,9 @@ class EventObjectPublic(BaseModel):
     )
     banner: Optional[str] = Field(
         None, description='Appears at the top of the event page'
+    )
+    logo: Optional[str] = Field(
+        None, description='Event-specific logo displayed over the event banner'
     )
     theme: Optional[EventThemeObject] = None
     entity_type: Optional[str] = None

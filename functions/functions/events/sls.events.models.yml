@@ -74,6 +74,9 @@ EventObject:
           banner:
             type: string
             description: "Appears at the top of the event page"
+          logo:
+            type: string
+            description: "Event-specific logo displayed over the event banner"
           theme:
             $ref: "#/components/schemas/EventThemeObject"
           name:
@@ -159,6 +162,9 @@ EventObjectPublic:
           banner:
             type: string
             description: "Appears at the top of the event page"
+          logo:
+            type: string
+            description: "Event-specific logo displayed over the event banner"
           theme:
             $ref: "#/components/schemas/EventThemeObject"
           entity_type:

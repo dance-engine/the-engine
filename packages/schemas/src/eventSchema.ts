@@ -23,6 +23,7 @@ export const eventSchema = z.object({
   previous_event_ksuid: z.string().optional().describe("KSUID of the previous related event"),
   name: z.string().min(2, "Name must be at least 2 characters").describe("The name of the event."),
   banner: z.string().optional().describe('Appears at the top of your page'),
+  logo: z.string().optional().describe('Event-specific logo displayed over the event banner'),
   theme: eventThemeSchema.optional().describe('Optional event-specific theme'),
   starts_at: z.string().refine((val) => { return val !== undefined || !isNaN(Date.parse(val))}, {
     message: "Invalid date or time",
@@ -71,6 +72,7 @@ export const eventMetadata = {
   ksuid: { hidden: true },
   previous_event_ksuid: { selectField: true },
   banner: { fileUploadField: 'single' },
+  logo: { fileUploadField: 'single' },
   description: { richText: true },
   // description: { multiLine: true },
   starts_at: { dateField: true },

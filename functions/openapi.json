@@ -55,6 +55,10 @@
             "type": "string",
             "description": "Appears at the top of the event page"
           },
+          "logo": {
+            "type": "string",
+            "description": "Event-specific logo displayed over the event banner"
+          },
           "name": {
             "type": "string",
             "minLength": 2,
@@ -167,6 +171,10 @@
           "banner": {
             "type": "string",
             "description": "Appears at the top of the event page"
+          },
+          "logo": {
+            "type": "string",
+            "description": "Event-specific logo displayed over the event banner"
           },
           "entity_type": {
             "type": "string"

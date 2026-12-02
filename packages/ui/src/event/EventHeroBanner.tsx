@@ -49,7 +49,7 @@ export default function EventHeroBanner({
               className="mb-2 text-sm font-semibold tracking-tight sm:text-base"
               style={{ color: mutedColour }}
             >
-              {org.name}
+             
             </p>
             <h1 className="max-w-2xl text-4xl font-black tracking-tight sm:text-5xl lg:text-6xl">
               {event.name}

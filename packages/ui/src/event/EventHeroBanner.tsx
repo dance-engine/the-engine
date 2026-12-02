@@ -13,7 +13,7 @@ export default function EventHeroBanner({
 }) {
   const bannerImage =
     event.banner || (theme.inheritOrganisationTheme ? org.banner : "") || "";
-  const heroLogo = theme.logoSecondaryUrl || theme.logoUrl;
+  const heroLogo = event.logo || theme.logoSecondaryUrl || theme.logoUrl;
   const legacyHero = org.organisation === "rebel-sbk" ;
   const foregroundColour = bannerImage
     ? "var(--scheme-hero-text)"

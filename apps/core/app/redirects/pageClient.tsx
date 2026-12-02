@@ -71,6 +71,8 @@ const RedirectsPageClient = () => {
   const settings = data as OrgSoloSettings | undefined;
 
   const [source, setSource] = useState("");
+  /** "" = all domains (plain path key); otherwise the host the redirect is limited to. */
+  const [sourceDomain, setSourceDomain] = useState("");
   const [target, setTarget] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [savingKey, setSavingKey] = useState<string | null>(null);
@@ -87,6 +89,14 @@ const RedirectsPageClient = () => {
 
   const redirects = settings?.redirects ?? {};
   const siteDomain = settings?.domains.find((domain) => !isLocalDomain(domain)) ?? null;
+  // The site matches www and non-www alike, so offer each domain once without the www.
+  const domainOptions = [
+    ...new Set(
+      (settings?.domains ?? [])
+        .filter((domain) => !isLocalDomain(domain))
+        .map((domain) => stripHostWww(domain.toLowerCase())),
+    ),
+  ];
 
   const saveRedirects = async (next: Record<string, string>, key: string) => {
     if (!endpoint) return false;
@@ -115,7 +125,11 @@ const RedirectsPageClient = () => {
 
   const handleAdd = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    const nextSource = normaliseSource(source);
+    const rawSource =
+      sourceDomain && !isUrlSource(source)
+        ? `https://${sourceDomain}/${source.trim().replace(/^\/+/, "")}`
+        : source;
+    const nextSource = normaliseSource(rawSource);
     const nextTarget = target.trim();
 
     const problem = validate(nextSource, nextTarget, settings?.domains ?? []);
@@ -130,6 +144,7 @@ const RedirectsPageClient = () => {
 
     if (await saveRedirects({ ...redirects, [nextSource]: nextTarget }, "add")) {
       setSource("");
+      setSourceDomain("");
       setTarget("");
     }
   };
@@ -168,8 +183,19 @@ const RedirectsPageClient = () => {
               </label>
               <div className="flex rounded-md border border-gray-300">
                 {!isUrlSource(source) && (
-                  <span className="flex max-w-[60%] shrink-0 items-center rounded-l-md border-r border-gray-300 bg-gray-50 px-3 font-mono text-sm text-gray-500">
-                    <span className="truncate">{siteDomain ?? ""}</span>/
+                  <span className="flex max-w-[60%] shrink-0 items-center rounded-l-md border-r border-gray-300 bg-gray-50 pr-3 font-mono text-sm text-gray-500">
+                    <select
+                      aria-label="Domain"
+                      value={sourceDomain}
+                      onChange={(event) => setSourceDomain(event.target.value)}
+                      className="min-w-0 truncate rounded-l-md border-0 bg-transparent py-2 pl-3 pr-7 font-mono text-sm text-gray-700 focus:ring-0"
+                    >
+                      <option value="">All domains</option>
+                      {domainOptions.map((domain) => (
+                        <option key={domain} value={domain}>{domain}</option>
+                      ))}
+                    </select>
+                    /
                   </span>
                 )}
                 <input
@@ -181,8 +207,8 @@ const RedirectsPageClient = () => {
                 />
               </div>
               <p className="text-sm text-gray-600">
-                Leave blank to redirect your homepage. To redirect on one domain only, paste the full
-                link (https://…).
+                Leave blank to redirect your homepage. Choose a domain to redirect only on that
+                domain (with or without www).
               </p>
             </div>
 

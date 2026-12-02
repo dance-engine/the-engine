@@ -3,6 +3,19 @@ import { z } from "zod";
 import { locationSchema } from "./locationSchema.js";
 import { ItemType, BundleTypeExtended } from "./bundleSchema.js";
 
+export const eventThemeSchema = z.object({
+  inherit_organisation_theme: z.boolean().optional(),
+  css_vars: z.string().optional(),
+  colour_primary: z.string().optional(),
+  colour_secondary: z.string().optional(),
+  colour_background_dark: z.string().optional(),
+  colour_background_light: z.string().optional(),
+  colour_surface_light: z.string().optional(),
+  colour_surface_dark: z.string().optional(),
+});
+
+export type EventThemeType = z.infer<typeof eventThemeSchema>;
+
 // Define the event schema
 export const eventSchema = z.object({
   entity_type: z.literal("EVENT").describe("Entity type").optional(),
@@ -10,6 +23,7 @@ export const eventSchema = z.object({
   previous_event_ksuid: z.string().optional().describe("KSUID of the previous related event"),
   name: z.string().min(2, "Name must be at least 2 characters").describe("The name of the event."),
   banner: z.string().optional().describe('Appears at the top of your page'),
+  theme: eventThemeSchema.optional().describe('Optional event-specific theme'),
   starts_at: z.string().refine((val) => { return val !== undefined || !isNaN(Date.parse(val))}, {
     message: "Invalid date or time",
   }).describe("Select the event start."),
@@ -31,6 +45,9 @@ export const eventSchema = z.object({
   }).optional().describe("Updated timstamp"),
   version: z.coerce.number().optional().describe("Version Number")
 });
+
+// The main event details form leaves the nested theme to its dedicated editor page.
+export const eventEditSchema = eventSchema.omit({ theme: true });
 
 // Generate TypeScript type from the schema
 export type EventType = z.infer<typeof eventSchema>;

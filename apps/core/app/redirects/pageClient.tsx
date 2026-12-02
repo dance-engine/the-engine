@@ -259,7 +259,7 @@ const RedirectsPageClient = () => {
                 {entries.map(([path, destination]) => (
                   <tr key={path}>
                     <td className="truncate px-4 py-3 font-mono text-gray-900" title={path}>
-                      {siteDomain && !isUrlSource(path) && <span className="text-gray-500">{siteDomain}</span>}
+                      {!isUrlSource(path) && <span className="mr-2 font-sans text-gray-500">All domains</span>}
                       {path}
                     </td>
                     <td className="truncate px-4 py-3 font-mono text-gray-700" title={destination}>

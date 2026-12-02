@@ -44,12 +44,16 @@ export const normalizePath = (path: string): string => {
 /**
  * Redirect keys to try for a request, most specific first: host-specific URL keys
  * ("https://example.com/feedback") win over plain path keys ("/feedback").
+ * "www." is optional: the request's exact host is tried first, then the host with "www." added or removed.
  */
 export const redirectLookupKeys = (hostname: string, normalizedPath: string): string[] => {
   const host = hostname.toLowerCase();
+  const hosts = [host, host.startsWith('www.') ? host.slice(4) : `www.${host}`];
   const urlPaths = normalizedPath === '/' ? ['', '/'] : [normalizedPath];
   return [
-    ...['https', 'http'].flatMap((protocol) => urlPaths.map((path) => `${protocol}://${host}${path}`)),
+    ...hosts.flatMap((h) =>
+      ['https', 'http'].flatMap((protocol) => urlPaths.map((path) => `${protocol}://${h}${path}`)),
+    ),
     normalizedPath,
   ];
 };

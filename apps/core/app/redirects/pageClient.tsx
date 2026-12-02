@@ -12,14 +12,31 @@ const isLocalDomain = (domain: string) =>
   domain.endsWith(".vercel.app") ||
   /^\d+(\.\d+){3}$/.test(domain);
 
+/** Redirect sources can be host-specific URLs ("https://example.com/feedback") as well as paths. */
+const isUrlSource = (source: string) => /^https?:\/\//i.test(source);
+
+const stripHostWww = (host: string) => host.replace(/^www\./, "");
+
 const normaliseSource = (value: string) => {
   const trimmed = value.trim();
+  if (isUrlSource(trimmed)) {
+    // Lower-cases the scheme and host; drops any query string, hash and trailing slash.
+    try {
+      const url = new URL(trimmed);
+      return `${url.protocol}//${url.hostname}${url.pathname.replace(/\/+$/, "")}`;
+    } catch {
+      return trimmed;
+    }
+  }
   const withSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
   return withSlash === "/" ? "/" : withSlash.replace(/\/+$/, "");
 };
 
-/** Redirect sources can be host-specific URLs ("https://example.com/feedback") as well as paths. */
-const isUrlSource = (source: string) => /^https?:\/\//.test(source);
+const sourcePath = (source: string) => {
+  if (!isUrlSource(source)) return source;
+  const match = source.match(/^https?:\/\/[^/]+(\/.*)?$/);
+  return match?.[1] || "/";
+};
 
 const QR_SIZE = 512;
 
@@ -27,11 +44,19 @@ const QR_SIZE = 512;
 const qrImageUrl = (data: string) =>
   `https://api.qrserver.com/v1/create-qr-code/?size=${QR_SIZE}x${QR_SIZE}&format=png&margin=8&data=${encodeURIComponent(data)}`;
 
-const validate = (source: string, target: string): string | null => {
-  if (!/^\/([a-zA-Z0-9_-]+(\/[a-zA-Z0-9_-]+)*)?$/.test(source)) {
+const validate = (source: string, target: string, domains: string[]): string | null => {
+  if (isUrlSource(source)) {
+    if (!/^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*(\/[a-zA-Z0-9_-]+)*$/.test(source)) {
+      return "The link must look like https://www.yoursite.com/feedback — letters, numbers, - and _ only in the path.";
+    }
+    const host = stripHostWww(new URL(source).hostname);
+    if (!domains.some((domain) => stripHostWww(domain.toLowerCase()) === host)) {
+      return "That link isn't on one of your domains. Use one of your site's domains, or just the path.";
+    }
+  } else if (!/^\/([a-zA-Z0-9_-]+(\/[a-zA-Z0-9_-]+)*)?$/.test(source)) {
     return "The path must look like /feedback — letters, numbers, - and _ only.";
   }
-  if (source === "/events") return "/events always shows your events list and can't be redirected.";
+  if (sourcePath(source) === "/events") return "/events always shows your events list and can't be redirected.";
   if (!/^\/(?!\/)\S*$/.test(target) && !/^https:\/\/\S+$/.test(target)) {
     return "Send visitors to a page on your site (/events/…) or a full https:// link.";
   }
@@ -93,7 +118,7 @@ const RedirectsPageClient = () => {
     const nextSource = normaliseSource(source);
     const nextTarget = target.trim();
 
-    const problem = validate(nextSource, nextTarget);
+    const problem = validate(nextSource, nextTarget, settings?.domains ?? []);
     if (problem) {
       setFormError(problem);
       return;
@@ -142,18 +167,23 @@ const RedirectsPageClient = () => {
                 From
               </label>
               <div className="flex rounded-md border border-gray-300">
-                <span className="flex max-w-[60%] shrink-0 items-center rounded-l-md border-r border-gray-300 bg-gray-50 px-3 font-mono text-sm text-gray-500">
-                  <span className="truncate">{siteDomain ?? ""}</span>/
-                </span>
+                {!isUrlSource(source) && (
+                  <span className="flex max-w-[60%] shrink-0 items-center rounded-l-md border-r border-gray-300 bg-gray-50 px-3 font-mono text-sm text-gray-500">
+                    <span className="truncate">{siteDomain ?? ""}</span>/
+                  </span>
+                )}
                 <input
                   id="redirect-source"
                   value={source}
                   onChange={(event) => setSource(event.target.value.replace(/^\/+/, ""))}
                   placeholder="feedback"
-                  className="min-w-0 flex-1 rounded-r-md px-3 py-2 font-mono text-sm"
+                  className={`min-w-0 flex-1 px-3 py-2 font-mono text-sm ${isUrlSource(source) ? "rounded-md" : "rounded-r-md"}`}
                 />
               </div>
-              <p className="text-sm text-gray-600">Leave blank to redirect your homepage.</p>
+              <p className="text-sm text-gray-600">
+                Leave blank to redirect your homepage. To redirect on one domain only, paste the full
+                link (https://…).
+              </p>
             </div>
 
             <div className="space-y-2">

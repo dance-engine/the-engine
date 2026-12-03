@@ -16,7 +16,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ label, name, value, onC
     content: value ? JSON.parse(value) : value,
     editorProps: {
       attributes: {
-        class: `prose prose-base prose-p:mb-2 prose-p:mt-0  prose-p:leading-tight prose-headings:font-semibold \
+        class: `prose prose-base dark:prose-invert prose-p:mb-2 prose-p:mt-0  prose-p:leading-tight prose-headings:font-semibold \
         prose-h1:text-4xl prose-h2:text-2xl prose-h3:text-xl prose-h4:text-lg \
         prose-headings:mb-1 prose-headings:mt-4 prose-h4:mb-0\
         max-w-none border border-gray-300 p-2 min-h-[150px] focus:outline-none \
@@ -40,7 +40,7 @@ const RichTextEditor: React.FC<RichTextEditorProps> = ({ label, name, value, onC
 
   return (
     <CustomComponent label={label} name={name} error={error} fieldSchema={fieldSchema}>
-      <div className="border rounded-md overflow-hidden border-gray-300">
+      <div className="border rounded-md overflow-hidden border-gray-300 dark:border-slate-600">
       <MenuBar editor={editor} />
       <EditorContent editor={editor} />
       </div>
@@ -91,11 +91,11 @@ const MenuBar = ({ editor }: MenuBarProps) => {
     return null
   }
 
-  return (<div className="flex flex-wrap gap-1 border-b bg-black/2 dark:bg-white/5  p-1 border-gray-300">
+  return (<div className="flex flex-wrap gap-1 border-b bg-black/2 dark:bg-white/5 p-1 border-gray-300 dark:border-slate-600">
 
     {/* Heading Dropdown */}
     <select
-      className="border border-gray-300 rounded py-1 pl-2 pr-4 "
+      className="border border-gray-300 dark:border-slate-600 dark:bg-dark-background dark:[color-scheme:dark] rounded py-1 pl-2 pr-4"
       value={headingLevels.find((level) => editor.isActive('heading', { level })) || ''}
       aria-label="Heading Level"
       onChange={(e) => {
@@ -234,7 +234,12 @@ const MenuBar = ({ editor }: MenuBarProps) => {
       <FaLink />
     </button>
 
-    <button onClick={() => editor.chain().focus().unsetLink().run()} disabled={!editorState.isLink}>
+    <button
+      type="button"
+      onClick={() => editor.chain().focus().unsetLink().run()}
+      disabled={!editorState.isLink}
+      className="px-2 py-1 rounded text-sm disabled:opacity-40 disabled:cursor-not-allowed"
+    >
       Unset link
     </button>
   </div>

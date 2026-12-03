@@ -411,7 +411,7 @@ const PageTicketDetailClient = ({ ksuid, ticketKsuid, returnTo }: TicketDetailCl
         <div>
           <Link
             href={backHref}
-            className="inline-flex items-center gap-2 text-sm font-medium text-dark-highlight hover:underline"
+            className="inline-flex items-center gap-2 text-sm font-medium text-dark-highlight dark:text-pear-on-dark hover:underline"
           >
             <IoArrowBack className="h-4 w-4" /> {backLabel}
           </Link>

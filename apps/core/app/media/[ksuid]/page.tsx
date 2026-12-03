@@ -15,7 +15,7 @@ const MediaPhotosPage = async ({ params }: Props) => {
         <div className="sm:flex-auto">
           <Link
             href="/media"
-            className="flex items-center gap-1 text-sm text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-dark-secondary mb-3"
+            className="flex items-center gap-1 text-sm text-gray-500 dark:text-pear-on-dark hover:text-gray-700 dark:hover:underline mb-3"
           >
             <MdArrowBack className="w-4 h-4" /> Back to Media
           </Link>

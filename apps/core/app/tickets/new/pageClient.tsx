@@ -295,7 +295,7 @@ const PageClient = ({
   return (
     <div className="w-full px-4 lg:px-8 py-4 space-y-6">
       <div>
-        <Link href={backHref} className="inline-flex items-center gap-2 text-sm font-medium text-dark-highlight hover:underline">
+        <Link href={backHref} className="inline-flex items-center gap-2 text-sm font-medium text-dark-highlight dark:text-pear-on-dark hover:underline">
           <IoArrowBack className="h-4 w-4" /> {backLabel}
         </Link>
         <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-white">Create ticket</h1>

@@ -122,6 +122,7 @@ const BasicListMobileCards: React.FC<BasicListMobileCardsProps> = ({
                   destructiveActionLabel={destructiveActionLabel}
                   rowActions={rowActions}
                   onDelete={onDelete}
+                  layout="grid"
                 />
               </div>
             ) : null}

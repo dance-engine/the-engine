@@ -15,6 +15,7 @@ type BasicListRowActionsProps = {
   showDeleteAction: boolean
   destructiveActionLabel?: string
   rowActions?: (record: Record<string, unknown>) => React.ReactNode
+  layout?: 'row' | 'grid'
   onDelete: (record: Record<string, unknown>) => void | Promise<void>
 }
 
@@ -28,12 +29,13 @@ const BasicListRowActions: React.FC<BasicListRowActionsProps> = ({
   showDeleteAction,
   destructiveActionLabel = 'Archive',
   rowActions,
+  layout = 'row',
   onDelete,
 }) => {
   const destructiveIcon = destructiveActionLabel === 'Delete' ? <MdDeleteForever className='h-5 w-5' /> : <MdInventory2 className='h-5 w-5' />
 
   return (
-    <ActionRow>
+    <ActionRow layout={layout}>
       {entity === 'EVENT' && (
         <ActionIconButton
           href={`/${entityTypeSlug}/${record.ksuid}/bundles`}

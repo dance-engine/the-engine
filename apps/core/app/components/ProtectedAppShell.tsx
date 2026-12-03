@@ -37,7 +37,7 @@ export default function ProtectedAppShell({
             <CurrentOrganisation variant="mobile" />
             <header className="flex h-16 shrink-0 items-center gap-x-4 border-b border-gray-200 dark:border-slate-700 bg-white px-4 shadow-sm dark:bg-uberdark-background sm:gap-x-6 sm:px-6 min-[1150px]:px-8">
               <MenuToggle />
-              <div className="h-6 w-px bg-gray-900/10 min-[1150px]:hidden" aria-hidden="true" />
+              <div className="h-6 w-px bg-gray-900/10 dark:bg-white/15 min-[1150px]:hidden" aria-hidden="true" />
               <div className="flex flex-1 gap-x-4 self-stretch min-[1150px]:gap-x-6">
                 <form className="grid flex-1 grid-cols-1" method="GET">
                   <LayoutSearchInput />

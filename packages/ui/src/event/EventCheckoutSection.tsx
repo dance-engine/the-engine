@@ -177,7 +177,7 @@ export default function EventCheckoutSection({
                   ) : estimate.kind === "minimum" ? (
                     <>
                       Code <span className="font-semibold">{discountCode}</span> needs
-                      an order of {formatPounds(estimate.minimumAmount)} or more.
+                      an order value of {formatPounds(estimate.minimumAmount)} or more.
                     </>
                   ) : estimate.kind === "invalid" ? (
                     <>
@@ -189,11 +189,11 @@ export default function EventCheckoutSection({
                       Code <span className="font-semibold">{discountCode}</span> will
                       be applied at checkout.
                     </>
-                  )}{" "}
+                  )}
                   {/* Dropping ?code= clears it, so Stripe shows its own promo code box instead. */}
                   <NextLink
                     href={`${pathname}#checkout`}
-                    className="cursor-pointer font-semibold underline underline-offset-4"
+                    className="mt-1 block w-fit cursor-pointer font-semibold underline underline-offset-4"
                     style={{ color: "var(--highlight-color)" }}
                   >
                     Use a different code

@@ -267,7 +267,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
 
         expires_at = int(time.time()) + 30 * 60  # 30 minutes 
 
-        session = stripe.checkout.Session.create(
+        session_params = dict(
             mode="payment",
             payment_method_types=["card"],
             line_items=stripe_line_items,
@@ -276,10 +276,21 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             cancel_url=checkout.cancel_url,
             expires_at=expires_at,
             stripe_account = account_id,
-            **_resolve_discount(checkout.coupon_code, account_id),
             metadata={"organisation": organisation_slug, "event_ksuid": event_ksuid, **extra_metadata},
             **stripe_customer_fields
         )
+        discount_params = _resolve_discount(checkout.coupon_code, account_id)
+
+        try:
+            session = stripe.checkout.Session.create(**session_params, **discount_params)
+        except stripe.InvalidRequestError as e:
+            if "discounts" not in discount_params:
+                raise
+            # The code exists but Stripe won't apply it to this order (e.g. below its
+            # minimum spend, or limited to first-time customers). Don't fail the
+            # checkout, let the customer continue with the promo code box instead.
+            logger.info("Discount %s rejected by Stripe, retrying without it: %s", checkout.coupon_code, str(e))
+            session = stripe.checkout.Session.create(**session_params, allow_promotion_codes=True)
 
         return make_response(201, {
             "message": "Checkout session created successfully.",

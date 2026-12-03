@@ -54,14 +54,17 @@ export const getCardDiscount = (
     : Math.min(discount.amountOff || 0, price);
   if (saving <= 0) return undefined;
 
+  // This card alone doesn't reach the minimum spend, so don't promise a saving.
+  // The checkout box shows whether the whole basket qualifies.
+  if (discount.minimumAmount && price < discount.minimumAmount) {
+    return { label: `${discount.code}: orders of ${formatPounds(discount.minimumAmount)}+` };
+  }
+
   return {
     label: `${discount.code}: ${formatPounds(saving)}`,
-    // Reprice the card whenever buying it on its own would get the code. A fixed
-    // amount comes off the order once, so this is the price for this card alone.
-    discountedPrice:
-      !discount.minimumAmount || price >= discount.minimumAmount
-        ? price - saving
-        : undefined,
+    // Buying this card on its own gets the code. A fixed amount comes off the
+    // order once, so this is the price for this card alone.
+    discountedPrice: price - saving,
   };
 };
 

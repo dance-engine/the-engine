@@ -15,6 +15,7 @@
     "./EventSuccess": "./src/event/EventSuccess.tsx",
     "./event/EventHeroBanner": "./src/event/EventHeroBanner.tsx",
     "./event/lib/organisationTheme": "./src/event/lib/organisationTheme.ts",
+    "./event/lib/discount": "./src/event/lib/discount.ts",
     "./LocationPicker": "./src/LocationPicker.tsx",
     "./Map": "./src/Map.tsx",
     "./MobileMenu": "./src/MobileMenu.tsx",

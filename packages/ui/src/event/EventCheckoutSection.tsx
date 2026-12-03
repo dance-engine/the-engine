@@ -1,9 +1,12 @@
 "use client";
 
+import NextLink from "next/link";
+import { usePathname } from "next/navigation";
 import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
 import { StripeMultiPurchaseButton } from "../StripePurchaseButton";
 import { formatPounds } from "./lib/eventPricing";
+import { estimateDiscount, type DiscountPreview } from "./lib/discount";
 import { TicketIcon } from "./Icons";
 
 type CheckoutLineItem = (ItemType | BundleTypeExtended) & {
@@ -19,7 +22,13 @@ export default function EventCheckoutSection({
   savings,
   highlightedPassLabel,
   salesDisabled = false,
+  discountCode,
+  discount,
 }: {
+  /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
+  discountCode?: string;
+  /** Stripe's details for discountCode, used to show the saving. */
+  discount?: DiscountPreview;
   org: OrganisationType;
   lineItems: CheckoutLineItem[];
   checkoutTotal: number;
@@ -28,6 +37,10 @@ export default function EventCheckoutSection({
   /** Show the order summary but keep the buy button disabled (preview of a draft event). */
   salesDisabled?: boolean;
 }) {
+  const pathname = usePathname();
+  const estimate = estimateDiscount(discount, checkoutTotal);
+  const discountApplies =
+    lineItems.length > 0 && estimate.kind === "saving" && estimate.saving > 0;
   return (
     <section id="checkout" className="p-6">
       <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
@@ -117,13 +130,64 @@ export default function EventCheckoutSection({
 
           <div className="mt-8 space-y-4">
             <div className="p-4">
+              {discountApplies && estimate.kind === "saving" ? (
+                <dl className="mb-4 space-y-1 border-b border-black/10 pb-4 text-sm">
+                  <div className="flex justify-between">
+                    <dt>Subtotal</dt>
+                    <dd>{formatPounds(checkoutTotal)}</dd>
+                  </div>
+                  <div className="flex justify-between font-semibold text-emerald-600">
+                    <dt>Code {discountCode}</dt>
+                    <dd>−{formatPounds(estimate.saving)}</dd>
+                  </div>
+                </dl>
+              ) : null}
               <p className="text-sm">Total price</p>
               <p className="mt-1 text-4xl font-black">
-                {formatPounds(checkoutTotal)}
+                {formatPounds(
+                  discountApplies && estimate.kind === "saving"
+                    ? estimate.total
+                    : checkoutTotal,
+                )}
               </p>
               {savings > 0 ? (
                 <p className="mt-2 text-sm font-semibold text-emerald-600">
-                  You save {formatPounds(savings)} with this combination
+                  This bundle saves {formatPounds(savings)}
+                  {discountApplies ? " before discount" : ""}
+                </p>
+              ) : null}
+              {discountCode ? (
+                <p className="mt-2 text-sm">
+                  {discountApplies ? null : estimate.kind === "restricted" ? (
+                    <span className="font-semibold text-emerald-600">
+                      Code {discountCode}
+                      {estimate.percentOff ? ` gives ${estimate.percentOff}% off` : " applies to"} eligible
+                      items at checkout.
+                    </span>
+                  ) : estimate.kind === "minimum" ? (
+                    <>
+                      Code <span className="font-semibold">{discountCode}</span> needs
+                      an order of {formatPounds(estimate.minimumAmount)} or more.
+                    </>
+                  ) : estimate.kind === "invalid" ? (
+                    <>
+                      Code <span className="font-semibold">{discountCode}</span> isn&apos;t
+                      valid. You can enter a code at checkout.
+                    </>
+                  ) : (
+                    <>
+                      Code <span className="font-semibold">{discountCode}</span> will
+                      be applied at checkout.
+                    </>
+                  )}{" "}
+                  {/* Dropping ?code= clears it, so Stripe shows its own promo code box instead. */}
+                  <NextLink
+                    href={`${pathname}#checkout`}
+                    className="cursor-pointer font-semibold underline underline-offset-4"
+                    style={{ color: "var(--highlight-color)" }}
+                  >
+                    Use a different code
+                  </NextLink>
                 </p>
               ) : null}
             </div>
@@ -132,6 +196,7 @@ export default function EventCheckoutSection({
           <StripeMultiPurchaseButton
             accountId={org.account_id || "acct_1Ry9rvDqtDds31FK"}
             org={org}
+            couponCode={discountCode}
             lineItems={lineItems}
             cartValue={checkoutTotal}
             disabled={salesDisabled || lineItems.length === 0}

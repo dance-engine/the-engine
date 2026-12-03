@@ -9,6 +9,7 @@ import { Node, generateHTML, type JSONContent } from "@tiptap/core";
 import { createEvent, EventModelType } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getEventTheme } from "./lib/organisationTheme";
+import type { DiscountPreview } from "./lib/discount";
 import {
   RICH_TEXT_ALLOWED_MARK_TYPES,
   RICH_TEXT_ALLOWED_NODE_TYPES,
@@ -283,11 +284,18 @@ export default function Event({
   org,
   eventKsuid,
   preview = false,
+  discountCode,
+  discount,
 }: {
   org: OrganisationType;
   eventKsuid: string;
   /** Also load the event while it is still a draft (the page was opened with ?preview). */
   preview?: boolean;
+  /** Promotion code from the page URL (?code=). The URL is the source of truth:
+   * no param means no code, a new param replaces the old one. */
+  discountCode?: string;
+  /** Stripe's details for discountCode, used to show the saving. */
+  discount?: DiscountPreview;
 }) {
   const eventApiUrl = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${org.organisation}/events/${eventKsuid}${preview ? "?preview" : ""}`;
   const {
@@ -477,6 +485,8 @@ export default function Event({
                 hasTicketItems={hasTicketItems}
                 isFutureEvent={isFutureEvent}
                 salesDisabled={preview}
+                discountCode={discountCode}
+                discount={discount}
               />
               <section className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
                 <div

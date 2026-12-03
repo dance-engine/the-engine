@@ -156,9 +156,11 @@ const StripePurchaseButton = ({accountId, couponCode, label, priceId, cartValue,
   );
 };
 
-const StripeMultiPurchaseButton = ({accountId, org, label, priceId,lineItems, cartValue, className, style, disabled}: 
-    {accountId?: string, 
-      org?: OrganisationType, 
+const StripeMultiPurchaseButton = ({accountId, org, couponCode, label, priceId,lineItems, cartValue, className, style, disabled}:
+    {accountId?: string,
+      org?: OrganisationType,
+      /** Customer-facing promotion code (from ?code=) to pre-apply in Stripe Checkout. */
+      couponCode?: string,
       label?: string, 
       priceId?: string, 
       lineItems?: (ItemType | BundleTypeExtended)[], 
@@ -184,6 +186,7 @@ const StripeMultiPurchaseButton = ({accountId, org, label, priceId,lineItems, ca
       const body = JSON.stringify({
         accountId: accountId, // if needed, otherwise remove
         org: org,
+        couponCode: couponCode || undefined,
         priceId: priceId, // must be the actual product IDs from Stripe
         lineItems: lineItems, // must be the actual product IDs from Stripe
         cartValue: cartValue ? cartValue : undefined,

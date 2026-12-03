@@ -3,6 +3,7 @@ import Event from "@dance-engine/ui/Event";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import Header from "@/components/header/Header";
 import DanceEngineFooter from "@/components/footer/DanceEngine";
+import { getDiscountPreview } from "@/lib/stripeDiscount";
 
 export default async function EventPage({
   params,
@@ -13,7 +14,12 @@ export default async function EventPage({
 }) {
   const { ksuid } = await params;
   // /events/<ksuid>?preview also shows the event while it is still a draft.
-  const preview = "preview" in (await searchParams);
+  const query = await searchParams;
+  const preview = "preview" in query;
+  // /events/<ksuid>?code=SUMMER20 pre-applies a Stripe promotion code at checkout.
+  const rawCode = Array.isArray(query.code) ? query.code[0] : query.code;
+  const discountCode =
+    rawCode && /^[A-Za-z0-9_-]{1,64}$/.test(rawCode.trim()) ? rawCode.trim() : undefined;
   const requestHeaders = await headers();
   const orgSlug = requestHeaders.get("x-site-org") || "default-org";
   const orgResponse = await fetch(
@@ -35,6 +41,11 @@ export default async function EventPage({
       '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"No organisation found for this domain"}]}]}',
   } as OrganisationType);
 
+  const discount =
+    discountCode && org.account_id
+      ? await getDiscountPreview(discountCode, org.account_id)
+      : undefined;
+
   return (
     <div className="flex min-h-screen flex-col bg-de-background-dark text-white">
       <Header org={org} />
@@ -42,7 +53,7 @@ export default async function EventPage({
         {orgSlug === "default-org" ? (
           <div>Loading Event</div>
         ) : (
-          <Event org={org} eventKsuid={ksuid} preview={preview} />
+          <Event org={org} eventKsuid={ksuid} preview={preview} discountCode={discountCode} discount={discount} />
         )}
       </main>
       <DanceEngineFooter />

@@ -52,6 +52,9 @@ const sanitizeCheckoutSessionError = (status: number, errorText: string) => {
 };
 
 
+const sanitizeDiscountCode = (value: unknown) =>
+  typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value.trim()) ? value.trim() : undefined;
+
 export async function POST(req: Request) {
   try {
     const { couponCode, accountId, priceId, lineItems, cartValue, org } = await req.json();
@@ -139,13 +142,18 @@ export async function POST(req: Request) {
         return NextResponse.json({ message: "Unable to reserve: event reference is missing." }, { status: 400 });
       }
 
+      const discountCode = sanitizeDiscountCode(couponCode);
+      const eventUrl = `${getUrlOfAccount(org.account_id || '', accountUrls)}/events/${eventKsuid}`;
+
       const requestBody = {
         "checkout": [
           {
             "collect_customer_on_stripe": true,
-            "coupon_code": couponCode || undefined,
-            "success_url": `${getUrlOfAccount(org.account_id || '', accountUrls)}/events/${eventKsuid}/success`,
-            "cancel_url": `${getUrlOfAccount(org.account_id || '', accountUrls)}/events/${eventKsuid}`,
+            "coupon_code": discountCode,
+            "success_url": `${eventUrl}/success`,
+            // Keep the code on the way back from Stripe, otherwise landing on the
+            // bare event URL would clear it.
+            "cancel_url": discountCode ? `${eventUrl}?code=${encodeURIComponent(discountCode)}` : eventUrl,
             "application_fee_amount": isAndreas ? 0 : platformCharge,
             "stripe_account_id": org.account_id || 'acct_1Ry9rvDqtDds31FK',
             "line_items": line_items

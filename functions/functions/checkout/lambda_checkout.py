@@ -36,6 +36,38 @@ STAGE_NAME = os.environ.get('STAGE_NAME') or (_ for _ in ()).throw(KeyError("Env
 ORG_TABLE_NAME_TEMPLATE = os.environ.get('ORG_TABLE_NAME_TEMPLATE') or (_ for _ in ()).throw(KeyError("Environment variable 'ORG_TABLE_NAME_TEMPLATE' not found"))
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY') or (_ for _ in ()).throw(KeyError("Environment variable 'STRIPE_API_KEY' not found"))
 
+def _resolve_discount(code: str | None, account_id: str) -> dict:
+    """
+    Turn a code from the URL into Stripe Checkout discount params.
+
+    Stripe does not allow `discounts` and `allow_promotion_codes` together, so:
+    - a valid code is pre-applied (and the customer can't swap it inside Stripe),
+    - otherwise the customer gets the normal promo code box.
+    The code is matched as a customer-facing promotion code first (e.g. "SUMMER20"),
+    then as a raw coupon ID for older callers that pass those.
+    """
+    code = (code or "").strip()
+    if not code:
+        return {"allow_promotion_codes": True}
+
+    try:
+        promos = stripe.PromotionCode.list(code=code, active=True, limit=1, stripe_account=account_id)
+        if promos.data:
+            return {"discounts": [{"promotion_code": promos.data[0].id}]}
+    except Exception as e:
+        logger.warning("Promotion code lookup failed for %s: %s", code, str(e))
+
+    try:
+        coupon = stripe.Coupon.retrieve(code, stripe_account=account_id)
+        if coupon and coupon.get("valid"):
+            return {"discounts": [{"coupon": coupon.id}]}
+    except Exception as e:
+        logger.info("No coupon matched %s: %s", code, str(e))
+
+    logger.info("Discount code %s not found or inactive, falling back to promo code entry", code)
+    return {"allow_promotion_codes": True}
+
+
 def _event_capacity_mutation(table, *,
                              organisation_slug: str,
                              event_ksuid: str,
@@ -243,9 +275,8 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             success_url=checkout.success_url,
             cancel_url=checkout.cancel_url,
             expires_at=expires_at,
-            discounts=[{"coupon": checkout.coupon_code}] if checkout.coupon_code else None,
-            allow_promotion_codes = True,
             stripe_account = account_id,
+            **_resolve_discount(checkout.coupon_code, account_id),
             metadata={"organisation": organisation_slug, "event_ksuid": event_ksuid, **extra_metadata},
             **stripe_customer_fields
         )

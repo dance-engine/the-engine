@@ -15,6 +15,7 @@ import {
   PriceTier,
 } from "./lib/eventPricing";
 import EventCheckoutSection from "./EventCheckoutSection";
+import type { DiscountPreview } from "./lib/discount";
 import EventTicketOptionsSection from "./EventTicketOptionsSection";
 
 type CheckoutLineItem = (ItemType | BundleTypeExtended) & {
@@ -49,12 +50,16 @@ function EventTicketingContent({
   hasTicketItems,
   isFutureEvent,
   salesDisabled = false,
+  discountCode,
+  discount,
 }: {
   event: EventModelType;
   org: OrganisationType;
   hasTicketItems: boolean;
   isFutureEvent: boolean;
   salesDisabled?: boolean;
+  discountCode?: string;
+  discount?: DiscountPreview;
 }) {
   const { selected, included, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier } = usePassSelectorActions();
@@ -146,6 +151,8 @@ function EventTicketingContent({
         savings={savings}
         highlightedPassLabel={highlightedPassLabel}
         salesDisabled={salesDisabled}
+        discountCode={discountCode}
+        discount={discount}
       />
     </div>
   ) : null
@@ -157,6 +164,8 @@ export default function EventTicketing({
   hasTicketItems,
   isFutureEvent,
   salesDisabled = false,
+  discountCode,
+  discount,
 }: {
   event: EventModelType;
   org: OrganisationType;
@@ -164,6 +173,9 @@ export default function EventTicketing({
   isFutureEvent: boolean;
   /** Tickets can be picked but not bought (the event page was opened with ?preview). */
   salesDisabled?: boolean;
+  /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
+  discountCode?: string;
+  discount?: DiscountPreview;
 }) {
   return (
     <PassSelectorProvider event={event} org={org}>
@@ -173,6 +185,8 @@ export default function EventTicketing({
         hasTicketItems={hasTicketItems}
         isFutureEvent={isFutureEvent}
         salesDisabled={salesDisabled}
+        discountCode={discountCode}
+        discount={discount}
       />
     </PassSelectorProvider>
   );

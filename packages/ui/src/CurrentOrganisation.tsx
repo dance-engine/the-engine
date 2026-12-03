@@ -47,9 +47,22 @@ const useSwitchableOrgs = (enabled: boolean) => {
 
     const orgs = [...slugs]
       .map((slug) => ({ slug, name: names.get(slug) ?? nameFromHypenated(slug) }))
-      .sort((a, b) => a.name.localeCompare(b.name));
+      .sort((a, b) => a.name.localeCompare(b.name) || a.slug.localeCompare(b.slug));
 
-    return { orgs, names, isLoading: isSuperAdmin && isLoading };
+    // Different orgs can share a name (e.g. an old copy of an org), so those also show their slug.
+    const nameCounts = new Map<string, number>();
+    orgs.forEach((org) => {
+      const key = org.name.toLowerCase();
+      nameCounts.set(key, (nameCounts.get(key) ?? 0) + 1);
+    });
+    const isSharedName = (name: string) => (nameCounts.get(name.toLowerCase()) ?? 0) > 1;
+
+    return {
+      orgs: orgs.map((org) => ({ ...org, sharedName: isSharedName(org.name) })),
+      names,
+      isSharedName,
+      isLoading: isSuperAdmin && isLoading,
+    };
   }, [availableOrgs, data, isLoading, isSuperAdmin]);
 };
 
@@ -66,13 +79,16 @@ export function CurrentOrganisation({
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Only load org names once the user has shown interest (or to label the current org).
-  const { orgs, names, isLoading } = useSwitchableOrgs(isLoaded && availableOrgs.length > 0);
+  const { orgs, names, isSharedName, isLoading } = useSwitchableOrgs(isLoaded && availableOrgs.length > 0);
 
   const canSwitch = isLoaded && (availableOrgs.includes("*") || availableOrgs.length > 1);
+  const activeOrgName = activeOrg ? names.get(activeOrg) ?? nameFromHypenated(activeOrg) : null;
   const organisationName = !isLoaded
     ? "Loading…"
-    : activeOrg
-      ? names.get(activeOrg) ?? nameFromHypenated(activeOrg)
+    : activeOrg && activeOrgName
+      ? isSharedName(activeOrgName)
+        ? `${activeOrgName} · ${activeOrg}`
+        : activeOrgName
       : "No organisation selected";
 
   useEffect(() => {
@@ -157,8 +173,15 @@ export function CurrentOrganisation({
                     isActive ? "font-semibold text-white" : "text-primary-text"
                   }`}
                 >
-                  <span className="truncate" title={org.name}>
-                    {switchingTo === org.slug ? "Switching…" : org.name}
+                  <span className="truncate" title={org.sharedName ? `${org.name} (${org.slug})` : org.name}>
+                    {switchingTo === org.slug ? (
+                      "Switching…"
+                    ) : (
+                      <>
+                        {org.name}
+                        {org.sharedName && <span className="ml-1.5 font-normal opacity-70">· {org.slug}</span>}
+                      </>
+                    )}
                   </span>
                   {isActive && (
                     <svg className="size-4 shrink-0" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">

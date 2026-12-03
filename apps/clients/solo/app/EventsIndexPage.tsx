@@ -16,6 +16,32 @@ import RebelPayment from "../components/legacy/RebelPayment";
 // import POWPayment from "../components/legacy/POWPayment";
 
 
+/**
+ * True when the org's own CSS (Settings → css_vars) sets --alternate-bg-color to a light colour,
+ * e.g. Rebel SBK's pale peach. The description box then needs dark text in light mode.
+ * Unset, or a format this can't read, counts as dark, like the default dark grey.
+ */
+const hasLightAlternateBackground = (orgCss: string): boolean => {
+  const css = orgCss.replace(/\/\*[\s\S]*?\*\//g, "").replace(/\/\/[^\n]*/g, "");
+  const values = [...css.matchAll(/--alternate-bg-color\s*:\s*([^;}]+)/g)];
+  const value = values.at(-1)?.[1]?.trim().toLowerCase();
+  if (!value) return false;
+
+  // hsl(15deg 100% 94%) / hsl(325, 100%, 20%): the third number is the lightness.
+  const hsl = value.match(/^hsla?\(\s*[\d.]+(?:deg)?\s*,?\s*[\d.]+%\s*,?\s*([\d.]+)%/);
+  if (hsl) return Number(hsl[1]) > 60;
+
+  // #rgb / #rrggbb: perceived brightness.
+  const hex = value.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/)?.[1];
+  if (hex) {
+    const full = hex.length === 3 ? [...hex].map((c) => c + c).join("") : hex;
+    const [r, g, b] = [0, 2, 4].map((i) => parseInt(full.slice(i, i + 2), 16));
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 > 0.6;
+  }
+
+  return false;
+};
+
 // Legacy events landing page. Rendered at /events always, and at / unless the
 // organisation has single_page_site enabled.
 export default async function EventsIndexPage() {
@@ -59,6 +85,11 @@ export default async function EventsIndexPage() {
 
   const bodyFont = orgSlug == 'power-of-woman' || orgSlug == 'pow' ? 'font-oswald' : 'font-inter';
   const orgCss = org?.theme?.css_vars || '';
+  // The description box is dark in both modes unless the org gives it a light background, in which
+  // case it's light in light mode only (dark mode uses --alternate-dark-bg-color or the dark page).
+  const descriptionTextClasses = hasLightAlternateBackground(orgCss)
+    ? 'dark:text-white dark:prose-invert'
+    : 'text-white prose-invert';
 
   return <>
     { defaultCss ? <style id="loadedFromDefault" dangerouslySetInnerHTML={{ __html: defaultCss }} />  : null}
@@ -85,7 +116,7 @@ export default async function EventsIndexPage() {
                 prose prose-base prose-p:mb-2 prose-p:mt-0 prose-p:font-extralight prose-p:leading-relaxed prose-headings:font-semibold \
                 prose-h1:text-4xl prose-h2:text-2xl prose-h3:text-xl prose-h4:text-lg \
                 prose-headings:mb-1 prose-headings:mt-4 prose-h4:mb-0 \
-                text-white prose-invert text-xl prose-li:marker:text-[var(--highlight-color)]
+                ${descriptionTextClasses} text-xl prose-li:marker:text-[var(--highlight-color)]
                 `} 
                   dangerouslySetInnerHTML={{ __html: generateHTML(
                     JSON.parse(org.description), 

@@ -31,7 +31,8 @@ export default function LogoCarouselSection({ section, project }: SectionProps<"
           // Two copies of the list side by side; sliding the track left by one copy's width loops seamlessly.
           // Each copy is at least as wide as the strip (100cqw), so a short list never leaves a gap.
           // Visitors who prefer reduced motion get the still row instead (motion-reduce).
-          <div className="group @container overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
+          // py-2 leaves room above and below so a logo zoomed on hover isn't clipped by overflow-hidden.
+          <div className="group @container overflow-hidden py-2 [mask-image:linear-gradient(to_right,transparent,black_6%,black_94%,transparent)]">
             <div
               className="flex w-max animate-[logo-marquee_var(--logo-marquee-duration)_linear_infinite] group-hover:[animation-play-state:paused] group-focus-within:[animation-play-state:paused] motion-reduce:hidden"
               style={{ "--logo-marquee-duration": `${logos.length * SECONDS_PER_LOGO}s` } as CSSProperties}
@@ -76,12 +77,12 @@ function LogoList({ logos, project, className, hidden = false }: { logos: Logo[]
             href={href}
             tabIndex={hidden ? -1 : undefined}
             {...(external && { target: "_blank", rel: "noopener noreferrer" })}
-            className="flex size-full items-center justify-center opacity-80 transition hover:opacity-100 focus-visible:opacity-100"
+            className="flex size-full items-center justify-center transition-transform duration-300 hover:scale-110 focus-visible:scale-110 motion-reduce:transition-none"
           >
             {picture}
           </Link>
         ) : (
-          <span className="flex size-full items-center justify-center opacity-80">{picture}</span>
+          <span className="flex size-full items-center justify-center">{picture}</span>
         );
 
         return (

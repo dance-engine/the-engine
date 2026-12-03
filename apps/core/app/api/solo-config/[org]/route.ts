@@ -50,7 +50,7 @@ export async function GET(_request: Request, { params }: RouteContext) {
 export async function PATCH(request: Request, { params }: RouteContext) {
   const { org } = await params;
 
-  let body: { area?: unknown; value?: unknown; accountId?: unknown };
+  let body: { area?: unknown; value?: unknown; accountId?: unknown; disabled?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -79,7 +79,11 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         if (!isStringRecord(value)) {
           return badRequest("redirects must be an object of path → target");
         }
-        await setOrgRedirects(org, value);
+        // Optional: the switched-off redirects. Left out, the org's existing ones are kept.
+        if (body.disabled !== undefined && !isStringRecord(body.disabled)) {
+          return badRequest("disabled must be an object of path → target");
+        }
+        await setOrgRedirects(org, value, body.disabled);
         break;
 
       case "accountUrl":

@@ -100,6 +100,24 @@
             },
             "minProperties": 1
           }
+        },
+        "disabledRedirects": {
+          "description": "Redirects switched off in the core app, kept so they can be switched back on. Same shape as redirects; never applied.",
+          "type": "object",
+          "propertyNames": {
+            "pattern": "^(?:[a-z0-9]|[a-z0-9][a-z0-9-]*[a-z0-9])$"
+          },
+          "additionalProperties": {
+            "additionalProperties": {
+              "type": "string",
+              "pattern": "^(?:/|https?://)"
+            },
+            "type": "object",
+            "propertyNames": {
+              "pattern": "^(?:/|https?://[a-z0-9.-]+(?:/|$))[a-zA-Z0-9_/-]*$"
+            },
+            "minProperties": 1
+          }
         }
       }
     }

@@ -235,6 +235,8 @@ export type OrgSoloSettings = {
     variants: { name: string; label: string }[];
   }[];
   redirects: Record<string, string>;
+  /** Redirects that are switched off: kept, but not applied. */
+  disabledRedirects: Record<string, string>;
   accountUrls: Record<string, string>;
   sanityProject: { projectId: string; dataset: string } | null;
 };
@@ -256,6 +258,7 @@ export const getOrgSoloSettings = async (org: string): Promise<OrgSoloSettings> 
       variants: Object.entries(theme.variants ?? {}).map(([name, variant]) => ({ name, label: variant.label })),
     })),
     redirects: config.redirects?.[org] ?? {},
+    disabledRedirects: config.disabledRedirects?.[org] ?? {},
     // An account URL belongs to the org when its host is one of the org's domains.
     accountUrls: Object.fromEntries(
       Object.entries(config.accountUrls ?? {}).filter(([, url]) => {
@@ -337,34 +340,67 @@ export const setOrgTheme = (org: string, theme: string | null) =>
     config.themes = themes;
   });
 
+/** Checks and normalises one org's redirect map (source → target). */
+const normaliseRedirects = (redirects: Record<string, string>): Record<string, string> => {
+  const next: Record<string, string> = {};
+  for (const [rawSource, rawTarget] of Object.entries(redirects)) {
+    const source = rawSource.trim();
+    const target = rawTarget.trim();
+    const normalisedSource = source === "/" ? "/" : source.replace(/\/+$/, "");
+
+    if (!redirectSource.safeParse(normalisedSource).success) {
+      throw new EdgeConfigValidationError(`Invalid redirect source "${source}"`);
+    }
+    if (!redirectTarget.safeParse(target).success) {
+      throw new EdgeConfigValidationError(`Invalid redirect target "${target}"`);
+    }
+    if (normalisedSource === target) {
+      throw new EdgeConfigValidationError(`Redirect "${source}" points to itself`);
+    }
+    next[normalisedSource] = target;
+  }
+  return next;
+};
+
+/** Sets one org's entry in a per-org redirect map, removing it when empty. */
+const withOrgEntry = (
+  all: Record<string, Record<string, string>> | undefined,
+  org: string,
+  entry: Record<string, string>,
+) => {
+  const next = { ...all };
+  if (Object.keys(entry).length) next[org] = entry;
+  else delete next[org];
+  return next;
+};
+
 /**
  * Replaces the org's redirects. Keys are paths ("/feedback") or host-specific URLs
  * ("https://example.com/feedback"), values are a /path or https:// URL.
  * Pass {} to remove all redirects.
+ *
+ * `disabled` holds redirects that are switched off: stored (in `disabledRedirects`) so they can
+ * be switched back on, but never applied. Leave it out to keep the org's disabled redirects as they are.
  */
-export const setOrgRedirects = (org: string, redirects: Record<string, string>) =>
+export const setOrgRedirects = (
+  org: string,
+  redirects: Record<string, string>,
+  disabled?: Record<string, string>,
+) =>
   mutateForOrg(org, (config) => {
-    const next: Record<string, string> = {};
-    for (const [rawSource, rawTarget] of Object.entries(redirects)) {
-      const source = rawSource.trim();
-      const target = rawTarget.trim();
-      const normalisedSource = source === "/" ? "/" : source.replace(/\/+$/, "");
+    const active = normaliseRedirects(redirects);
+    const off = disabled === undefined ? config.disabledRedirects?.[org] ?? {} : normaliseRedirects(disabled);
 
-      if (!redirectSource.safeParse(normalisedSource).success) {
-        throw new EdgeConfigValidationError(`Invalid redirect source "${source}"`);
-      }
-      if (!redirectTarget.safeParse(target).success) {
-        throw new EdgeConfigValidationError(`Invalid redirect target "${target}"`);
-      }
-      if (normalisedSource === target) {
-        throw new EdgeConfigValidationError(`Redirect "${source}" points to itself`);
-      }
-      next[normalisedSource] = target;
+    const both = Object.keys(active).find((source) => source in off);
+    if (both) {
+      throw new EdgeConfigValidationError(`Redirect "${both}" can't be both on and off`);
     }
 
-    config.redirects = { ...config.redirects };
-    if (Object.keys(next).length) config.redirects[org] = next;
-    else delete config.redirects[org];
+    config.redirects = withOrgEntry(config.redirects, org, active);
+    const disabledRedirects = withOrgEntry(config.disabledRedirects, org, off);
+    // Leave the key out entirely while no org has disabled redirects.
+    if (Object.keys(disabledRedirects).length) config.disabledRedirects = disabledRedirects;
+    else delete config.disabledRedirects;
   });
 
 /** Looks up the org's Stripe account id from the Dance Engine API as the signed-in user. */

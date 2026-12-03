@@ -38,6 +38,13 @@ const sourcePath = (source: string) => {
   return match?.[1] || "/";
 };
 
+// Small buttons for each redirect row, in the core app's usual keppel style.
+// Remove is outlined in red instead, as it can't be undone.
+const ROW_BUTTON_BASE =
+  "rounded-md px-3 py-1.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60";
+const ROW_BUTTON = `${ROW_BUTTON_BASE} bg-keppel-on-light text-white shadow-sm hover:opacity-90`;
+const ROW_DANGER_BUTTON = `${ROW_BUTTON_BASE} bg-white text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50`;
+
 const QR_SIZE = 512;
 
 /** QR image URL from goqr.me (api.qrserver.com) for a public address. */
@@ -88,6 +95,8 @@ const RedirectsPageClient = () => {
   }, [qrPath]);
 
   const redirects = settings?.redirects ?? {};
+  // Switched-off redirects: kept so they can be switched back on, but not applied.
+  const disabledRedirects = settings?.disabledRedirects ?? {};
   const siteDomain = settings?.domains.find((domain) => !isLocalDomain(domain)) ?? null;
   // The site matches www and non-www alike, so offer each domain once without the www.
   const domainOptions = [
@@ -98,7 +107,8 @@ const RedirectsPageClient = () => {
     ),
   ];
 
-  const saveRedirects = async (next: Record<string, string>, key: string) => {
+  /** Saves the active redirects, and the switched-off ones when given (otherwise those are kept). */
+  const saveRedirects = async (next: Record<string, string>, key: string, nextDisabled?: Record<string, string>) => {
     if (!endpoint) return false;
     setSavingKey(key);
     setFormError(null);
@@ -106,7 +116,7 @@ const RedirectsPageClient = () => {
       const res = await fetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ area: "redirects", value: next }),
+        body: JSON.stringify({ area: "redirects", value: next, disabled: nextDisabled }),
       });
       const result = await res.json();
       if (!res.ok) {
@@ -141,6 +151,10 @@ const RedirectsPageClient = () => {
       setFormError(`${nextSource} already redirects. Remove it first to change it.`);
       return;
     }
+    if (disabledRedirects[nextSource]) {
+      setFormError(`${nextSource} already has a redirect that's switched off. Enable it, or remove it first to change it.`);
+      return;
+    }
 
     if (await saveRedirects({ ...redirects, [nextSource]: nextTarget }, "add")) {
       setSource("");
@@ -151,14 +165,29 @@ const RedirectsPageClient = () => {
 
   const handleRemove = (path: string) => {
     const { [path]: _removed, ...rest } = redirects;
-    void saveRedirects(rest, path);
+    const { [path]: _removedDisabled, ...restDisabled } = disabledRedirects;
+    void saveRedirects(rest, `remove:${path}`, restDisabled);
+  };
+
+  /** Switches a redirect off (kept, not applied) or back on. */
+  const handleToggle = (path: string) => {
+    const { [path]: activeTarget, ...restActive } = redirects;
+    const { [path]: disabledTarget, ...restDisabled } = disabledRedirects;
+    if (activeTarget !== undefined) {
+      void saveRedirects(restActive, `toggle:${path}`, { ...restDisabled, [path]: activeTarget });
+    } else if (disabledTarget !== undefined) {
+      void saveRedirects({ ...restActive, [path]: disabledTarget }, `toggle:${path}`, restDisabled);
+    }
   };
 
   if (!activeOrg) return <p className="w-full text-sm text-gray-700">Select an organisation to manage redirects.</p>;
   if (error) return <p className="w-full text-sm text-red-700">Could not load redirects.</p>;
   if (isLoading || !settings) return <p className="w-full text-sm text-gray-700">Loading...</p>;
 
-  const entries = Object.entries(redirects).sort(([a], [b]) => a.localeCompare(b));
+  const entries = [
+    ...Object.entries(redirects).map(([path, destination]) => ({ path, destination, enabled: true })),
+    ...Object.entries(disabledRedirects).map(([path, destination]) => ({ path, destination, enabled: false })),
+  ].sort((a, b) => a.path.localeCompare(b.path));
 
   return (
     <div className="w-full">
@@ -252,37 +281,55 @@ const RedirectsPageClient = () => {
                 <tr>
                   <th className="w-2/5 px-4 py-3 font-semibold">From</th>
                   <th className="px-4 py-3 font-semibold">To</th>
-                  <th className="w-44 px-4 py-3"><span className="sr-only">Actions</span></th>
+                  <th className="w-80 px-4 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-gray-200">
-                {entries.map(([path, destination]) => (
-                  <tr key={path}>
-                    <td className="truncate px-4 py-3 font-mono text-gray-900" title={path}>
+                {entries.map(({ path, destination, enabled }) => (
+                  <tr key={path} className={enabled ? undefined : "bg-gray-50"}>
+                    <td className={`truncate px-4 py-3 font-mono ${enabled ? "text-gray-900" : "text-gray-500"}`} title={path}>
+                      {!enabled && (
+                        <span className="mr-2 rounded-full bg-gray-200 px-2 py-0.5 font-sans text-xs font-semibold text-gray-700">
+                          Off
+                        </span>
+                      )}
                       {!isUrlSource(path) && <span className="mr-2 font-sans text-gray-500">All domains</span>}
                       {path}
                     </td>
-                    <td className="truncate px-4 py-3 font-mono text-gray-700" title={destination}>
+                    <td className={`truncate px-4 py-3 font-mono ${enabled ? "text-gray-700" : "text-gray-500"}`} title={destination}>
                       {destination}
                     </td>
-                    <td className="space-x-4 whitespace-nowrap px-4 py-3 text-right">
+                    <td className="px-4 py-3">
+                      <div className="flex justify-end gap-2 whitespace-nowrap">
                       <button
                         type="button"
                         onClick={() => setQrPath(path)}
                         disabled={!siteDomain && !isUrlSource(path)}
                         title={siteDomain || isUrlSource(path) ? undefined : "Add a live domain to generate QR codes"}
-                        className="text-sm font-semibold text-cerise-on-light hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                        className={ROW_BUTTON}
                       >
                         QR code
                       </button>
                       <button
                         type="button"
+                        onClick={() => handleToggle(path)}
+                        disabled={savingKey !== null}
+                        title={enabled ? "Stop redirecting, but keep it to switch back on later" : undefined}
+                        className={ROW_BUTTON}
+                      >
+                        {savingKey === `toggle:${path}`
+                          ? enabled ? "Disabling..." : "Enabling..."
+                          : enabled ? "Disable" : "Enable"}
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleRemove(path)}
                         disabled={savingKey !== null}
-                        className="text-sm font-semibold text-cerise-on-light hover:underline disabled:cursor-not-allowed disabled:opacity-60"
+                        className={ROW_DANGER_BUTTON}
                       >
-                        {savingKey === path ? "Removing..." : "Remove"}
+                        {savingKey === `remove:${path}` ? "Removing..." : "Remove"}
                       </button>
+                      </div>
                     </td>
                   </tr>
                 ))}

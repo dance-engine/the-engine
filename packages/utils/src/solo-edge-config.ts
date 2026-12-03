@@ -2,6 +2,8 @@ import { get } from "@vercel/edge-config";
 
 export type SoloEdgeConfig = {
   redirects?: Record<string, Record<string, string>>;
+  /** Redirects switched off in the core app, kept to switch back on. Same shape as redirects; the middleware ignores them. */
+  disabledRedirects?: Record<string, Record<string, string>>;
   domains?: Record<string, string[]>;
   themes?: Record<string, string[]>;
   accountUrls?: Record<string, string>;

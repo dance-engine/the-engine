@@ -1,4 +1,4 @@
-import type { ResolvedTheme } from "../types";
+import type { DefaultTheme } from "../types";
 import CallToActionSection from "./CallToActionSection";
 import EventListSection from "./EventListSection";
 import FaqSection from "./FaqSection";
@@ -18,7 +18,7 @@ import TestimonialsSection from "./TestimonialsSection";
 import ThreeColumnCalloutSection from "./ThreeColumnCalloutSection";
 
 // The default theme must render every section type: ResolvedTheme makes a missing one a type error.
-const defaultTheme: ResolvedTheme = {
+const defaultTheme = {
   name: "default",
   Header,
   PageShell,
@@ -39,6 +39,11 @@ const defaultTheme: ResolvedTheme = {
     faqSection: FaqSection,
     eventListSection: EventListSection,
   },
-};
+
+  // Sub-themes, chosen in Edge Config as "default--<variant>". Each must also be listed in solo-themes.ts.
+  variants: {
+    "no-header": { Header: null },
+  },
+} satisfies DefaultTheme;
 
 export default defaultTheme;

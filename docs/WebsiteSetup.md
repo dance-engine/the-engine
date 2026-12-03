@@ -43,7 +43,7 @@ A theme changes how an org's website looks without changing its content. Themes 
 ## What a theme can override
 | Key in the theme | What it is | Props |
 | --- | --- | --- |
-| `Header` | Site header (logo and menu) | `HeaderProps`: `{ org, links }` |
+| `Header` | Site header (logo and menu), or `null` for no header | `HeaderProps`: `{ org, links }` |
 | `PageShell` | Wrapper around every page's sections: page background, text colour, fonts | `PageShellProps`: `{ children }` |
 | `sections.<type>` | One Sanity section type, e.g. `sections.heroSection` | `SectionProps<"<type>">` |
 
@@ -57,6 +57,25 @@ The section type names are the keys of `sections` in `themes/default/index.ts`.
 3. Register the theme in `themes/registry.ts`: import it and add it to the `themes` map.
 4. Assign it to orgs in Edge Config (`solo` key): `themes` maps a theme name to a list of org slugs,
    e.g. `"themes": { "<name>": ["<org-slug>"] }`. Orgs that aren't listed use the default theme.
+
+## Variants (sub-themes)
+A variant is a theme with a few parts changed, e.g. the same theme without its header. It lives in
+the theme's own folder, so there's no second theme to keep in step.
+
+1. In the theme's `index.ts`, add it under `variants`, using the same keys as the theme
+   (`Header`, `PageShell`, `sections`) for only the parts it changes:
+   `variants: { "no-header": { Header: null } }`.
+2. List it under the theme's `variants` in `packages/utils/src/solo-themes.ts` with a label:
+   `variants: { "no-header": { label: "No header" } }`. It gets the theme's access.
+   A variant listed in one place but not the other is a type error.
+3. Choose it like any other theme, by the name `<theme>--<variant>`
+   (e.g. `merseyside-latin-festival--no-header`). It shows in the theme picker as
+   "<Theme label> – <Variant label>".
+
+The default theme can have variants too (`themes/default/index.ts`), e.g. `default--no-header`.
+
+The variant is merged over the theme, which is merged over `default/`. An org can be on one
+variant at a time. An unknown variant falls back to the theme without a variant.
 
 ## Testing locally
 Open `http://<org-slug>.localhost:<port>`. In development a bar above the header shows the active

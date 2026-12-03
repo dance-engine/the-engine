@@ -68,7 +68,9 @@ const Header = async ({org}:{org: OrganisationType}) => {
   const organisation = requestHeaders.get("x-site-org") || "default-org";
   const requestedTheme = requestHeaders.get("x-site-theme") || "default";
   const theme = resolveTheme(requestedTheme);
-  const project = await getSanityProjectForOrganisation(organisation);
+  const ThemeHeader = theme.Header;
+  // A theme (or variant) with Header: null shows no header, so its links aren't loaded.
+  const project = ThemeHeader ? await getSanityProjectForOrganisation(organisation) : null;
   const links = project ? await getNavigationLinks(project, Boolean(org?.single_page_site)) : [];
 
   return <>
@@ -82,7 +84,7 @@ const Header = async ({org}:{org: OrganisationType}) => {
         {" · "}<DevColourSwatches org={org} />
       </div>
     )}
-    <theme.Header org={org} links={links} />
+    {ThemeHeader && <ThemeHeader org={org} links={links} />}
   </>
 }
 

@@ -24,7 +24,7 @@ import addFormatsModule from "ajv-formats";
 import { z } from "zod";
 import soloEdgeConfigJsonSchema from "@dance-engine/schemas/solo-edge-config.schema.json";
 import type { SoloEdgeConfig } from "./solo-edge-config.js";
-import { canOrgUseTheme, getThemesForOrg, soloThemeList } from "./solo-themes.js";
+import { canOrgUseTheme, getThemeGroupsForOrg, soloThemeList } from "./solo-themes.js";
 
 const SOLO_KEY = "solo";
 
@@ -86,6 +86,8 @@ const formatAjvErrors = (errors: ErrorObject[] | null | undefined) =>
     .join("; ");
 
 const slug = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/, "Invalid slug");
+// A theme slug, optionally followed by "--<variant slug>" (see SOLO_THEME_VARIANT_SEPARATOR in ./solo-themes).
+const themeName = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*(--[a-z0-9]+(-[a-z0-9]+)*)?$/, "Invalid theme name");
 const hostname = z
   .string()
   .regex(/^[a-z0-9-]+(\.[a-z0-9-]+)*$/, "Invalid hostname");
@@ -222,9 +224,16 @@ export type OrgSoloSettings = {
   theme: string | null;
   /**
    * Themes this org may switch to, from the theme definitions in ./solo-themes:
-   * every public theme plus private themes that list this org.
+   * every public theme plus private themes that list this org. Each theme's variants
+   * (sub-themes) are listed on it by variant name; the full theme name for one is
+   * "<theme>--<variant>" (SOLO_THEME_VARIANT_SEPARATOR).
    */
-  availableThemes: { name: string; label: string; private: boolean }[];
+  availableThemes: {
+    name: string;
+    label: string;
+    private: boolean;
+    variants: { name: string; label: string }[];
+  }[];
   redirects: Record<string, string>;
   accountUrls: Record<string, string>;
   sanityProject: { projectId: string; dataset: string } | null;
@@ -240,10 +249,11 @@ export const getOrgSoloSettings = async (org: string): Promise<OrgSoloSettings> 
     domains,
     theme: Object.entries(config.themes ?? {}).find(([, orgs]) => orgs.includes(org))?.[0] ?? null,
     // Other orgs' private themes are left out entirely, so their names aren't exposed.
-    availableThemes: getThemesForOrg(org).map((theme) => ({
+    availableThemes: getThemeGroupsForOrg(org).map((theme) => ({
       name: theme.name,
       label: theme.label,
       private: theme.access.visibility === "private",
+      variants: Object.entries(theme.variants ?? {}).map(([name, variant]) => ({ name, label: variant.label })),
     })),
     redirects: config.redirects?.[org] ?? {},
     // An account URL belongs to the org when its host is one of the org's domains.
@@ -303,7 +313,7 @@ export const setOrgDomains = (org: string, domains: string[]) =>
 export const setOrgTheme = (org: string, theme: string | null) =>
   mutateForOrg(org, (config, actor) => {
     if (theme !== null) {
-      if (!slug.safeParse(theme).success) {
+      if (!themeName.safeParse(theme).success) {
         throw new EdgeConfigValidationError(`Invalid theme "${theme}"`);
       }
       if (!actor.superAdmin) {

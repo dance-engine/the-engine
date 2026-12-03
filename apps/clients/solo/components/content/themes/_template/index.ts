@@ -28,6 +28,12 @@ const template = {
     // heroSection: HeroSection,
     // callToActionSection: CallToActionSection,
   },
+
+  // Sub-themes, chosen as "<name>--<variant>": the same keys as above, for only the parts that
+  // change. Each must also be listed under this theme's `variants` in solo-themes.ts.
+  // variants: {
+  //   "no-header": { Header: null },
+  // },
 } satisfies Theme;
 
 export default template;

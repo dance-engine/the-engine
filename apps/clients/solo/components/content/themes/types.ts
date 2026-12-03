@@ -33,19 +33,34 @@ export type HeaderProps = { org: OrganisationType; links: NavigationLink[] };
 
 /** A complete theme. Only the default theme is written this way. */
 export type ResolvedTheme = {
+  /** The full name, including the variant if one was applied ("<theme>--<variant>"). */
   name: string;
-  Header: ComponentType<HeaderProps>;
+  /** null = no header on any page. */
+  Header: ComponentType<HeaderProps> | null;
   PageShell: ComponentType<PageShellProps>;
   sections: SectionComponents;
 };
+
+/** The parts a theme or a variant can change. Leave a part out to keep what's underneath. */
+export type ThemeParts = {
+  /** Set to null for no header (the header's menu links are then not loaded either). */
+  Header?: ComponentType<HeaderProps> | null;
+  PageShell?: ComponentType<PageShellProps>;
+  sections?: Partial<SectionComponents>;
+};
+
+/** A sub-theme: changes on top of its theme, chosen in Edge Config as "<theme>--<variant>". */
+export type ThemeVariant = ThemeParts;
 
 /**
  * A theme override: anything left out falls back to the default theme,
  * so a theme only needs to contain the sections it changes.
  */
-export type Theme = {
+export type Theme = ThemeParts & {
   name: string;
-  Header?: ComponentType<HeaderProps>;
-  PageShell?: ComponentType<PageShellProps>;
-  sections?: Partial<SectionComponents>;
+  /** Sub-themes keyed by variant name. Each must also be listed in packages/utils/src/solo-themes.ts. */
+  variants?: Record<string, ThemeVariant>;
 };
+
+/** The default theme: complete, and it can have variants of its own like any other theme. */
+export type DefaultTheme = ResolvedTheme & Pick<Theme, "variants">;

@@ -32,6 +32,12 @@ const merseysideLatinFestival = {
     sectionGrid: SectionGrid,
     threeColumnCalloutSection: ThreeColumnCalloutSection,
   },
+
+  // Sub-themes, chosen in Edge Config as "merseyside-latin-festival--<variant>". Each one changes
+  // only the parts it lists (same keys as above) and must also be listed in solo-themes.ts.
+  variants: {
+    "no-header": { Header: null },
+  },
 } satisfies Theme;
 
 export default merseysideLatinFestival;

@@ -85,7 +85,7 @@ export default async function EventsIndexPage() {
                 prose prose-base prose-p:mb-2 prose-p:mt-0 prose-p:font-extralight prose-p:leading-relaxed prose-headings:font-semibold \
                 prose-h1:text-4xl prose-h2:text-2xl prose-h3:text-xl prose-h4:text-lg \
                 prose-headings:mb-1 prose-headings:mt-4 prose-h4:mb-0 \
-                dark:text-white dark:prose-invert text-xl prose-li:marker:text-[var(--highlight-color)]
+                text-white prose-invert text-xl prose-li:marker:text-[var(--highlight-color)]
                 `} 
                   dangerouslySetInnerHTML={{ __html: generateHTML(
                     JSON.parse(org.description), 

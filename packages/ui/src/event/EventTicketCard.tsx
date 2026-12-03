@@ -25,6 +25,7 @@ export default function EventTicketCard({
   selected: boolean;
   included: boolean;
   highlighted?: boolean;
+  /** Can't be clicked: sold out, or (with `included`) already covered by a selected bundle. */
   disabled?: boolean;
   actionLabel: string;
   onClick: () => void;
@@ -54,7 +55,7 @@ export default function EventTicketCard({
         outlineOffset: "-1px",
       }}
     >
-      { disabled ? <div className="w-full h-full bg-black/50 absolute -mx-6 -my-5 flex justify-center items-center text-3xl font-bold">Sold Out</div> : null}
+      { disabled ? <div className="w-full h-full bg-black/50 absolute -mx-6 -my-5 flex justify-center items-center text-3xl font-bold">{included ? "Included" : "Sold Out"}</div> : null}
       {highlighted ? (
         <div className="absolute right-4 top-4 inline-flex items-center gap-2 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--highlight-color)]">
           <SparklesIcon className="h-4 w-4" />

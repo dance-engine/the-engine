@@ -38,7 +38,7 @@ export default function EventCheckoutSection({
   salesDisabled?: boolean;
 }) {
   const pathname = usePathname();
-  const estimate = estimateDiscount(discount, checkoutTotal);
+  const estimate = estimateDiscount(discount, lineItems);
   const discountApplies =
     lineItems.length > 0 && estimate.kind === "saving" && estimate.saving > 0;
   return (
@@ -137,7 +137,12 @@ export default function EventCheckoutSection({
                     <dd>{formatPounds(checkoutTotal)}</dd>
                   </div>
                   <div className="flex justify-between font-semibold text-emerald-600">
-                    <dt>Code {discountCode}</dt>
+                    <dt>
+                      Code {discountCode}
+                      {estimate.partial ? (
+                        <span className="font-normal"> (eligible items)</span>
+                      ) : null}
+                    </dt>
                     <dd>−{formatPounds(estimate.saving)}</dd>
                   </div>
                 </dl>
@@ -164,6 +169,11 @@ export default function EventCheckoutSection({
                       {estimate.percentOff ? ` gives ${estimate.percentOff}% off` : " applies to"} eligible
                       items at checkout.
                     </span>
+                  ) : estimate.kind === "notEligible" ? (
+                    <>
+                      Code <span className="font-semibold">{discountCode}</span> doesn&apos;t
+                      apply to the selected items.
+                    </>
                   ) : estimate.kind === "minimum" ? (
                     <>
                       Code <span className="font-semibold">{discountCode}</span> needs

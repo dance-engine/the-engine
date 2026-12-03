@@ -11,6 +11,7 @@ import {
   PriceTier,
 } from "./lib/eventPricing";
 import EventTicketCard from "./EventTicketCard";
+import { getCardDiscount, type DiscountPreview } from "./lib/discount";
 
 export default function EventTicketOptionsSection({
   event,
@@ -24,6 +25,7 @@ export default function EventTicketOptionsSection({
   onToggleBundle,
   onToggleItem,
   onTogglePricingTier,
+  discount,
 }: {
   event: EventModelType;
   orderedBundles: BundleTypeExtended[];
@@ -36,7 +38,28 @@ export default function EventTicketOptionsSection({
   onToggleBundle: (bundle: BundleTypeExtended) => void;
   onToggleItem: (item: ItemType) => void;
   onTogglePricingTier: () => void;
+  /** ?code= discount, shown on the cards it applies to. */
+  discount?: DiscountPreview;
 }) {
+  /**
+   * `fullValue` is what the card would cost without any saving: for a bundle,
+   * its items bought separately. It's shown struck through whenever the bundle
+   * saving and/or the code bring the price below it.
+   */
+  const priceProps = (
+    entity: ItemType | BundleTypeExtended,
+    fullValue?: number,
+  ) => {
+    const basePrice = getPriceInCents(entity, pricingTier);
+    const cardDiscount = getCardDiscount(discount, entity, basePrice);
+    const finalPrice = cardDiscount?.discountedPrice ?? basePrice;
+    const crossedOut = Math.max(fullValue || 0, basePrice);
+    return {
+      price: formatPounds(finalPrice),
+      originalPrice: crossedOut > finalPrice ? formatPounds(crossedOut) : undefined,
+      discountLabel: cardDiscount?.label,
+    };
+  };
   const hasBundleCards = orderedBundles.length > 0;
   const bundleFallbackAsCards = !hasBundleCards && items.length > 0;
   const showStudentToggle = [...orderedBundles, ...items].some((entry) =>
@@ -111,7 +134,7 @@ export default function EventTicketOptionsSection({
                   key={item.ksuid}
                   title={item.name}
                   description={item.description}
-                  price={formatPounds(getPriceInCents(item, pricingTier))}
+                  {...priceProps(item)}
                   priceName={getPriceName(item, pricingTier)}
                   selected={selectedItemIds.has(item.ksuid)}
                   included={false}
@@ -151,11 +174,11 @@ export default function EventTicketOptionsSection({
                       title={bundle.name}
                       description={bundle.description}
                       includes={includedNames}
-                      price={formatPounds(getPriceInCents(bundle, pricingTier))}
+                      {...priceProps(bundle, individualValue)}
                       priceName={getPriceName(bundle, pricingTier)}
                       savingsLabel={
                         bundleSavings > 0
-                          ? `Save ${formatPounds(bundleSavings)}`
+                          ? `Bundle saves\n${formatPounds(bundleSavings)}`
                           : undefined
                       }
                       selected={isSelected}
@@ -204,7 +227,7 @@ export default function EventTicketOptionsSection({
                   key={item.ksuid}
                   title={item.name}
                   description={item.description}
-                  price={formatPounds(getPriceInCents(item, pricingTier))}
+                  {...priceProps(item)}
                   priceName={getPriceName(item, pricingTier)}
                   selected={isSelected}
                   included={isIncluded}

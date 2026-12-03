@@ -142,6 +142,7 @@ function EventTicketingContent({
         onTogglePricingTier={() =>
           setPricingTier(pricingTier === "student" ? "standard" : "student")
         }
+        discount={discount}
       />
 
       <EventCheckoutSection

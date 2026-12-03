@@ -13,6 +13,7 @@ const toPreview = (code: string, coupon: Stripe.Coupon, minimumAmount?: number |
   amountOff: coupon.amount_off,
   minimumAmount: minimumAmount ?? null,
   restricted: Boolean(coupon.applies_to?.products?.length),
+  productIds: coupon.applies_to?.products?.length ? coupon.applies_to.products : undefined,
 });
 
 const logStripeError = (step: string, code: string, accountId: string, err: unknown) => {

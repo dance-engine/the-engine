@@ -9,6 +9,8 @@ export default function EventTicketCard({
   price,
   priceName,
   savingsLabel,
+  discountLabel,
+  originalPrice,
   selected,
   included,
   highlighted = false,
@@ -22,6 +24,10 @@ export default function EventTicketCard({
   price: string;
   priceName: string;
   savingsLabel?: string;
+  /** Discount code note, e.g. "20% off with HALFPRICE". */
+  discountLabel?: string;
+  /** Pre-code price, shown struck through when `price` already has the code taken off. */
+  originalPrice?: string;
   selected: boolean;
   included: boolean;
   highlighted?: boolean;
@@ -85,11 +91,29 @@ export default function EventTicketCard({
                 {priceName}
               </p>
             )}
+            {originalPrice ? (
+              <p className="text-right text-lg font-semibold line-through opacity-60">
+                {originalPrice}
+              </p>
+            ) : null}
             <p className="text-4xl font-black tracking-tight">{price}</p>
             {savingsLabel ? (
-              <p className="mt-1 text-sm font-black text-[var(--highlight-color)]">
+              <p className="mt-1 whitespace-pre-line text-right text-sm font-black text-[var(--highlight-color)]">
                 {savingsLabel}
               </p>
+            ) : null}
+            {discountLabel ? (
+              <div className="mt-2 text-right">
+                <p
+                  className="text-[11px] font-semibold uppercase tracking-[0.22em]"
+                  style={{ color: "var(--scheme-panel-muted)" }}
+                >
+                  Code Savings
+                </p>
+                <p className="max-w-[14rem] text-sm font-black text-[var(--highlight-color)]">
+                  {discountLabel}
+                </p>
+              </div>
             ) : null}
           </div>
         </div>

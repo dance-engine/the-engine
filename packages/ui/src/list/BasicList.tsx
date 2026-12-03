@@ -45,7 +45,7 @@ const BasicList: React.FC<BasicListProps<React.HTMLAttributes<HTMLTableElement>>
   const destructiveActionLabel = entity === 'EVENT' && archivedOnly ? 'Delete' : 'Archive'
   const firstHeaderClasses = "pr-3 pl-4 sm:pl-4 lg:pl-8"
   const restHeaderClasses = "px-3"
-  const allHeaderClasses = "py-3.5 text-left text-sm font-semibold text-gray-900"
+  const allHeaderClasses = "py-3.5 text-left text-sm font-semibold text-gray-900 dark:text-white"
   const columnKeys = deDupKeys(columns)
   const hasActionsColumn = entity === "EVENT" || showEditAction || showDeleteAction || Boolean(rowActions)
   const showMobileEventDateTimeBlock = entity === 'EVENT' && columns.includes('starts_at') && columns.includes('ends_at')
@@ -199,7 +199,7 @@ const BasicList: React.FC<BasicListProps<React.HTMLAttributes<HTMLTableElement>>
   return (
   <div className='w-full'>
     {/* {columns} */}
-    <div className="mb-3 px-4 text-sm text-gray-600 sm:px-4 lg:px-8">{countCaption}</div>
+    <div className="mb-3 px-4 text-sm text-gray-600 dark:text-dark-secondary sm:px-4 lg:px-8">{countCaption}</div>
 
     <BasicListMobileCards
       entity={entity}

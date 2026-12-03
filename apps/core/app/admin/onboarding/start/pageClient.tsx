@@ -192,20 +192,20 @@ const OnboardingStartPageClient = () => {
     <div className="w-full max-w-4xl py-2">
       <div className="sm:flex sm:items-start sm:justify-between w-full pb-6">
         <div className="sm:flex-auto">
-          <p className="text-sm font-medium text-gray-500">Admin / Onboarding</p>
-          <h1 className="mt-2 text-base font-semibold text-gray-900">
+          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Admin / Onboarding</p>
+          <h1 className="mt-2 text-base font-semibold text-gray-900 dark:text-white">
             Start Organisation Setup
           </h1>
-          <p className="mt-2 text-sm text-gray-700">
+          <p className="mt-2 text-sm text-gray-700 dark:text-dark-secondary">
             Create a new organisation record and kick off the provisioning flow.
           </p>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+        <section className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4 sm:p-6">
           {successMessage ? (
-            <div className="mb-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+            <div className="mb-4 rounded-md border border-green-200 dark:border-green-500/30 bg-green-50 dark:bg-green-500/10 px-4 py-3 text-sm text-green-800 dark:text-green-300">
               <p className="font-semibold">Setup started</p>
               <p>{successMessage}</p>
               {createdSlug ? (
@@ -215,7 +215,7 @@ const OnboardingStartPageClient = () => {
           ) : null}
 
           {errorMessage ? (
-            <div className="mb-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div className="mb-4 rounded-md border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
               {errorMessage}
             </div>
           ) : null}
@@ -235,13 +235,13 @@ const OnboardingStartPageClient = () => {
           </div>
 
           {isSubmitting ? (
-            <p className="mt-3 text-sm text-gray-500">Submitting onboarding request…</p>
+            <p className="mt-3 text-sm text-gray-500 dark:text-gray-400">Submitting onboarding request…</p>
           ) : null}
 
         </section>
 
-        <aside className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
-          <h2 className="text-sm font-semibold text-gray-900">Provisioning</h2>
+        <aside className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4 sm:p-6">
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Provisioning</h2>
           {createdSlug ? (
             <ProvisioningProgress
               organisationId={createdSlug}
@@ -249,7 +249,7 @@ const OnboardingStartPageClient = () => {
               getToken={getToken}
             />
           ) : (
-            <p className="mt-3 text-sm text-gray-600">
+            <p className="mt-3 text-sm text-gray-600 dark:text-dark-secondary">
               Submit the form to start organisation setup and view live CloudFormation progress here.
             </p>
           )}

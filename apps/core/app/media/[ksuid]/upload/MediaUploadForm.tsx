@@ -83,16 +83,16 @@ const MediaUploadForm = ({ eventKsuid }: Props) => {
   return (
     <div className="w-full">
       {error && (
-        <div className="mb-4 p-4 bg-red-50 border border-red-200 rounded-md">
-          <p className="text-red-800 font-medium">Error</p>
-          <p className="text-red-700 text-sm mt-1">{error}</p>
+        <div className="mb-4 p-4 bg-red-50 dark:bg-red-500/10 border border-red-200 dark:border-red-500/30 rounded-md">
+          <p className="text-red-800 dark:text-red-300 font-medium">Error</p>
+          <p className="text-red-700 dark:text-red-300 text-sm mt-1">{error}</p>
         </div>
       )}
       
       {success && (
-        <div className="mb-4 p-4 bg-green-50 border border-green-200 rounded-md">
-          <p className="text-green-800 font-medium">Success!</p>
-          <p className="text-green-700 text-sm mt-1">Your photos have been uploaded successfully. Redirecting...</p>
+        <div className="mb-4 p-4 bg-green-50 dark:bg-green-500/10 border border-green-200 dark:border-green-500/30 rounded-md">
+          <p className="text-green-800 dark:text-green-300 font-medium">Success!</p>
+          <p className="text-green-700 dark:text-green-300 text-sm mt-1">Your photos have been uploaded successfully. Redirecting...</p>
         </div>
       )}
 
@@ -109,7 +109,7 @@ const MediaUploadForm = ({ eventKsuid }: Props) => {
       {submitting && (
         <div className="mt-4 flex items-center justify-center gap-2">
           <div className="animate-spin rounded-full h-4 w-4 border-2 border-blue-500 border-t-transparent"></div>
-          <p className="text-sm text-gray-600">Processing your upload...</p>
+          <p className="text-sm text-gray-600 dark:text-dark-secondary">Processing your upload...</p>
         </div>
       )}
     </div>

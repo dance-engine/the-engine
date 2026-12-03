@@ -39,16 +39,16 @@ const RelatedEntityOverlay = ({
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
-      <div className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl bg-white shadow-2xl">
-        <div className="flex items-center justify-between border-b border-gray-200 px-5 py-4">
+      <div className="max-h-[90vh] w-full max-w-3xl overflow-hidden rounded-xl bg-white dark:bg-dark-background shadow-2xl">
+        <div className="flex items-center justify-between border-b border-gray-200 dark:border-slate-700 px-5 py-4">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">{title}</h2>
-            {subtitle ? <p className="text-sm text-gray-500">{subtitle}</p> : null}
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">{title}</h2>
+            {subtitle ? <p className="text-sm text-gray-500 dark:text-gray-400">{subtitle}</p> : null}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
+            className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-1.5 text-sm font-medium text-gray-700 dark:text-dark-secondary hover:bg-gray-50 dark:hover:bg-white/5"
           >
             Close
           </button>
@@ -56,15 +56,15 @@ const RelatedEntityOverlay = ({
 
         <div className="max-h-[70vh] overflow-y-auto p-5">
           {isLoading ? (
-            <div className="flex items-center gap-2 text-gray-700">
+            <div className="flex items-center gap-2 text-gray-700 dark:text-dark-secondary">
               <Spinner className="w-5 h-5" /> Loading details...
             </div>
           ) : hasError ? (
-            <div className="rounded-lg bg-red-50 p-4 text-sm text-red-700">
+            <div className="rounded-lg bg-red-50 dark:bg-red-500/10 p-4 text-sm text-red-700 dark:text-red-300">
               {errorMessage}
             </div>
           ) : !record ? (
-            <div className="rounded-lg bg-gray-50 p-4 text-sm text-gray-600">
+            <div className="rounded-lg bg-gray-50 dark:bg-white/5 p-4 text-sm text-gray-600 dark:text-dark-secondary">
               {emptyMessage}
             </div>
           ) : (

@@ -53,18 +53,18 @@ const InventoryButton = ({
       selected
         ? "border-keppel-on-light bg-keppel-on-light/5"
         : included
-          ? "border-gray-200 bg-gray-50"
-          : "border-gray-200 bg-white hover:border-gray-300 hover:bg-gray-50"
+          ? "border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-white/5"
+          : "border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background hover:border-gray-300 dark:hover:border-slate-600 hover:bg-gray-50 dark:hover:bg-white/5"
     } ${disabled ? "cursor-not-allowed opacity-70" : ""}`}
   >
     <div className="flex items-start justify-between gap-4">
       <div>
-        <p className="text-sm font-medium text-gray-900">{title}</p>
-        {subtitle ? <p className="mt-1 text-sm text-gray-600">{subtitle}</p> : null}
+        <p className="text-sm font-medium text-gray-900 dark:text-white">{title}</p>
+        {subtitle ? <p className="mt-1 text-sm text-gray-600 dark:text-dark-secondary">{subtitle}</p> : null}
       </div>
       <div className="flex items-center gap-2">
         {status ? <Badge>{status}</Badge> : null}
-        {price !== undefined ? <span className="text-sm font-medium text-gray-700">{formatCurrency(price)}</span> : null}
+        {price !== undefined ? <span className="text-sm font-medium text-gray-700 dark:text-dark-secondary">{formatCurrency(price)}</span> : null}
       </div>
     </div>
   </button>
@@ -92,18 +92,18 @@ const InventorySelectorCard = ({
       }
     >
       {!eventName ? (
-        <p className="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-sm text-gray-500">
+        <p className="rounded-lg border border-dashed border-gray-200 dark:border-slate-700 px-4 py-6 text-sm text-gray-500 dark:text-gray-400">
           Select an event to view what is available.
         </p>
       ) : !hasInventory ? (
-        <p className="rounded-lg border border-dashed border-gray-200 px-4 py-6 text-sm text-gray-500">
+        <p className="rounded-lg border border-dashed border-gray-200 dark:border-slate-700 px-4 py-6 text-sm text-gray-500 dark:text-gray-400">
           No options are available for this event right now.
         </p>
       ) : (
         <div className="space-y-6">
           {bundles.length > 0 ? (
             <div>
-              <h3 className="text-sm font-semibold text-gray-900">Bundles</h3>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Bundles</h3>
               <div className="mt-3 space-y-2">
                 {bundles.map((bundle) => (
                   <InventoryButton
@@ -122,7 +122,7 @@ const InventorySelectorCard = ({
 
           {items.length > 0 ? (
             <div>
-              <h3 className="text-sm font-semibold text-gray-900">Items</h3>
+              <h3 className="text-sm font-semibold text-gray-900 dark:text-white">Items</h3>
               <div className="mt-3 space-y-2">
                 {items.map((item) => {
                   const isSelected = selectedItemIds.has(item.ksuid);

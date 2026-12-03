@@ -262,50 +262,50 @@ export default function ProvisioningProgress({
         : "bg-slate-500";
 
   return (
-    <div className="mt-6 rounded-lg border border-gray-200 bg-white p-4">
+    <div className="mt-6 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-semibold text-gray-900">{title ?? "Provisioning progress"}</h3>
-        {loading ? <span className="text-xs text-gray-500">Refreshing…</span> : null}
+        <h3 className="text-sm font-semibold text-gray-900 dark:text-white">{title ?? "Provisioning progress"}</h3>
+        {loading ? <span className="text-xs text-gray-500 dark:text-gray-400">Refreshing…</span> : null}
       </div>
 
-      <p className="mt-1 text-xs text-gray-600">
+      <p className="mt-1 text-xs text-gray-600 dark:text-dark-secondary">
         Organisation: <span className="font-mono">{organisationId}</span>
       </p>
 
-      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-gray-200">
+      <div className="mt-3 h-2 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/15">
         <div
           className={`h-full transition-all duration-300 ${barClass}`}
           style={{ width: `${pct}%` }}
         />
       </div>
 
-      <div className="mt-2 flex items-center justify-between text-xs text-gray-700">
+      <div className="mt-2 flex items-center justify-between text-xs text-gray-700 dark:text-dark-secondary">
         <span>Status: {result?.stackStatus ?? "Waiting for first status…"}</span>
         <span>{pct}%</span>
       </div>
 
       {typeof result?.touchedSteps === "number" && typeof result?.totalSteps === "number" ? (
-        <p className="mt-2 text-xs text-gray-600">
+        <p className="mt-2 text-xs text-gray-600 dark:text-dark-secondary">
           Steps: <span className="font-semibold">{result.touchedSteps}</span> of <span className="font-semibold">{result.totalSteps}</span>
         </p>
       ) : null}
 
-      <p className="mt-2 rounded-md border border-blue-100 bg-blue-50 px-3 py-2 text-xs text-blue-800">
+      <p className="mt-2 rounded-md border border-blue-100 dark:border-blue-500/30 bg-blue-50 dark:bg-blue-500/10 px-3 py-2 text-xs text-blue-800 dark:text-blue-300">
         {latestEventText}
       </p>
 
       {result?.stackName ? (
-        <p className="mt-1 text-xs text-gray-500">Stack: {result.stackName}</p>
+        <p className="mt-1 text-xs text-gray-500 dark:text-gray-400">Stack: {result.stackName}</p>
       ) : null}
 
       {result?.archived ? (
-        <p className="mt-2 rounded-md border border-green-100 bg-green-50 px-3 py-2 text-xs text-green-800">
+        <p className="mt-2 rounded-md border border-green-100 dark:border-green-500/30 bg-green-50 dark:bg-green-500/10 px-3 py-2 text-xs text-green-800 dark:text-green-300">
           Organisation has been archived.
         </p>
       ) : null}
 
       {error ? (
-        <div className="mt-3 rounded-md border border-amber-100 bg-amber-50 px-3 py-2 text-xs text-amber-700">
+        <div className="mt-3 rounded-md border border-amber-100 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-xs text-amber-700 dark:text-amber-300">
           {result === null
             ? "Waiting for stack initialisation — this may take a few seconds…"
             : error}
@@ -314,15 +314,15 @@ export default function ProvisioningProgress({
 
       {Array.isArray(result?.recentEvents) && result.recentEvents.length > 0 ? (
         <details className="mt-3">
-          <summary className="cursor-pointer text-xs font-medium text-gray-700">
+          <summary className="cursor-pointer text-xs font-medium text-gray-700 dark:text-dark-secondary">
             CloudFormation events
           </summary>
-          <ul className="mt-2 space-y-1 text-xs text-gray-600">
+          <ul className="mt-2 space-y-1 text-xs text-gray-600 dark:text-dark-secondary">
             {result.recentEvents.map((event, index) => (
               <li key={`${event.logicalResourceId ?? "resource"}-${event.timestamp ?? "time"}-${index}`}>
                 {toFriendlyEventText(event, organisationId, result?.stackName)}
                 {event.statusReason ? (
-                  <span className="text-gray-500"> {`(${event.statusReason})`}</span>
+                  <span className="text-gray-500 dark:text-gray-400"> {`(${event.statusReason})`}</span>
                 ) : null}
               </li>
             ))}
@@ -332,10 +332,10 @@ export default function ProvisioningProgress({
 
       {isDev ? (
         <details className="mt-3">
-          <summary className="cursor-pointer text-xs font-medium text-gray-700">
+          <summary className="cursor-pointer text-xs font-medium text-gray-700 dark:text-dark-secondary">
             Debug details
           </summary>
-          <div className="mt-2 space-y-1 text-xs text-gray-600">
+          <div className="mt-2 space-y-1 text-xs text-gray-600 dark:text-dark-secondary">
             <p>
               Endpoint: <span className="font-mono break-all">{endpoint ?? "not configured"}</span>
             </p>
@@ -346,7 +346,7 @@ export default function ProvisioningProgress({
               Last poll at: <span className="font-mono">{debug.lastPolledAt ? new Date(debug.lastPolledAt).toLocaleString() : "n/a"}</span>
             </p>
           </div>
-          <pre className="mt-2 max-h-48 overflow-auto rounded bg-slate-900 p-2 text-xs text-slate-100 whitespace-pre-wrap break-words">
+          <pre className="mt-2 max-h-48 overflow-auto rounded bg-slate-900 dark:bg-dark-highlight p-2 text-xs text-slate-100 whitespace-pre-wrap break-words">
             {debug.lastPayload ?? "No payload yet"}
           </pre>
         </details>

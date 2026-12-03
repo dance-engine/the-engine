@@ -69,15 +69,15 @@ const PreviewModeToggle = ({
   value: "light" | "dark";
   onChange: (mode: "light" | "dark") => void;
 }) => (
-  <div className="sticky top-0 z-10 flex justify-end border-b border-gray-200 bg-white px-4 py-3 sm:px-6">
-    <div className="inline-flex rounded-md border border-gray-200 bg-gray-50 p-1">
+  <div className="sticky top-0 z-10 flex justify-end border-b border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background px-4 py-3 sm:px-6">
+    <div className="inline-flex rounded-md border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-white/5 p-1">
       {(["light", "dark"] as const).map((mode) => (
         <button
           key={mode}
           type="button"
           onClick={() => onChange(mode)}
           className={`rounded px-3 py-1.5 text-sm font-semibold capitalize ${
-            value === mode ? "bg-dark-background text-white" : "text-gray-600"
+            value === mode ? "bg-dark-background text-white" : "text-gray-600 dark:text-dark-secondary"
           }`}
         >
           {mode}
@@ -124,10 +124,10 @@ export default function ThemeEditor({
 
   return (
     <div className="grid gap-6 lg:grid-cols-[minmax(0,16rem)_minmax(0,1fr)]">
-      <section className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+      <section className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4 sm:p-6">
         <form onSubmit={onSubmit} className="space-y-5">
           {showInheritanceToggle ? (
-            <label className="flex items-start gap-2 text-sm text-gray-700">
+            <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-dark-secondary">
               <input
                 type="checkbox"
                 checked={value.inherit_organisation_theme !== false}
@@ -138,7 +138,7 @@ export default function ThemeEditor({
                 <span className="block font-medium">
                   Inherit missing values from the organisation theme
                 </span>
-                <span className="text-gray-500">
+                <span className="text-gray-500 dark:text-gray-400">
                   Turn this off to use the event theme on its own, with default
                   values for anything left blank.
                 </span>
@@ -151,11 +151,11 @@ export default function ThemeEditor({
               <div>
                 <label
                   htmlFor={field}
-                  className="block text-sm font-semibold text-gray-900"
+                  className="block text-sm font-semibold text-gray-900 dark:text-white"
                 >
                   {fieldLabels[field]}
                 </label>
-                <p className="mt-1 text-sm text-gray-600">
+                <p className="mt-1 text-sm text-gray-600 dark:text-dark-secondary">
                   {fieldDescriptions[field]}
                 </p>
               </div>
@@ -164,7 +164,7 @@ export default function ThemeEditor({
                   type="color"
                   value={pickerValue(value[field])}
                   onChange={(event) => updateField(field, event.target.value)}
-                  className="h-11 w-14 cursor-pointer rounded-md border border-gray-300 bg-white p-1"
+                  className="h-11 w-14 cursor-pointer rounded-md border border-gray-300 dark:border-slate-600 bg-white dark:bg-dark-background p-1"
                   aria-label={`${fieldLabels[field]} picker`}
                 />
                 <input
@@ -173,7 +173,7 @@ export default function ThemeEditor({
                   value={value[field] || ""}
                   onChange={(event) => updateField(field, event.target.value)}
                   placeholder="#000000"
-                  className="w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm"
+                  className="w-full rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 font-mono text-sm"
                 />
               </div>
             </div>
@@ -182,17 +182,17 @@ export default function ThemeEditor({
           <div className="space-y-2">
             <label
               htmlFor="css_vars"
-              className="block text-sm font-semibold text-gray-900"
+              className="block text-sm font-semibold text-gray-900 dark:text-white"
             >
               {fieldLabels.css_vars}
             </label>
-            <p className="text-sm text-gray-600">{fieldDescriptions.css_vars}</p>
+            <p className="text-sm text-gray-600 dark:text-dark-secondary">{fieldDescriptions.css_vars}</p>
             <textarea
               id="css_vars"
               value={value.css_vars || ""}
               onChange={(event) => updateField("css_vars", event.target.value)}
               rows={6}
-              className="w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm"
+              className="w-full rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 font-mono text-sm"
             />
           </div>
 
@@ -204,14 +204,14 @@ export default function ThemeEditor({
             {isSaving ? "Saving..." : "Save Theme"}
           </button>
           {saveMessage ? (
-            <p role="status" className="text-sm text-gray-700">
+            <p role="status" className="text-sm text-gray-700 dark:text-dark-secondary">
               {saveMessage}
             </p>
           ) : null}
         </form>
       </section>
 
-      <section className="min-h-[32rem] overflow-hidden rounded-lg border border-gray-200 bg-white">
+      <section className="min-h-[32rem] overflow-hidden rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background">
         <PreviewModeToggle value={previewMode} onChange={setPreviewMode} />
         <ThemePreview theme={previewValues} mode={previewMode} />
       </section>

@@ -62,7 +62,7 @@ const BasicListDesktopTable: React.FC<BasicListDesktopTableProps> = ({
       <div className="flow-root">
         <div className="relative">
           <div className="inline-block min-w-full py-0 align-middle">
-            <table className="min-w-full divide-y divide-gray-300 " {...tableProps}>
+            <table className="min-w-full divide-y divide-gray-300 dark:divide-slate-600" {...tableProps}>
               <caption className="sr-only">{countCaption}</caption>
               <thead className="">
                 <tr className="sticky top-16 z-10">
@@ -89,7 +89,7 @@ const BasicListDesktopTable: React.FC<BasicListDesktopTableProps> = ({
                   ) : null}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200 bg-white">
+              <tbody className="divide-y divide-gray-200 dark:divide-slate-700 bg-white dark:bg-dark-background">
                 {groupedVisibleRecords.map((group, idx) => {
                   return (
                     <Fragment key={`group-${idx}`}>
@@ -141,7 +141,7 @@ const BasicListDesktopTable: React.FC<BasicListDesktopTableProps> = ({
                   <tr>
                     <td
                       colSpan={columns.length + (hasActionsColumn ? 1 : 0)}
-                      className="px-4 py-6 text-center text-sm text-gray-500 sm:px-4 lg:px-8"
+                      className="px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400 sm:px-4 lg:px-8"
                     >
                       <BasicListEmptyState
                         emptyStateMessage={emptyStateMessage}

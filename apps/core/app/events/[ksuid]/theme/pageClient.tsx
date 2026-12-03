@@ -86,19 +86,19 @@ const EventThemePageClient = ({ ksuid }: { ksuid: string }) => {
 
   if (error) {
     return (
-      <p className="w-full text-sm text-red-700">
+      <p className="w-full text-sm text-red-700 dark:text-red-300">
         Unable to load this event.
       </p>
     );
   }
 
   if (isLoading || !event) {
-    return <p className="w-full text-sm text-gray-600">Loading event theme…</p>;
+    return <p className="w-full text-sm text-gray-600 dark:text-dark-secondary">Loading event theme…</p>;
   }
 
   return (
     <div className="w-full space-y-4">
-      <p className="text-sm text-gray-600">{event.name}</p>
+      <p className="text-sm text-gray-600 dark:text-dark-secondary">{event.name}</p>
       <ThemeEditor
         value={theme}
         onChange={setTheme}

@@ -11,7 +11,7 @@ export default async function EventThemePage({
     <div className="flex min-h-screen flex-col items-center justify-start px-2 sm:px-4 lg:px-8">
       <div className="w-full">
         <h1 className="mb-2 text-2xl font-bold">Event Theme</h1>
-        <p className="mb-6 text-sm text-gray-600">
+        <p className="mb-6 text-sm text-gray-600 dark:text-dark-secondary">
           Set colours and CSS variables for this event page.
         </p>
       </div>

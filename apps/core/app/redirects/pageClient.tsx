@@ -43,7 +43,7 @@ const sourcePath = (source: string) => {
 const ROW_BUTTON_BASE =
   "rounded-md px-3 py-1.5 text-sm font-semibold disabled:cursor-not-allowed disabled:opacity-60";
 const ROW_BUTTON = `${ROW_BUTTON_BASE} bg-keppel-on-light text-white shadow-sm hover:opacity-90`;
-const ROW_DANGER_BUTTON = `${ROW_BUTTON_BASE} bg-white text-red-700 ring-1 ring-inset ring-red-300 hover:bg-red-50`;
+const ROW_DANGER_BUTTON = `${ROW_BUTTON_BASE} bg-white dark:bg-dark-background text-red-700 dark:text-red-300 ring-1 ring-inset ring-red-300 dark:ring-red-500/50 hover:bg-red-50 dark:hover:bg-red-500/10`;
 
 const QR_SIZE = 512;
 
@@ -180,9 +180,9 @@ const RedirectsPageClient = () => {
     }
   };
 
-  if (!activeOrg) return <p className="w-full text-sm text-gray-700">Select an organisation to manage redirects.</p>;
-  if (error) return <p className="w-full text-sm text-red-700">Could not load redirects.</p>;
-  if (isLoading || !settings) return <p className="w-full text-sm text-gray-700">Loading...</p>;
+  if (!activeOrg) return <p className="w-full text-sm text-gray-700 dark:text-dark-secondary">Select an organisation to manage redirects.</p>;
+  if (error) return <p className="w-full text-sm text-red-700 dark:text-red-300">Could not load redirects.</p>;
+  if (isLoading || !settings) return <p className="w-full text-sm text-gray-700 dark:text-dark-secondary">Loading...</p>;
 
   const entries = [
     ...Object.entries(redirects).map(([path, destination]) => ({ path, destination, enabled: true })),
@@ -192,32 +192,32 @@ const RedirectsPageClient = () => {
   return (
     <div className="w-full">
       <div className="w-full pb-6">
-        <h1 className="text-base font-semibold text-gray-900">Redirects</h1>
-        <p className="mt-2 text-sm text-gray-700">
+        <h1 className="text-base font-semibold text-gray-900 dark:text-white">Redirects</h1>
+        <p className="mt-2 text-sm text-gray-700 dark:text-dark-secondary">
           Send visitors from a short path on your website to another page or link. Changes go live
           within a few seconds.
         </p>
       </div>
 
       <div className="space-y-6">
-        <section className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
-          <h2 className="text-sm font-semibold text-gray-900">Add a redirect</h2>
+        <section className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4 sm:p-6">
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Add a redirect</h2>
           <form
             onSubmit={handleAdd}
             className="mt-4 grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_auto] md:items-start"
           >
             <div className="space-y-2">
-              <label htmlFor="redirect-source" className="block text-sm font-semibold text-gray-900">
+              <label htmlFor="redirect-source" className="block text-sm font-semibold text-gray-900 dark:text-white">
                 From
               </label>
-              <div className="flex rounded-md border border-gray-300">
+              <div className="flex rounded-md border border-gray-300 dark:border-slate-600">
                 {!isUrlSource(source) && (
-                  <span className="flex max-w-[60%] shrink-0 items-center rounded-l-md border-r border-gray-300 bg-gray-50 pr-3 font-mono text-sm text-gray-500">
+                  <span className="flex max-w-[60%] shrink-0 items-center rounded-l-md border-r border-gray-300 dark:border-slate-600 bg-gray-50 dark:bg-white/5 pr-3 font-mono text-sm text-gray-500 dark:text-gray-400">
                     <select
                       aria-label="Domain"
                       value={sourceDomain}
                       onChange={(event) => setSourceDomain(event.target.value)}
-                      className="min-w-0 truncate rounded-l-md border-0 bg-transparent py-2 pl-3 pr-7 font-mono text-sm text-gray-700 focus:ring-0"
+                      className="min-w-0 truncate rounded-l-md border-0 bg-transparent py-2 pl-3 pr-7 font-mono text-sm text-gray-700 dark:text-dark-secondary focus:ring-0"
                     >
                       <option value="">All domains</option>
                       {domainOptions.map((domain) => (
@@ -235,14 +235,14 @@ const RedirectsPageClient = () => {
                   className={`min-w-0 flex-1 px-3 py-2 font-mono text-sm ${isUrlSource(source) ? "rounded-md" : "rounded-r-md"}`}
                 />
               </div>
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-gray-600 dark:text-dark-secondary">
                 Leave blank to redirect your homepage. Choose a domain to redirect only on that
                 domain (with or without www).
               </p>
             </div>
 
             <div className="space-y-2">
-              <label htmlFor="redirect-target" className="block text-sm font-semibold text-gray-900">
+              <label htmlFor="redirect-target" className="block text-sm font-semibold text-gray-900 dark:text-white">
                 To
               </label>
               <input
@@ -251,9 +251,9 @@ const RedirectsPageClient = () => {
                 onChange={(event) => setTarget(event.target.value)}
                 placeholder="https://"
                 required
-                className="w-full rounded-md border border-gray-300 px-3 py-2 font-mono text-sm"
+                className="w-full rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 font-mono text-sm"
               />
-              <p className="text-sm text-gray-600">A page on your site (/events/…) or a full https:// link.</p>
+              <p className="text-sm text-gray-600 dark:text-dark-secondary">A page on your site (/events/…) or a full https:// link.</p>
             </div>
 
             <div className="md:pt-7">
@@ -267,36 +267,36 @@ const RedirectsPageClient = () => {
             </div>
 
             {formError && (
-              <p className="text-sm text-red-700 md:col-span-3" role="alert">{formError}</p>
+              <p className="text-sm text-red-700 dark:text-red-300 md:col-span-3" role="alert">{formError}</p>
             )}
           </form>
         </section>
 
-        <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
+        <section className="overflow-hidden rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background">
           {entries.length === 0 ? (
-            <p className="p-6 text-sm text-gray-600">No redirects yet.</p>
+            <p className="p-6 text-sm text-gray-600 dark:text-dark-secondary">No redirects yet.</p>
           ) : (
             <table className="w-full table-fixed text-left text-sm">
-              <thead className="border-b border-gray-200 bg-gray-50 text-gray-900">
+              <thead className="border-b border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-white/5 text-gray-900 dark:text-white">
                 <tr>
                   <th className="w-2/5 px-4 py-3 font-semibold">From</th>
                   <th className="px-4 py-3 font-semibold">To</th>
                   <th className="w-80 px-4 py-3"><span className="sr-only">Actions</span></th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-gray-200">
+              <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
                 {entries.map(({ path, destination, enabled }) => (
-                  <tr key={path} className={enabled ? undefined : "bg-gray-50"}>
-                    <td className={`truncate px-4 py-3 font-mono ${enabled ? "text-gray-900" : "text-gray-500"}`} title={path}>
+                  <tr key={path} className={enabled ? undefined : "bg-gray-50 dark:bg-white/5"}>
+                    <td className={`truncate px-4 py-3 font-mono ${enabled ? "text-gray-900 dark:text-white" : "text-gray-500 dark:text-gray-400"}`} title={path}>
                       {!enabled && (
-                        <span className="mr-2 rounded-full bg-gray-200 px-2 py-0.5 font-sans text-xs font-semibold text-gray-700">
+                        <span className="mr-2 rounded-full bg-gray-200 dark:bg-white/15 px-2 py-0.5 font-sans text-xs font-semibold text-gray-700 dark:text-dark-secondary">
                           Off
                         </span>
                       )}
-                      {!isUrlSource(path) && <span className="mr-2 font-sans text-gray-500">All domains</span>}
+                      {!isUrlSource(path) && <span className="mr-2 font-sans text-gray-500 dark:text-gray-400">All domains</span>}
                       {path}
                     </td>
-                    <td className={`truncate px-4 py-3 font-mono ${enabled ? "text-gray-700" : "text-gray-500"}`} title={destination}>
+                    <td className={`truncate px-4 py-3 font-mono ${enabled ? "text-gray-700 dark:text-dark-secondary" : "text-gray-500 dark:text-gray-400"}`} title={destination}>
                       {destination}
                     </td>
                     <td className="px-4 py-3">
@@ -361,13 +361,13 @@ const QrCodeDialog = ({ url, onClose }: { url: string; onClose: () => void }) =>
         role="dialog"
         aria-modal="true"
         aria-labelledby="qr-dialog-title"
-        className="max-h-full w-full max-w-[34rem] overflow-y-auto rounded-lg bg-white p-4 shadow-xl sm:p-6"
+        className="max-h-full w-full max-w-[34rem] overflow-y-auto rounded-lg bg-white dark:bg-dark-background p-4 shadow-xl sm:p-6"
         onClick={(event) => event.stopPropagation()}
       >
         <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
-            <h2 id="qr-dialog-title" className="text-sm font-semibold text-gray-900">QR code</h2>
-            <p className="mt-1 truncate font-mono text-sm text-gray-600" title={url}>{url}</p>
+            <h2 id="qr-dialog-title" className="text-sm font-semibold text-gray-900 dark:text-white">QR code</h2>
+            <p className="mt-1 truncate font-mono text-sm text-gray-600 dark:text-dark-secondary" title={url}>{url}</p>
           </div>
           <button
             type="button"
@@ -384,7 +384,7 @@ const QrCodeDialog = ({ url, onClose }: { url: string; onClose: () => void }) =>
           alt={`QR code for ${url}`}
           width={QR_SIZE}
           height={QR_SIZE}
-          className="mx-auto mt-4 aspect-square w-full max-w-[512px] border border-gray-200"
+          className="mx-auto mt-4 aspect-square w-full max-w-[512px] border border-gray-200 dark:border-slate-700"
         />
 
         <a

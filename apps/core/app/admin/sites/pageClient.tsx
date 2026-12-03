@@ -44,29 +44,29 @@ const STATUS_ORDER: Record<string, number> = { active: 0, setup: 1, draft: 2, su
 const statusBadgeClass = (status: string | null) => {
   switch (status) {
     case "active":
-      return "bg-green-50 text-green-700 ring-green-600/20";
+      return "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-300 ring-green-600/20 dark:ring-green-400/30";
     case "setup":
     case "draft":
-      return "bg-yellow-50 text-yellow-800 ring-yellow-600/20";
+      return "bg-yellow-50 dark:bg-yellow-500/10 text-yellow-800 dark:text-yellow-300 ring-yellow-600/20 dark:ring-yellow-400/30";
     case "suspended":
     case "archived":
-      return "bg-gray-100 text-gray-600 ring-gray-500/20";
+      return "bg-gray-100 dark:bg-white/10 text-gray-600 dark:text-dark-secondary ring-gray-500/20 dark:ring-gray-400/20";
     default:
-      return "bg-red-50 text-red-700 ring-red-600/20";
+      return "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 ring-red-600/20 dark:ring-red-400/30";
   }
 };
 
 const CheckBadge = ({ check }: { check: CheckState }) => {
-  if (check === undefined) return <span className="text-gray-400">—</span>;
-  if (check === "checking") return <span className="text-gray-500">Checking…</span>;
+  if (check === undefined) return <span className="text-gray-400 dark:text-gray-500">—</span>;
+  if (check === "checking") return <span className="text-gray-500 dark:text-gray-400">Checking…</span>;
 
   const slow = check.ok && (check.ms ?? 0) > SLOW_MS;
   const label = check.error ?? `${check.status}${check.ms !== null ? ` · ${check.ms}ms` : ""}`;
   const colour = !check.ok
-    ? "bg-red-50 text-red-700 ring-red-600/20"
+    ? "bg-red-50 dark:bg-red-500/10 text-red-700 dark:text-red-300 ring-red-600/20 dark:ring-red-400/30"
     : slow
-      ? "bg-yellow-50 text-yellow-800 ring-yellow-600/20"
-      : "bg-green-50 text-green-700 ring-green-600/20";
+      ? "bg-yellow-50 dark:bg-yellow-500/10 text-yellow-800 dark:text-yellow-300 ring-yellow-600/20 dark:ring-yellow-400/30"
+      : "bg-green-50 dark:bg-green-500/10 text-green-700 dark:text-green-300 ring-green-600/20 dark:ring-green-400/30";
 
   return (
     <span
@@ -211,12 +211,12 @@ const SitesPageClient = () => {
 
   if (orgError || configError) {
     return (
-      <p className="w-full text-sm text-red-700">
+      <p className="w-full text-sm text-red-700 dark:text-red-300">
         Could not load {orgError ? "organisations from the core" : "site settings from Edge Config"}.
       </p>
     );
   }
-  if (orgsLoading || configLoading) return <p className="w-full text-sm text-gray-700">Loading...</p>;
+  if (orgsLoading || configLoading) return <p className="w-full text-sm text-gray-700 dark:text-dark-secondary">Loading...</p>;
 
   const isChecking = summary.checking > 0;
 
@@ -224,12 +224,12 @@ const SitesPageClient = () => {
     <div className="w-full max-w-6xl space-y-6 py-6">
       <div className="sm:flex sm:items-end sm:justify-between sm:gap-4">
         <div>
-          <h1 className="text-base font-semibold text-gray-900">Sites</h1>
-          <p className="mt-2 text-sm text-gray-700">
+          <h1 className="text-base font-semibold text-gray-900 dark:text-white">Sites</h1>
+          <p className="mt-2 text-sm text-gray-700 dark:text-dark-secondary">
             Every organisation in the core, with its website domains. Active sites are checked when the page
             opens.
           </p>
-          <p className="mt-1 text-sm text-gray-700">
+          <p className="mt-1 text-sm text-gray-700 dark:text-dark-secondary">
             {rows.length} organisations · {summary.up} up · {summary.down} down
             {isChecking && ` · checking ${summary.checking}…`}
           </p>
@@ -251,25 +251,25 @@ const SitesPageClient = () => {
           onChange={(event) => setQuery(event.target.value)}
           placeholder="Find by name, slug or domain…"
           aria-label="Find organisation"
-          className="w-full rounded-md border border-gray-300 px-3 py-2 text-sm sm:max-w-xs"
+          className="w-full rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 text-sm sm:max-w-xs"
         />
-        <label className="flex items-center gap-2 text-sm text-gray-700">
+        <label className="flex items-center gap-2 text-sm text-gray-700 dark:text-dark-secondary">
           <input
             type="checkbox"
             checked={hideInactive}
             onChange={(event) => setHideInactive(event.target.checked)}
-            className="rounded border-gray-300"
+            className="rounded border-gray-300 dark:border-slate-600"
           />
           Hide archived and suspended
         </label>
       </div>
 
-      <section className="overflow-x-auto rounded-lg border border-gray-200 bg-white">
+      <section className="overflow-x-auto rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background">
         {visibleRows.length === 0 ? (
-          <p className="p-6 text-sm text-gray-600">No organisations match.</p>
+          <p className="p-6 text-sm text-gray-600 dark:text-dark-secondary">No organisations match.</p>
         ) : (
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-gray-200 bg-gray-50 text-gray-900">
+            <thead className="border-b border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-white/5 text-gray-900 dark:text-white">
               <tr>
                 <th className="px-4 py-3 font-semibold">Organisation</th>
                 <th className="px-4 py-3 font-semibold">Status</th>
@@ -280,14 +280,14 @@ const SitesPageClient = () => {
                 </th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-gray-200">
+            <tbody className="divide-y divide-gray-200 dark:divide-slate-700">
               {visibleRows.map((row) => {
                 const rowDomains = row.domains.filter((d) => !isLocalDomain(d));
                 return (
                   <tr key={row.slug} className="align-top">
                     <td className="px-4 py-3">
-                      <div className="font-medium text-gray-900">{row.name}</div>
-                      <div className="font-mono text-xs text-gray-500">{row.slug}</div>
+                      <div className="font-medium text-gray-900 dark:text-white">{row.name}</div>
+                      <div className="font-mono text-xs text-gray-500 dark:text-gray-400">{row.slug}</div>
                     </td>
                     <td className="px-4 py-3">
                       <span
@@ -298,13 +298,13 @@ const SitesPageClient = () => {
                     </td>
                     <td className="px-4 py-3">
                       {row.domains.length === 0 ? (
-                        <span className="text-gray-500">No domains</span>
+                        <span className="text-gray-500 dark:text-gray-400">No domains</span>
                       ) : (
                         <ul className="space-y-1">
                           {row.domains.map((domain) => (
                             <li key={domain} className="flex flex-wrap items-center gap-2">
                               {isLocalDomain(domain) ? (
-                                <span className="font-mono text-gray-500">{domain}</span>
+                                <span className="font-mono text-gray-500 dark:text-gray-400">{domain}</span>
                               ) : (
                                 <>
                                   <a
@@ -323,7 +323,7 @@ const SitesPageClient = () => {
                         </ul>
                       )}
                     </td>
-                    <td className="px-4 py-3 font-mono text-xs text-gray-700">{row.theme ?? "default"}</td>
+                    <td className="px-4 py-3 font-mono text-xs text-gray-700 dark:text-dark-secondary">{row.theme ?? "default"}</td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2 whitespace-nowrap">
                         {rowDomains.length > 0 && (
@@ -331,7 +331,7 @@ const SitesPageClient = () => {
                             type="button"
                             onClick={() => checkDomains(rowDomains)}
                             disabled={rowDomains.some((d) => checks[d] === "checking")}
-                            className="rounded-md bg-white px-3 py-1.5 text-sm font-semibold text-gray-900 ring-1 ring-inset ring-gray-300 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-60"
+                            className="rounded-md bg-white dark:bg-dark-background px-3 py-1.5 text-sm font-semibold text-gray-900 dark:text-white ring-1 ring-inset ring-gray-300 dark:ring-slate-600 hover:bg-gray-50 dark:hover:bg-white/5 disabled:cursor-not-allowed disabled:opacity-60"
                           >
                             Check
                           </button>

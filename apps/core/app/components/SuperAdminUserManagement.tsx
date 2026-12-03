@@ -357,25 +357,25 @@ const SuperAdminUserManagement = () => {
 
   return (
     <div className="space-y-6">
-      <div className="rounded-[28px] border border-slate-200 bg-gradient-to-br from-white via-slate-50 to-emerald-50 px-6 py-6 shadow-sm">
+      <div className="rounded-[28px] border border-slate-200 dark:border-slate-700 bg-gradient-to-br from-white dark:from-dark-background via-slate-50 dark:via-dark-background to-emerald-50 dark:to-emerald-500/10 px-6 py-6 shadow-sm">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-end lg:justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700">
+            <p className="text-xs font-semibold uppercase tracking-[0.24em] text-emerald-700 dark:text-emerald-300">
               Super Admin
             </p>
-            <h2 className="mt-2 text-2xl font-semibold text-slate-900">
+            <h2 className="mt-2 text-2xl font-semibold text-slate-900 dark:text-white">
               User Access Control
             </h2>
-            <p className="mt-2 max-w-2xl text-sm text-slate-600">
+            <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-dark-secondary">
               Manage organisation-level permissions through Clerk metadata with
               a cleaner action surface that can grow as we add more admin tools.
             </p>
           </div>
-          <div className="rounded-2xl border border-white/70 bg-white/80 px-4 py-3 shadow-sm backdrop-blur">
-            <div className="text-xs uppercase tracking-[0.2em] text-slate-500">
+          <div className="rounded-2xl border border-white/70 dark:border-slate-700 bg-white/80 dark:bg-dark-background/80 px-4 py-3 shadow-sm backdrop-blur">
+            <div className="text-xs uppercase tracking-[0.2em] text-slate-500 dark:text-gray-400">
               Loaded users
             </div>
-            <div className="mt-1 text-2xl font-semibold text-slate-900">
+            <div className="mt-1 text-2xl font-semibold text-slate-900 dark:text-white">
               {isLoading ? "..." : users.length}
             </div>
           </div>
@@ -383,7 +383,7 @@ const SuperAdminUserManagement = () => {
       </div>
 
       {loadError ? (
-        <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+        <div className="rounded-2xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
           {loadError}
         </div>
       ) : null}
@@ -419,41 +419,41 @@ const SuperAdminUserManagement = () => {
           return (
             <section
               key={listedUser.id}
-              className="overflow-hidden rounded-[28px] border border-slate-200 bg-white shadow-sm"
+              className="overflow-hidden rounded-[28px] border border-slate-200 dark:border-slate-700 bg-white dark:bg-dark-background shadow-sm"
             >
-              <div className="border-b border-slate-100 bg-slate-50/80 px-5 py-5">
+              <div className="border-b border-slate-100 dark:border-slate-700 bg-slate-50/80 dark:bg-white/5 px-5 py-5">
                 <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)_auto] xl:items-start">
                   <div className="flex items-start gap-4">
                     {profileImage ? (
                       <img
                         src={profileImage}
                         alt={displayName}
-                        className="h-14 w-14 rounded-2xl object-cover ring-1 ring-slate-200"
+                        className="h-14 w-14 rounded-2xl object-cover ring-1 ring-slate-200 dark:ring-slate-600"
                       />
                     ) : (
-                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 text-sm font-semibold text-white">
+                      <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-slate-900 dark:bg-dark-highlight text-sm font-semibold text-white">
                         {displayName.slice(0, 2).toUpperCase()}
                       </div>
                     )}
 
                     <div className="min-w-0">
-                      <h3 className="text-base font-semibold text-slate-900">
+                      <h3 className="text-base font-semibold text-slate-900 dark:text-white">
                         {displayName}
                       </h3>
-                      <p className="mt-1 text-sm text-slate-600">
+                      <p className="mt-1 text-sm text-slate-600 dark:text-dark-secondary">
                         {primaryEmail}
                       </p>
                       {listedUser.username ? (
-                        <p className="mt-1 text-xs text-slate-500">
+                        <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
                           @{listedUser.username}
                         </p>
                       ) : null}
                     </div>
                   </div>
 
-                  <dl className="grid gap-x-5 gap-y-2 text-sm text-slate-600 sm:grid-cols-2">
+                  <dl className="grid gap-x-5 gap-y-2 text-sm text-slate-600 dark:text-dark-secondary sm:grid-cols-2">
                     <div>
-                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-gray-500">
                         Joined
                       </dt>
                       <dd className="mt-1">
@@ -461,7 +461,7 @@ const SuperAdminUserManagement = () => {
                       </dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-gray-500">
                         Last sign in
                       </dt>
                       <dd className="mt-1">
@@ -470,7 +470,7 @@ const SuperAdminUserManagement = () => {
                     </div>
                     {listedUser.public_metadata?.title ? (
                       <div>
-                        <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                        <dt className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-gray-500">
                           Title
                         </dt>
                         <dd className="mt-1">
@@ -479,7 +479,7 @@ const SuperAdminUserManagement = () => {
                       </div>
                     ) : null}
                     <div>
-                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400">
+                      <dt className="text-xs font-medium uppercase tracking-wide text-slate-400 dark:text-gray-500">
                         User ID
                       </dt>
                       <dd className="mt-1 break-all text-xs">
@@ -490,17 +490,17 @@ const SuperAdminUserManagement = () => {
 
                   <div className="flex flex-wrap gap-2 xl:justify-end">
                     {listedUser.banned ? (
-                      <span className="rounded-full bg-red-100 px-3 py-1 text-xs font-medium text-red-700">
+                      <span className="rounded-full bg-red-100 dark:bg-red-500/20 px-3 py-1 text-xs font-medium text-red-700 dark:text-red-300">
                         Banned
                       </span>
                     ) : null}
                     {listedUser.locked ? (
-                      <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700">
+                      <span className="rounded-full bg-amber-100 dark:bg-amber-500/20 px-3 py-1 text-xs font-medium text-amber-700 dark:text-amber-300">
                         Locked
                       </span>
                     ) : null}
                     {!listedUser.banned && !listedUser.locked ? (
-                      <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-700">
+                      <span className="rounded-full bg-emerald-100 dark:bg-emerald-500/20 px-3 py-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
                         Active
                       </span>
                     ) : null}
@@ -510,7 +510,7 @@ const SuperAdminUserManagement = () => {
                         onClick={() => {
                           startEditingUser(listedUser);
                         }}
-                        className="rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700"
+                        className="rounded-full bg-slate-900 dark:bg-dark-highlight px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 dark:hover:bg-dark-outline"
                       >
                         Edit permissions
                       </button>
@@ -522,15 +522,15 @@ const SuperAdminUserManagement = () => {
               <div className="px-5 py-5">
                 {!isEditingThisUser ? (
                   <div className="space-y-3">
-                    <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
+                    <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400 dark:text-gray-500">
                       Current permissions
                     </div>
                     <div className="flex flex-wrap gap-2">
                       <span
                         className={`rounded-full px-3 py-1 text-xs font-medium ${
                           listedUser.public_metadata?.admin
-                            ? "bg-cyan-100 text-cyan-800"
-                            : "bg-slate-100 text-slate-500"
+                            ? "bg-cyan-100 dark:bg-cyan-500/20 text-cyan-800 dark:text-cyan-300"
+                            : "bg-slate-100 dark:bg-white/10 text-slate-500 dark:text-gray-400"
                         }`}
                       >
                         API admin:{" "}
@@ -540,7 +540,7 @@ const SuperAdminUserManagement = () => {
                       </span>
                     </div>
                     {organisationEntries.length === 0 ? (
-                      <p className="text-sm text-slate-500">
+                      <p className="text-sm text-slate-500 dark:text-gray-400">
                         No permissions assigned.
                       </p>
                     ) : (
@@ -548,14 +548,14 @@ const SuperAdminUserManagement = () => {
                         {organisationEntries.map(([orgSlug, permissions]) => (
                           <div
                             key={`${listedUser.id}-${orgSlug}`}
-                            className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-4"
+                            className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-white/5 px-4 py-4"
                           >
                             <div className="flex items-center justify-between gap-3">
                               <div>
-                                <h4 className="font-medium text-slate-900">
+                                <h4 className="font-medium text-slate-900 dark:text-white">
                                   {formatOrganisationLabel(orgSlug)}
                                 </h4>
-                                <p className="mt-1 text-xs text-slate-500">
+                                <p className="mt-1 text-xs text-slate-500 dark:text-gray-400">
                                   {orgSlug === "*"
                                     ? "Applies across every organisation."
                                     : `Scoped to ${formatOrganisationLabel(orgSlug)}.`}
@@ -565,7 +565,7 @@ const SuperAdminUserManagement = () => {
                                 {permissions.map((permission) => (
                                   <span
                                     key={`${listedUser.id}-${orgSlug}-${permission}`}
-                                    className="rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 ring-1 ring-slate-200"
+                                    className="rounded-full bg-white dark:bg-dark-background px-3 py-1 text-xs font-medium text-slate-700 dark:text-dark-secondary ring-1 ring-slate-200 dark:ring-slate-600"
                                   >
                                     {permission}
                                   </span>
@@ -581,15 +581,15 @@ const SuperAdminUserManagement = () => {
                   <div className="space-y-5">
                     <div className="flex flex-col gap-3 md:flex-row md:items-start md:justify-between">
                       <div>
-                        <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400">
+                        <div className="text-xs font-medium uppercase tracking-[0.18em] text-slate-400 dark:text-gray-500">
                           Edit permissions
                         </div>
-                        <p className="mt-2 max-w-2xl text-sm text-slate-600">
+                        <p className="mt-2 max-w-2xl text-sm text-slate-600 dark:text-dark-secondary">
                           Assign permissions per organisation. Use the wildcard
                           row for global access, or add individual organisations
                           for targeted scanner access.
                         </p>
-                        <p className="mt-2 max-w-2xl text-sm text-slate-500">
+                        <p className="mt-2 max-w-2xl text-sm text-slate-500 dark:text-gray-400">
                           The API admin switch controls the top-level Clerk
                           <code> admin </code>
                           flag used by the backend authorizer.
@@ -599,7 +599,7 @@ const SuperAdminUserManagement = () => {
                         <button
                           type="button"
                           onClick={cancelEditing}
-                          className="rounded-full border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50"
+                          className="rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-dark-background px-4 py-2 text-sm font-medium text-slate-700 dark:text-dark-secondary transition hover:bg-slate-50 dark:hover:bg-white/5"
                         >
                           Cancel
                         </button>
@@ -609,20 +609,20 @@ const SuperAdminUserManagement = () => {
                             void savePermissions(listedUser.id);
                           }}
                           disabled={editingState.isSaving}
-                          className="rounded-full bg-slate-900 px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="rounded-full bg-slate-900 dark:bg-dark-highlight px-4 py-2 text-sm font-medium text-white transition hover:bg-slate-700 dark:hover:bg-dark-outline disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           {editingState.isSaving ? "Saving..." : "Save changes"}
                         </button>
                       </div>
                     </div>
 
-                    <div className="rounded-3xl border border-slate-200 bg-gradient-to-r from-cyan-50 via-white to-white px-4 py-4 shadow-sm">
+                    <div className="rounded-3xl border border-slate-200 dark:border-slate-700 bg-gradient-to-r from-cyan-50 dark:from-cyan-500/10 via-white dark:via-dark-background to-white dark:to-dark-background px-4 py-4 shadow-sm">
                       <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between">
                         <div>
-                          <div className="text-sm font-semibold text-slate-900">
+                          <div className="text-sm font-semibold text-slate-900 dark:text-white">
                             API Admin Access
                           </div>
-                          <p className="mt-1 text-sm text-slate-600">
+                          <p className="mt-1 text-sm text-slate-600 dark:text-dark-secondary">
                             Enables the top-level <code>admin</code> boolean in
                             Clerk metadata so this user can access protected API
                             routes.
@@ -642,8 +642,8 @@ const SuperAdminUserManagement = () => {
                           }}
                           className={`flex items-center gap-3 rounded-full px-4 py-2 text-sm font-medium transition ${
                             editingState.admin
-                              ? "bg-slate-900 text-white"
-                              : "bg-white text-slate-700 ring-1 ring-slate-300"
+                              ? "bg-slate-900 dark:bg-dark-highlight text-white"
+                              : "bg-white dark:bg-dark-background text-slate-700 dark:text-dark-secondary ring-1 ring-slate-300 dark:ring-slate-600"
                           }`}
                         >
                           <span>
@@ -653,7 +653,7 @@ const SuperAdminUserManagement = () => {
                             className={`flex h-6 w-11 items-center rounded-full p-1 ${
                               editingState.admin
                                 ? "bg-white/20"
-                                : "bg-slate-200"
+                                : "bg-slate-200 dark:bg-white/15"
                             }`}
                           >
                             <span
@@ -668,7 +668,7 @@ const SuperAdminUserManagement = () => {
                       </div>
                     </div>
 
-                    <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 px-4 py-4">
+                    <div className="rounded-2xl border border-dashed border-slate-300 dark:border-slate-600 bg-slate-50 dark:bg-white/5 px-4 py-4">
                       <div className="flex flex-col gap-3 md:flex-row">
                         <select
                           value={editingState.pendingSlug}
@@ -678,7 +678,7 @@ const SuperAdminUserManagement = () => {
                               pendingSlug: event.target.value,
                             });
                           }}
-                          className="rounded-xl border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900"
+                          className="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-dark-background px-3 py-2 text-sm text-slate-900 dark:text-white"
                         >
                           <option value="">
                             Add an organisation access row
@@ -696,7 +696,7 @@ const SuperAdminUserManagement = () => {
                           type="button"
                           onClick={addOrganisation}
                           disabled={!editingState.pendingSlug}
-                          className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
+                          className="rounded-xl border border-slate-300 dark:border-slate-600 bg-white dark:bg-dark-background px-4 py-2 text-sm font-medium text-slate-700 dark:text-dark-secondary transition hover:bg-slate-100 dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                           Add row
                         </button>
@@ -704,7 +704,7 @@ const SuperAdminUserManagement = () => {
                     </div>
 
                     {draftEntries.length === 0 ? (
-                      <div className="rounded-2xl border border-slate-200 bg-slate-50 px-4 py-6 text-sm text-slate-500">
+                      <div className="rounded-2xl border border-slate-200 dark:border-slate-700 bg-slate-50 dark:bg-white/5 px-4 py-6 text-sm text-slate-500 dark:text-gray-400">
                         No organisation permissions assigned yet.
                       </div>
                     ) : (
@@ -712,21 +712,21 @@ const SuperAdminUserManagement = () => {
                         {draftEntries.map(([orgSlug, permissions]) => (
                           <div
                             key={`${listedUser.id}-${orgSlug}-editor`}
-                            className="rounded-3xl border border-slate-200 bg-gradient-to-br from-white to-slate-50 px-4 py-4 shadow-sm"
+                            className="rounded-3xl border border-slate-200 dark:border-slate-700 bg-gradient-to-br from-white dark:from-dark-background to-slate-50 dark:to-dark-background px-4 py-4 shadow-sm"
                           >
                             <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                               <div>
                                 <div className="flex items-center gap-2">
-                                  <h4 className="text-base font-semibold text-slate-900">
+                                  <h4 className="text-base font-semibold text-slate-900 dark:text-white">
                                     {formatOrganisationLabel(orgSlug)}
                                   </h4>
                                   {orgSlug === "*" ? (
-                                    <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-700">
+                                    <span className="rounded-full bg-emerald-100 dark:bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
                                       Global
                                     </span>
                                   ) : null}
                                 </div>
-                                <p className="mt-1 text-sm text-slate-500">
+                                <p className="mt-1 text-sm text-slate-500 dark:text-gray-400">
                                   {orgSlug === "*"
                                     ? "Global permissions apply across the whole platform."
                                     : `Permissions only for ${formatOrganisationLabel(orgSlug)}.`}
@@ -737,7 +737,7 @@ const SuperAdminUserManagement = () => {
                                 onClick={() => {
                                   removeOrganisation(orgSlug);
                                 }}
-                                className="rounded-full border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100"
+                                className="rounded-full border border-slate-300 dark:border-slate-600 bg-white dark:bg-dark-background px-3 py-1.5 text-sm font-medium text-slate-600 dark:text-dark-secondary transition hover:bg-slate-100 dark:hover:bg-white/10"
                               >
                                 Remove row
                               </button>
@@ -758,8 +758,8 @@ const SuperAdminUserManagement = () => {
                                     }}
                                     className={`rounded-2xl border px-4 py-4 text-left transition ${
                                       enabled
-                                        ? "border-slate-900 bg-slate-900 text-white shadow-sm"
-                                        : "border-slate-200 bg-white text-slate-700 hover:border-slate-300 hover:bg-slate-50"
+                                        ? "border-slate-900 dark:border-dark-outline bg-slate-900 dark:bg-dark-highlight text-white shadow-sm"
+                                        : "border-slate-200 dark:border-slate-700 bg-white dark:bg-dark-background text-slate-700 dark:text-dark-secondary hover:border-slate-300 dark:hover:border-slate-600 hover:bg-slate-50 dark:hover:bg-white/5"
                                     }`}
                                   >
                                     <div className="flex items-start justify-between gap-3">
@@ -771,7 +771,7 @@ const SuperAdminUserManagement = () => {
                                           className={`mt-1 text-sm ${
                                             enabled
                                               ? "text-slate-200"
-                                              : "text-slate-500"
+                                              : "text-slate-500 dark:text-gray-400"
                                           }`}
                                         >
                                           {option.description}
@@ -781,7 +781,7 @@ const SuperAdminUserManagement = () => {
                                         className={`mt-0.5 flex h-6 w-11 items-center rounded-full p-1 transition ${
                                           enabled
                                             ? "bg-white/20"
-                                            : "bg-slate-200"
+                                            : "bg-slate-200 dark:bg-white/15"
                                         }`}
                                       >
                                         <div
@@ -803,7 +803,7 @@ const SuperAdminUserManagement = () => {
                     )}
 
                     {editingState.error ? (
-                      <div className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+                      <div className="rounded-2xl border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
                         {editingState.error}
                       </div>
                     ) : null}

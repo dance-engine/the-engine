@@ -90,30 +90,30 @@ const OnboardingDeletePageClient = () => {
   };
 
   if (!isLoaded) {
-    return <p className="text-sm text-gray-700">Loading organisation…</p>;
+    return <p className="text-sm text-gray-700 dark:text-dark-secondary">Loading organisation…</p>;
   }
 
   if (!activeOrg) {
-    return <p className="text-sm text-gray-700">No active organisation selected.</p>;
+    return <p className="text-sm text-gray-700 dark:text-dark-secondary">No active organisation selected.</p>;
   }
 
   return (
     <div className="w-full max-w-4xl py-2">
       <div className="sm:flex sm:items-start sm:justify-between w-full pb-6">
         <div className="sm:flex-auto">
-          <p className="text-sm font-medium text-gray-500">Admin / Offboarding</p>
-          <h1 className="mt-2 text-base font-semibold text-gray-900">
+          <p className="text-sm font-medium text-gray-500 dark:text-gray-400">Admin / Offboarding</p>
+          <h1 className="mt-2 text-base font-semibold text-gray-900 dark:text-white">
             Delete Organisation Infrastructure
           </h1>
-          <p className="mt-2 text-sm text-gray-700">
+          <p className="mt-2 text-sm text-gray-700 dark:text-dark-secondary">
             This will permanently remove organisation infrastructure and related data.
           </p>
         </div>
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <section className="rounded-lg border border-red-200 bg-white p-4 sm:p-6">
-          <div className="rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+        <section className="rounded-lg border border-red-200 dark:border-red-500/30 bg-white dark:bg-dark-background p-4 sm:p-6">
+          <div className="rounded-md border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-300">
             <p className="font-semibold">Danger zone</p>
             <p className="mt-1">
               You are deleting organisation <span className="font-semibold">{activeOrg}</span>.
@@ -125,7 +125,7 @@ const OnboardingDeletePageClient = () => {
             <p className="mt-1">This action cannot be undone.</p>
           </div>
 
-          <div className="mt-4 space-y-3 text-sm text-gray-800">
+          <div className="mt-4 space-y-3 text-sm text-gray-800 dark:text-white">
             <label className="flex items-start gap-2">
               <input
                 type="checkbox"
@@ -171,20 +171,20 @@ const OnboardingDeletePageClient = () => {
           </div>
 
           {successMessage ? (
-            <div className="mt-4 rounded-md border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+            <div className="mt-4 rounded-md border border-green-200 dark:border-green-500/30 bg-green-50 dark:bg-green-500/10 px-4 py-3 text-sm text-green-800 dark:text-green-300">
               {successMessage}
             </div>
           ) : null}
 
           {errorMessage ? (
-            <div className="mt-4 rounded-md border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div className="mt-4 rounded-md border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
               {errorMessage}
             </div>
           ) : null}
         </section>
 
-        <aside className="rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
-          <h2 className="text-sm font-semibold text-gray-900">Deletion progress</h2>
+        <aside className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4 sm:p-6">
+          <h2 className="text-sm font-semibold text-gray-900 dark:text-white">Deletion progress</h2>
           {deletingOrg ? (
             <ProvisioningProgress
               organisationId={deletingOrg}
@@ -193,7 +193,7 @@ const OnboardingDeletePageClient = () => {
               title="Deletion progress"
             />
           ) : (
-            <p className="mt-3 text-sm text-gray-600">
+            <p className="mt-3 text-sm text-gray-600 dark:text-dark-secondary">
               Confirm all warnings and start deletion to track CloudFormation teardown.
             </p>
           )}

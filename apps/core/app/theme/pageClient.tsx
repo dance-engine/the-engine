@@ -200,17 +200,17 @@ const ThemePageClient = () => {
   return (
     <div className="w-full">
       <div className="w-full pb-6">
-        <h1 className="text-base font-semibold text-gray-900">Theme</h1>
-        <p className="mt-2 text-sm text-gray-700">
+        <h1 className="text-base font-semibold text-gray-900 dark:text-white">Theme</h1>
+        <p className="mt-2 text-sm text-gray-700 dark:text-dark-secondary">
           Choose your site&apos;s theme, then fine-tune its colours below.
         </p>
       </div>
 
-      <section className="mb-6 rounded-lg border border-gray-200 bg-white p-4 sm:p-6">
+      <section className="mb-6 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4 sm:p-6">
         <SiteThemeSwitcher org={activeOrg} />
       </section>
 
-      <h2 className="pb-4 text-sm font-semibold text-gray-900">Colours</h2>
+      <h2 className="pb-4 text-sm font-semibold text-gray-900 dark:text-white">Colours</h2>
       <ThemeEditor
         value={themeData}
         onChange={setThemeData}

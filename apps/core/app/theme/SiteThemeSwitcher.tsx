@@ -102,7 +102,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
   };
 
   if (error) {
-    return <p className="text-sm text-red-700">Could not load site theme.</p>;
+    return <p className="text-sm text-red-700 dark:text-red-300">Could not load site theme.</p>;
   }
 
   const loading = isLoading || !settings;
@@ -110,7 +110,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
       <div className="space-y-2 sm:w-72">
-        <label htmlFor="site-theme" className="block text-sm font-semibold text-gray-900">
+        <label htmlFor="site-theme" className="block text-sm font-semibold text-gray-900 dark:text-white">
           Site theme
         </label>
         <select
@@ -125,7 +125,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
             setMessage(null);
           }}
           disabled={loading || isSaving}
-          className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+          className="w-full rounded-md border border-gray-300 dark:border-slate-600 bg-white dark:bg-dark-background px-3 py-2 text-sm"
         >
           {loading ? (
             <option>Loading…</option>
@@ -144,7 +144,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
       {/* Only shown for themes that have variants; its options come from the chosen theme. */}
       {!loading && variants.length > 0 && (
         <div className="space-y-2 sm:w-56">
-          <label htmlFor="site-theme-variant" className="block text-sm font-semibold text-gray-900">
+          <label htmlFor="site-theme-variant" className="block text-sm font-semibold text-gray-900 dark:text-white">
             Variant
           </label>
           <select
@@ -155,7 +155,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
               setMessage(null);
             }}
             disabled={isSaving}
-            className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm"
+            className="w-full rounded-md border border-gray-300 dark:border-slate-600 bg-white dark:bg-dark-background px-3 py-2 text-sm"
           >
             <option value="">
               Standard
@@ -182,7 +182,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
       {message && (
         <p
           role={message.tone === "error" ? "alert" : "status"}
-          className={`text-sm sm:self-center ${message.tone === "error" ? "text-red-700" : "text-gray-700"}`}
+          className={`text-sm sm:self-center ${message.tone === "error" ? "text-red-700 dark:text-red-300" : "text-gray-700 dark:text-dark-secondary"}`}
         >
           {message.text}
         </p>

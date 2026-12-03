@@ -125,7 +125,7 @@ const isImageField = (field: string) =>
 
 const formatFieldValue = (field: string, value: unknown) => {
   if (value === undefined || value === null || value === "") {
-    return <span className="text-gray-400">Not set</span>;
+    return <span className="text-gray-400 dark:text-gray-500">Not set</span>;
   }
 
   if (
@@ -140,7 +140,7 @@ const formatFieldValue = (field: string, value: unknown) => {
 
   if (field === "css_vars" && typeof value === "string") {
     return (
-      <pre className="whitespace-pre-wrap rounded-md bg-gray-50 p-3 text-xs text-gray-700">
+      <pre className="whitespace-pre-wrap rounded-md bg-gray-50 dark:bg-white/5 p-3 text-xs text-gray-700 dark:text-dark-secondary">
         {value}
       </pre>
     );
@@ -153,13 +153,13 @@ const formatFieldValue = (field: string, value: unknown) => {
           <img
             src={value}
             alt={labelFromSnake(field)}
-            className="max-h-32 rounded-md border border-gray-200 object-contain"
+            className="max-h-32 rounded-md border border-gray-200 dark:border-slate-700 object-contain"
           />
         ) : null}
         <Link
           href={value}
           target="_blank"
-          className="text-sm text-blue-600 underline underline-offset-2 break-all"
+          className="text-sm text-blue-600 dark:text-blue-400 underline underline-offset-2 break-all"
         >
           Link to asset
         </Link>
@@ -168,19 +168,19 @@ const formatFieldValue = (field: string, value: unknown) => {
   }
 
   if (typeof value === "boolean") {
-    return <span className="text-gray-900">{value ? "Yes" : "No"}</span>;
+    return <span className="text-gray-900 dark:text-white">{value ? "Yes" : "No"}</span>;
   }
 
   if (field === "description" && typeof value === "string") {
     return (
       <div
-        className="prose prose-sm max-w-none text-gray-900"
+        className="prose prose-sm max-w-none text-gray-900 dark:text-white"
         dangerouslySetInnerHTML={{ __html: value }}
       />
     );
   }
 
-  return <span className="text-gray-900 break-words">{String(value)}</span>;
+  return <span className="text-gray-900 dark:text-white break-words">{String(value)}</span>;
 };
 
 const getBaseOrganisationPayload = (
@@ -219,20 +219,20 @@ const SettingsSection = ({
   onCancel?: () => void;
   children?: ReactNode;
 }) => (
-  <section className="overflow-hidden rounded-lg border border-gray-200 bg-white">
-    <div className="flex flex-col gap-4 border-b border-gray-200 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+  <section className="overflow-hidden rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background">
+    <div className="flex flex-col gap-4 border-b border-gray-200 dark:border-slate-700 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
       <div>
-        <h2 className="text-base font-semibold text-gray-900">
+        <h2 className="text-base font-semibold text-gray-900 dark:text-white">
           {section.title}
         </h2>
-        <p className="mt-1 text-sm text-gray-700">{section.description}</p>
+        <p className="mt-1 text-sm text-gray-700 dark:text-dark-secondary">{section.description}</p>
       </div>
       {section.editable ? (
         isEditing ? (
           <button
             type="button"
             onClick={onCancel}
-            className="rounded-md border border-gray-300 px-3 py-2 text-sm font-semibold text-gray-700 hover:bg-gray-50"
+            className="rounded-md border border-gray-300 dark:border-slate-600 px-3 py-2 text-sm font-semibold text-gray-700 dark:text-dark-secondary hover:bg-gray-50 dark:hover:bg-white/5"
           >
             Cancel
           </button>
@@ -258,13 +258,13 @@ const SettingsSection = ({
     {isEditing ? (
       <div className="px-4 py-4 sm:px-6">{children}</div>
     ) : (
-      <dl className="divide-y divide-gray-200">
+      <dl className="divide-y divide-gray-200 dark:divide-slate-700">
         {section.fields.map((field) => (
           <div
             key={field}
             className="px-4 py-4 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6"
           >
-            <dt className="text-sm font-medium text-gray-700">
+            <dt className="text-sm font-medium text-gray-700 dark:text-dark-secondary">
               {labelFromSnake(field)}
             </dt>
             <dd className="mt-1 text-sm sm:col-span-2 sm:mt-0">
@@ -371,10 +371,10 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
     <div className="w-full">
       <div className="sm:flex sm:items-start sm:justify-between w-full pb-6">
         <div className="sm:flex-auto">
-          <h1 className="text-base font-semibold text-gray-900">
+          <h1 className="text-base font-semibold text-gray-900 dark:text-white">
             Organisation Settings
           </h1>
-          <p className="mt-2 text-sm text-gray-700">
+          <p className="mt-2 text-sm text-gray-700 dark:text-dark-secondary">
             Manage your organisation&apos;s details and brand assets. Colours and
             site theme are on the{" "}
             <Link href="/theme" className="font-semibold text-cerise-on-light hover:underline">
@@ -419,11 +419,11 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
           );
         })}
 
-        <section className="overflow-hidden rounded-lg border border-red-200 bg-white">
-          <div className="flex flex-col gap-4 border-b border-red-200 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
+        <section className="overflow-hidden rounded-lg border border-red-200 dark:border-red-500/30 bg-white dark:bg-dark-background">
+          <div className="flex flex-col gap-4 border-b border-red-200 dark:border-red-500/30 px-4 py-4 sm:flex-row sm:items-start sm:justify-between sm:px-6">
             <div>
-              <h2 className="text-base font-semibold text-red-700">Danger Zone</h2>
-              <p className="mt-1 text-sm text-red-700">
+              <h2 className="text-base font-semibold text-red-700 dark:text-red-300">Danger Zone</h2>
+              <p className="mt-1 text-sm text-red-700 dark:text-red-300">
                 Permanently remove this organisation and all associated data.
               </p>
             </div>
@@ -434,7 +434,7 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
               Delete my organisation
             </Link>
           </div>
-          <div className="px-4 py-4 text-sm text-gray-700 sm:px-6">
+          <div className="px-4 py-4 text-sm text-gray-700 dark:text-dark-secondary sm:px-6">
             Stripe account closure is managed separately and this action cannot be undone.
           </div>
         </section>

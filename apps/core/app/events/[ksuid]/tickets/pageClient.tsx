@@ -207,12 +207,12 @@ const PageTicketsClient = ({ ksuid }: TicketsClientProps) => {
   };
 
   if (!activeOrg) {
-    return <div className="px-4 py-4 text-gray-600">No active organization selected</div>;
+    return <div className="px-4 py-4 text-gray-600 dark:text-dark-secondary">No active organization selected</div>;
   }
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 font-semibold w-full">
+      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 dark:text-white font-semibold w-full">
         <Spinner className="w-5 h-5" /> Loading event...
       </div>
     );
@@ -233,13 +233,13 @@ const PageTicketsClient = ({ ksuid }: TicketsClientProps) => {
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-4 px-4 lg:px-8">
           <div>
-            <h2 className="text-lg font-semibold text-gray-900">Tickets ({tickets.length})</h2>
-            <p className="mt-1 text-sm text-gray-600">View tickets for this event</p>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Tickets ({tickets.length})</h2>
+            <p className="mt-1 text-sm text-gray-600 dark:text-dark-secondary">View tickets for this event</p>
           </div>
           <div className="flex items-center gap-3">
             {canDeleteTickets ? (
               ticketDeleteStatus === 'deleted' ? (
-                <span className="text-sm font-semibold text-green-700">Tickets deleted</span>
+                <span className="text-sm font-semibold text-green-700 dark:text-green-300">Tickets deleted</span>
               ) : (
                 <DestructiveButton
                   record={{ eventKsuid: ksuid, organisation: activeOrg }}
@@ -259,7 +259,7 @@ const PageTicketsClient = ({ ksuid }: TicketsClientProps) => {
           </div>
         </div>
         {ticketDeleteStatus === 'error' ? (
-          <div className="mx-4 rounded border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 lg:mx-8">
+          <div className="mx-4 rounded border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm text-red-800 dark:text-red-300 lg:mx-8">
             Unable to delete tickets. Check your permissions and try again.
           </div>
         ) : null}
@@ -267,8 +267,8 @@ const PageTicketsClient = ({ ksuid }: TicketsClientProps) => {
           <div
             className={`mx-4 rounded px-4 py-3 text-sm lg:mx-8 ${
               resendStatus.type === 'success'
-                ? 'bg-green-50 text-green-800 border border-green-200'
-                : 'bg-red-50 text-red-800 border border-red-200'
+                ? 'bg-green-50 dark:bg-green-500/10 text-green-800 dark:text-green-300 border border-green-200 dark:border-green-500/30'
+                : 'bg-red-50 dark:bg-red-500/10 text-red-800 dark:text-red-300 border border-red-200 dark:border-red-500/30'
             }`}
           >
             {resendStatus.message}
@@ -288,9 +288,9 @@ const PageTicketsClient = ({ ksuid }: TicketsClientProps) => {
                 return (
                   <span className="inline-flex items-center" title={label} aria-label={label}>
                     {isCheckedIn ? (
-                      <FaCheckCircle className="h-4 w-4 text-green-600" />
+                      <FaCheckCircle className="h-4 w-4 text-green-600 dark:text-green-400" />
                     ) : (
-                      <FaRegCircle className="h-4 w-4 text-gray-400" />
+                      <FaRegCircle className="h-4 w-4 text-gray-400 dark:text-gray-500" />
                     )}
                     <span className="sr-only">{label}</span>
                   </span>

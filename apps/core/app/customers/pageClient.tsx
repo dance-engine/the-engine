@@ -188,12 +188,12 @@ const PageCustomersClient = () => {
   }, [activeOrg, customersApiUrl, getToken, mutate, selectedWhatsAppStatusByRecord]);
 
   if (!activeOrg) {
-    return <div className="px-4 py-4 text-gray-600">No active organization selected</div>;
+    return <div className="px-4 py-4 text-gray-600 dark:text-dark-secondary">No active organization selected</div>;
   }
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 font-semibold w-full">
+      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 dark:text-white font-semibold w-full">
         <Spinner className="w-5 h-5" /> Loading customers...
       </div>
     );
@@ -211,7 +211,7 @@ const PageCustomersClient = () => {
   return (
     <div className="w-full space-y-8">
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900 px-4 lg:px-8">Customers ({customers.length})</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white px-4 lg:px-8">Customers ({customers.length})</h2>
         <BasicList
           entity="CUSTOMER"
           columns={["name", "meta.saved", "version", "email"]}
@@ -239,10 +239,10 @@ const PageCustomersClient = () => {
                 />
 
                 {hasPhoneNumber ? (
-                  <div className="flex items-center gap-2 rounded-lg border border-emerald-100 bg-emerald-50/60 px-2 py-1">
+                  <div className="flex items-center gap-2 rounded-lg border border-emerald-100 dark:border-emerald-500/30 bg-emerald-50/60 dark:bg-emerald-500/10 px-2 py-1">
                     <select
                       aria-label="Change WhatsApp status"
-                      className="h-8 min-w-[8.5rem] rounded-md border border-emerald-300 bg-white px-2.5 text-xs font-medium capitalize text-emerald-900 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
+                      className="h-8 min-w-[8.5rem] rounded-md border border-emerald-300 dark:border-emerald-500/50 bg-white dark:bg-dark-background px-2.5 text-xs font-medium capitalize text-emerald-900 dark:text-emerald-100 shadow-sm outline-none transition focus:border-emerald-500 focus:ring-2 focus:ring-emerald-200"
                       value={selectedStatus}
                       onChange={(event) => {
                         const value = event.target.value as WhatsappGroupStatus;
@@ -261,7 +261,7 @@ const PageCustomersClient = () => {
                       type="button"
                       onClick={() => updateWhatsAppStatus(record)}
                       disabled={!canSave}
-                      className="h-8 rounded-md bg-emerald-700 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600"
+                      className="h-8 rounded-md bg-emerald-700 px-3 text-xs font-semibold text-white shadow-sm transition hover:bg-emerald-800 disabled:cursor-not-allowed disabled:bg-gray-300 disabled:text-gray-600 dark:disabled:text-dark-secondary"
                     >
                       {isPending ? "Saving..." : "Update WhatsApp"}
                     </button>

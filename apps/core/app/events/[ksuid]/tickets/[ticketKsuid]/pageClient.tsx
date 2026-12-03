@@ -151,14 +151,14 @@ const formatValue = (value: unknown): ReactNode => {
     );
 
     return primitiveValues ? value.join(", ") : (
-      <pre className="rounded bg-gray-50 p-2 text-xs text-gray-700 whitespace-pre-wrap break-words">
+      <pre className="rounded bg-gray-50 dark:bg-white/5 p-2 text-xs text-gray-700 dark:text-dark-secondary whitespace-pre-wrap break-words">
         {JSON.stringify(value, null, 2)}
       </pre>
     );
   }
 
   return (
-    <pre className="rounded bg-gray-50 p-2 text-xs text-gray-700 whitespace-pre-wrap break-words">
+    <pre className="rounded bg-gray-50 dark:bg-white/5 p-2 text-xs text-gray-700 dark:text-dark-secondary whitespace-pre-wrap break-words">
       {JSON.stringify(value, null, 2)}
     </pre>
   );
@@ -381,12 +381,12 @@ const PageTicketDetailClient = ({ ksuid, ticketKsuid, returnTo }: TicketDetailCl
   };
 
   if (!activeOrg) {
-    return <div className="px-4 py-4 text-gray-600">No active organization selected</div>;
+    return <div className="px-4 py-4 text-gray-600 dark:text-dark-secondary">No active organization selected</div>;
   }
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 font-semibold w-full">
+      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 dark:text-white font-semibold w-full">
         <Spinner className="w-5 h-5" /> Loading ticket...
       </div>
     );
@@ -402,7 +402,7 @@ const PageTicketDetailClient = ({ ksuid, ticketKsuid, returnTo }: TicketDetailCl
   }
 
   if (!ticket) {
-    return <div className="px-4 py-4 text-gray-600">Ticket not found</div>;
+    return <div className="px-4 py-4 text-gray-600 dark:text-dark-secondary">Ticket not found</div>;
   }
 
   return (
@@ -415,7 +415,7 @@ const PageTicketDetailClient = ({ ksuid, ticketKsuid, returnTo }: TicketDetailCl
           >
             <IoArrowBack className="h-4 w-4" /> {backLabel}
           </Link>
-          <h1 className="mt-3 text-2xl font-bold text-gray-900">{ticket.name_on_ticket || ticket.name || "Ticket"}</h1>
+          <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-white">{ticket.name_on_ticket || ticket.name || "Ticket"}</h1>
           <div className="mt-2 flex flex-wrap gap-2">
             {effectiveTicketStatus ? <Badge>{effectiveTicketStatus}</Badge> : null}
             {ticket.financial_status ? <Badge>{ticket.financial_status}</Badge> : null}
@@ -434,31 +434,31 @@ const PageTicketDetailClient = ({ ksuid, ticketKsuid, returnTo }: TicketDetailCl
           renderValue={renderFieldValue}
         />
 
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm flex flex-col items-center justify-center">
-          <h2 className="text-lg font-semibold text-gray-900">QR code</h2>
+        <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-6 shadow-sm flex flex-col items-center justify-center">
+          <h2 className="text-lg font-semibold text-gray-900 dark:text-white">QR code</h2>
           <button
             type="button"
             onClick={() => {
               void handleQrCheckIn();
             }}
             disabled={!ticket.qr_token || isCheckingIn}
-            className="mt-4 rounded-lg border border-gray-200 bg-white p-4 transition hover:border-keppel-logo disabled:cursor-not-allowed disabled:opacity-60"
+            className="mt-4 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4 transition hover:border-keppel-logo disabled:cursor-not-allowed disabled:opacity-60"
             title={!ticket.qr_token ? "No QR token available" : "Click to check in this ticket"}
           >
             {ticket.qr_token ? (
               <QRCode value={ticket.qr_token} size={220} />
             ) : (
-              <div className="h-[220px] w-[220px] flex items-center justify-center text-sm text-gray-500">
+              <div className="h-[220px] w-[220px] flex items-center justify-center text-sm text-gray-500 dark:text-gray-400">
                 No QR token
               </div>
             )}
           </button>
-          <p className="mt-2 text-xs text-center text-gray-500">
+          <p className="mt-2 text-xs text-center text-gray-500 dark:text-gray-400">
             {isCheckingIn ? "Checking in..." : "Click QR to check in"}
           </p>
-          <p className="mt-4 text-xs text-center text-gray-500 break-all">{ticket.qr_token || "No QR token available"}</p>
-          {checkInNotice ? <p className="mt-2 text-xs text-green-700">{checkInNotice}</p> : null}
-          {checkInError ? <p className="mt-2 text-xs text-red-700 text-center">{checkInError}</p> : null}
+          <p className="mt-4 text-xs text-center text-gray-500 dark:text-gray-400 break-all">{ticket.qr_token || "No QR token available"}</p>
+          {checkInNotice ? <p className="mt-2 text-xs text-green-700 dark:text-green-300">{checkInNotice}</p> : null}
+          {checkInError ? <p className="mt-2 text-xs text-red-700 dark:text-red-300 text-center">{checkInError}</p> : null}
         </div>
       </div>
 

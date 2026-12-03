@@ -10,7 +10,7 @@ export default function LayoutSearchInput() {
       type="search"
       name="search"
       aria-label="Search"
-      className="col-start-1 row-start-1 block size-full pl-8 text-base text-gray-900 outline-none placeholder:text-gray-400 sm:text-sm/6"
+      className="col-start-1 row-start-1 block size-full pl-8 text-base text-gray-900 dark:text-white outline-none placeholder:text-gray-400 dark:placeholder:text-gray-500 sm:text-sm/6"
       placeholder={`Search (min ${minChars} chars)`}
       value={rawQuery}
       onChange={(event) => setRawQuery(event.target.value)}

@@ -65,7 +65,7 @@ const BasicListMobileCards: React.FC<BasicListMobileCardsProps> = ({
           : -1
 
         return (
-          <article key={`mobile-${record.ksuid || record.email}`} className="space-y-3 rounded-lg border border-gray-200 bg-white px-3 py-3">
+          <article key={`mobile-${record.ksuid || record.email}`} className="space-y-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background px-3 py-3">
             {columns.map((col, colIdx) => {
               if (showMobileEventDateTimeBlock && (col === 'starts_at' || col === 'ends_at')) {
                 if (colIdx !== dateTimeBlockIndex) {
@@ -73,18 +73,18 @@ const BasicListMobileCards: React.FC<BasicListMobileCardsProps> = ({
                 }
 
                 return (
-                  <div key={`mobile-${record.ksuid || record.email}-date-time`} className="grid grid-cols-2 gap-3 rounded-md bg-gray-50 px-3 py-2">
+                  <div key={`mobile-${record.ksuid || record.email}-date-time`} className="grid grid-cols-2 gap-3 rounded-md bg-gray-50 dark:bg-white/5 px-3 py-2">
                     <div>
-                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">Start</dt>
-                      <dd className="mt-1 text-sm font-semibold text-gray-900">{formatDatePart(startDateTime)}</dd>
-                      <dd className="text-sm text-gray-700">{formatTimePart(startDateTime)}</dd>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">Start</dt>
+                      <dd className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{formatDatePart(startDateTime)}</dd>
+                      <dd className="text-sm text-gray-700 dark:text-dark-secondary">{formatTimePart(startDateTime)}</dd>
                     </div>
                     <div>
-                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500">End</dt>
+                      <dt className="text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">End</dt>
                       {shouldShowEndDate ? (
-                        <dd className="mt-1 text-sm font-semibold text-gray-900">{formatDatePart(endDateTime)}</dd>
+                        <dd className="mt-1 text-sm font-semibold text-gray-900 dark:text-white">{formatDatePart(endDateTime)}</dd>
                       ) : null}
-                      <dd className={`text-sm text-gray-700 ${shouldShowEndDate ? '' : 'mt-1'}`}>{formatTimePart(endDateTime)}</dd>
+                      <dd className={`text-sm text-gray-700 dark:text-dark-secondary ${shouldShowEndDate ? '' : 'mt-1'}`}>{formatTimePart(endDateTime)}</dd>
                     </div>
                   </div>
                 )
@@ -103,8 +103,8 @@ const BasicListMobileCards: React.FC<BasicListMobileCardsProps> = ({
 
               return (
                 <div key={`mobile-${record.ksuid || record.email}-${col}-${colIdx}`} className="flex items-start justify-between gap-4 text-sm">
-                  <dt className="min-w-0 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-500">{labelFromSnake(col.replace('meta.', ''))}</dt>
-                  <dd className="min-w-0 break-words text-right text-gray-900">{getDisplayValue(col, value, record)}</dd>
+                  <dt className="min-w-0 shrink-0 text-xs font-medium uppercase tracking-wide text-gray-500 dark:text-gray-400">{labelFromSnake(col.replace('meta.', ''))}</dt>
+                  <dd className="min-w-0 break-words text-right text-gray-900 dark:text-white">{getDisplayValue(col, value, record)}</dd>
                 </div>
               )
             })}
@@ -130,7 +130,7 @@ const BasicListMobileCards: React.FC<BasicListMobileCardsProps> = ({
       })}
 
       {visibleFilteredRecords.length === 0 ? (
-        <div className="rounded-lg border border-gray-200 bg-white px-4 py-6 text-center text-sm text-gray-500">
+        <div className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background px-4 py-6 text-center text-sm text-gray-500 dark:text-gray-400">
           <BasicListEmptyState
             emptyStateMessage={emptyStateMessage}
             isFullyFilteredOut={isFullyFilteredOut}

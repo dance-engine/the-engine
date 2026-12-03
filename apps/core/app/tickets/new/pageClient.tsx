@@ -271,12 +271,12 @@ const PageClient = ({
   };
 
   if (!activeOrg) {
-    return <div className="px-4 py-4 text-gray-600">No active organization selected</div>;
+    return <div className="px-4 py-4 text-gray-600 dark:text-dark-secondary">No active organization selected</div>;
   }
 
   if (isEventsLoading || isCustomersLoading) {
     return (
-      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 font-semibold w-full">
+      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 dark:text-white font-semibold w-full">
         <Spinner className="w-5 h-5" /> Loading ticket details…
       </div>
     );
@@ -298,8 +298,8 @@ const PageClient = ({
         <Link href={backHref} className="inline-flex items-center gap-2 text-sm font-medium text-dark-highlight hover:underline">
           <IoArrowBack className="h-4 w-4" /> {backLabel}
         </Link>
-        <h1 className="mt-3 text-2xl font-bold text-gray-900">Create ticket</h1>
-        <p className="mt-2 max-w-3xl text-sm text-gray-600">
+        <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-white">Create ticket</h1>
+        <p className="mt-2 max-w-3xl text-sm text-gray-600 dark:text-dark-secondary">
           Create a ticket for an event and attendee in one place.
         </p>
       </div>
@@ -343,8 +343,8 @@ const PageClient = ({
             />
 
             {selectedEvent ? (
-              <div className="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
-                <div className="grid gap-2 text-sm text-gray-900 sm:grid-cols-3 sm:gap-3">
+              <div className="mt-3 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-white/5 px-4 py-3">
+                <div className="grid gap-2 text-sm text-gray-900 dark:text-white sm:grid-cols-3 sm:gap-3">
                   <div>
                     {selectedEvent.starts_at
                       ? new Date(selectedEvent.starts_at).toLocaleDateString("en-GB")
@@ -384,7 +384,7 @@ const PageClient = ({
           />
 
           {eventInventoryError ? (
-            <div className="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
+            <div className="rounded-lg border border-red-200 dark:border-red-500/30 bg-red-50 dark:bg-red-500/10 px-4 py-3 text-sm text-red-700 dark:text-red-300">
               {eventInventoryError instanceof CorsError
                 ? "We couldn't load the available options right now."
                 : "We couldn't load the available options right now."}
@@ -392,7 +392,7 @@ const PageClient = ({
           ) : null}
 
           {isEventInventoryLoading && selectedEventKsuid ? (
-            <div className="flex items-center gap-2 rounded-xl border border-gray-200 bg-white px-6 py-4 shadow-sm text-sm text-gray-600">
+            <div className="flex items-center gap-2 rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background px-6 py-4 shadow-sm text-sm text-gray-600 dark:text-dark-secondary">
               <Spinner className="w-5 h-5" /> Loading available options…
             </div>
           ) : null}

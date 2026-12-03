@@ -34,7 +34,7 @@ const CustomPage = () => {
       <div className="flex items-center gap-x-4 lg:gap-x-6">
         <SignInButton>
           <button
-            className="block px-3 py-1 text-gray-900"
+            className="block px-3 py-1 text-gray-900 dark:text-white"
             role="menuitem"
             tabIndex={-1}
             id="user-menu-item-1"
@@ -84,7 +84,7 @@ const CustomPage = () => {
           : [];
         const active = site == activeOrg;
         return (
-          <div key={`site-${site}-clerk`} className="pt-3 border border-gray-300 rounded-md p-3 bg-gray-100">
+          <div key={`site-${site}-clerk`} className="pt-3 border border-gray-300 dark:border-slate-600 rounded-md p-3 bg-gray-100 dark:bg-white/10">
             <div className="flex justify-between items-start">
               <div>
                 <h2 className="text-lg">
@@ -158,7 +158,7 @@ const CustomPage = () => {
         ""
       )} */}
       
-      <pre className="col-span-full text-left bg-gray-50 p-4 rounded-md overflow-x-auto">
+      <pre className="col-span-full text-left bg-gray-50 dark:bg-white/5 p-4 rounded-md overflow-x-auto">
         
         allSites
         {JSON.stringify(allSites, null, 2)}<br/>

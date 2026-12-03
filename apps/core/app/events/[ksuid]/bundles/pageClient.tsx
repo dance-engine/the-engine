@@ -141,12 +141,12 @@ const PageBundlesClient = ({ ksuid }: BundlesClientProps) => {
   )
 
   if (!activeOrg) {
-    return <div className="px-4 py-4 text-gray-600">No active organization selected</div>;
+    return <div className="px-4 py-4 text-gray-600 dark:text-dark-secondary">No active organization selected</div>;
   }
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 font-semibold w-full">
+      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 dark:text-white font-semibold w-full">
         <Spinner className="w-5 h-5" /> Loading event...
       </div>
     );
@@ -165,7 +165,7 @@ const PageBundlesClient = ({ ksuid }: BundlesClientProps) => {
     <div className="w-full space-y-8">
       {/* Bundles Section */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900 px-4 lg:px-8">Bundles ({bundles.length})</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white px-4 lg:px-8">Bundles ({bundles.length})</h2>
         <BasicList 
           entity="BUNDLE"
           columns={["name", "status", "primary_price", "primary_price_name","ksuid"]}
@@ -182,7 +182,7 @@ const PageBundlesClient = ({ ksuid }: BundlesClientProps) => {
 
       {/* Items Section */}
       <div className="space-y-4">
-        <h2 className="text-lg font-semibold text-gray-900 px-4 lg:px-8">Items ({items.length})</h2>
+        <h2 className="text-lg font-semibold text-gray-900 dark:text-white px-4 lg:px-8">Items ({items.length})</h2>
         <BasicList 
           entity="ITEM"
           columns={["name", "status", "primary_price", "primary_price_name"]}

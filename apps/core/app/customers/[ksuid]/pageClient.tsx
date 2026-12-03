@@ -58,14 +58,14 @@ const formatValue = (value: unknown): ReactNode => {
     );
 
     return primitiveValues ? value.join(", ") : (
-      <pre className="rounded bg-gray-50 p-2 text-xs text-gray-700 whitespace-pre-wrap break-words">
+      <pre className="rounded bg-gray-50 dark:bg-white/5 p-2 text-xs text-gray-700 dark:text-dark-secondary whitespace-pre-wrap break-words">
         {JSON.stringify(value, null, 2)}
       </pre>
     );
   }
 
   return (
-    <pre className="rounded bg-gray-50 p-2 text-xs text-gray-700 whitespace-pre-wrap break-words">
+    <pre className="rounded bg-gray-50 dark:bg-white/5 p-2 text-xs text-gray-700 dark:text-dark-secondary whitespace-pre-wrap break-words">
       {JSON.stringify(value, null, 2)}
     </pre>
   );
@@ -143,15 +143,15 @@ const PageCustomerDetailClient = ({ email }: CustomerDetailClientProps) => {
                 <Link
                   key={ticket.ksuid}
                   href={`/events/${ticket.parent_event_ksuid}/tickets/${ticket.ksuid}?returnTo=${encodeURIComponent(customerHref)}`}
-                  className={`rounded-md border px-3 py-2 text-sm text-gray-900 hover:border-keppel-on-light ${
+                  className={`rounded-md border px-3 py-2 text-sm text-gray-900 dark:text-white hover:border-keppel-on-light ${
                     isActive
-                      ? "border-green-200 bg-green-50 hover:bg-green-100"
-                      : "border-gray-200 bg-white hover:bg-gray-50"
+                      ? "border-green-200 dark:border-green-500/30 bg-green-50 dark:bg-green-500/10 hover:bg-green-100 dark:hover:bg-green-500/20"
+                      : "border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background hover:bg-gray-50 dark:hover:bg-white/5"
                   }`}
                 >
                   <div className="font-medium">{ticketLabel || ticket.ksuid}</div>
                   {/* Will add a snapshot of the event name to the ticket item and then display it here */}
-                  <div className="text-xs text-gray-600">Event Name</div>
+                  <div className="text-xs text-gray-600 dark:text-dark-secondary">Event Name</div>
                 </Link>
               );
             })}
@@ -164,12 +164,12 @@ const PageCustomerDetailClient = ({ email }: CustomerDetailClientProps) => {
   };
 
   if (!activeOrg) {
-    return <div className="px-4 py-4 text-gray-600">No active organization selected</div>;
+    return <div className="px-4 py-4 text-gray-600 dark:text-dark-secondary">No active organization selected</div>;
   }
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 font-semibold w-full">
+      <div className="flex items-center gap-2 px-4 py-4 bg-pear-on-light text-gray-900 dark:text-white font-semibold w-full">
         <Spinner className="w-5 h-5" /> Loading customer...
       </div>
     );
@@ -185,7 +185,7 @@ const PageCustomerDetailClient = ({ email }: CustomerDetailClientProps) => {
   }
 
   if (!customer) {
-    return <div className="px-4 py-4 text-gray-600">Customer not found</div>;
+    return <div className="px-4 py-4 text-gray-600 dark:text-dark-secondary">Customer not found</div>;
   }
 
   return (
@@ -198,7 +198,7 @@ const PageCustomerDetailClient = ({ email }: CustomerDetailClientProps) => {
           >
             <IoArrowBack className="h-4 w-4" /> Back to customers
           </Link>
-          <h1 className="mt-3 text-2xl font-bold text-gray-900">{customer.name || customer.email || "Customer"}</h1>
+          <h1 className="mt-3 text-2xl font-bold text-gray-900 dark:text-white">{customer.name || customer.email || "Customer"}</h1>
         </div>
       </div>
 
@@ -214,19 +214,19 @@ const PageCustomerDetailClient = ({ email }: CustomerDetailClientProps) => {
           />
 
           {customerBioHtml ? (
-            <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
-              <h2 className="text-lg font-semibold text-gray-900">Bio</h2>
+            <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-6 shadow-sm">
+              <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Bio</h2>
               <div
-                className="prose mt-4 max-w-none text-gray-700"
+                className="prose mt-4 max-w-none text-gray-700 dark:text-dark-secondary"
                 dangerouslySetInnerHTML={{ __html: customerBioHtml }}
               />
             </div>
           ) : null}
         </div>
 
-        <div className="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+        <div className="rounded-xl border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-6 shadow-sm">
           <div className="flex items-center justify-between gap-4">
-            <h2 className="text-lg font-semibold text-gray-900">Tickets</h2>
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-white">Tickets</h2>
             <Link
               href={`/tickets/new?customer=${encodeURIComponent(customer.email || "")}&name=${encodeURIComponent(customer.name || "")}&returnTo=${encodeURIComponent(customerHref)}`}
               className="inline-flex items-center rounded-md bg-dark-background px-4 py-2 text-sm font-semibold text-white shadow-sm hover:bg-dark-highlight"

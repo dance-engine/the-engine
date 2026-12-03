@@ -45,7 +45,7 @@ const MediaEventList = () => {
 
   if (isLoading) {
     return (
-      <div className="flex items-center gap-2 px-4 py-4 text-gray-500">
+      <div className="flex items-center gap-2 px-4 py-4 text-gray-500 dark:text-gray-400">
         <Spinner className="w-4 h-4" /> Loading events…
       </div>
     )
@@ -69,16 +69,16 @@ const MediaEventList = () => {
 
   if (!filteredEvents.length) {
     return (
-      <p className="px-4 lg:px-8 py-6 text-sm text-gray-500">No events found.</p>
+      <p className="px-4 lg:px-8 py-6 text-sm text-gray-500 dark:text-gray-400">No events found.</p>
     )
   }
 
   return (
-    <ul className="mt-4 w-full divide-y divide-gray-200 border-t border-gray-200">
+    <ul className="mt-4 w-full divide-y divide-gray-200 dark:divide-slate-700 border-t border-gray-200 dark:border-slate-700">
       {filteredEvents.map((event) => (
         <li key={event.ksuid}>
-          <div className="flex items-center justify-between px-4 lg:px-8 py-4 hover:bg-gray-50 transition-colors">
-            <span className="text-sm font-medium text-gray-900">{event.name}</span>
+          <div className="flex items-center justify-between px-4 lg:px-8 py-4 hover:bg-gray-50 dark:hover:bg-white/5 transition-colors">
+            <span className="text-sm font-medium text-gray-900 dark:text-white">{event.name}</span>
             <div className="flex items-center gap-3">
               <StatusBubble status={event.status} />
               <ActionIconButton

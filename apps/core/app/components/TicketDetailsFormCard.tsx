@@ -23,9 +23,9 @@ interface TicketDetailsFormCardProps {
 }
 
 const inputClassName =
-  "mt-1 block w-full rounded-lg border border-gray-200 px-3 py-2 text-sm text-gray-900 shadow-sm outline-none placeholder:text-gray-400 focus:border-dark-highlight";
+  "mt-1 block w-full rounded-lg border border-gray-200 dark:border-slate-700 px-3 py-2 text-sm text-gray-900 dark:text-white shadow-sm outline-none placeholder:text-gray-400 dark:placeholder:text-gray-500 focus:border-dark-highlight";
 
-const labelClassName = "text-sm font-medium text-gray-700";
+const labelClassName = "text-sm font-medium text-gray-700 dark:text-dark-secondary";
 
 const TicketDetailsFormCard = ({
   draftKsuid,
@@ -57,17 +57,17 @@ const TicketDetailsFormCard = ({
             emptyMessage="No customers match that search."
           />
           {values.customer_email.trim() ? (
-            <div className="mt-2 rounded-lg border border-gray-200 bg-gray-50 px-4 py-3">
+            <div className="mt-2 rounded-lg border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-white/5 px-4 py-3">
               {existingCustomerEmail ? (
                 <>
                   <p className="text-xs font-semibold uppercase tracking-wide text-keppel-on-light">Existing customer</p>
-                  <p className="mt-1 text-sm text-gray-900">{existingCustomerName || existingCustomerEmail}</p>
-                  <p className="mt-1 text-sm text-gray-600">{existingCustomerEmail}</p>
+                  <p className="mt-1 text-sm text-gray-900 dark:text-white">{existingCustomerName || existingCustomerEmail}</p>
+                  <p className="mt-1 text-sm text-gray-600 dark:text-dark-secondary">{existingCustomerEmail}</p>
                 </>
               ) : (
                 <>
-                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500">New customer</p>
-                  <p className="mt-1 text-sm text-gray-700">
+                  <p className="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-gray-400">New customer</p>
+                  <p className="mt-1 text-sm text-gray-700 dark:text-dark-secondary">
                     No customer matches this email yet.
                   </p>
                 </>
@@ -81,7 +81,7 @@ const TicketDetailsFormCard = ({
             <label className={labelClassName} htmlFor="name-on-ticket">
               Name of the attendee
             </label>
-            {attendeeLabelAside ? <span className="text-xs text-gray-500">{attendeeLabelAside}</span> : null}
+            {attendeeLabelAside ? <span className="text-xs text-gray-500 dark:text-gray-400">{attendeeLabelAside}</span> : null}
           </div>
           <input
             id="name-on-ticket"

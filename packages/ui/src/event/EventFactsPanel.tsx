@@ -24,6 +24,12 @@ export default function EventFactsPanel({
   const isDateTbc = isTbcDateValue(event.starts_at);
   const startDate = event.starts_at ? new Date(event.starts_at) : undefined;
   const endDate = event.ends_at ? new Date(event.ends_at) : undefined;
+  const showEndDate =
+    startDate &&
+    endDate &&
+    format(startDate, "yyyy-MM-dd") !== format(endDate, "yyyy-MM-dd") &&
+    (endDate.getHours() > 6 ||
+      (endDate.getHours() === 6 && endDate.getMinutes() > 0));
   const start = isDateTbc
     ? "TBC"
     : startDate
@@ -32,9 +38,9 @@ export default function EventFactsPanel({
   const timeRange = isDateTbc
     ? "TBC"
     : startDate && endDate
-      ? `${format(startDate, "h:mmaaa")} to ${format(endDate, "h:mmaaa")}`
+      ? `${format(startDate, "h:mm a")} – ${format(endDate, "h:mm a")}`
       : startDate
-        ? format(startDate, "h:mmaaa")
+        ? format(startDate, "h:mm a")
         : "Time TBC";
 
   return (
@@ -61,8 +67,43 @@ export default function EventFactsPanel({
               >
                 Date and time
               </p>
-              <p className="mt-1 text-2xl font-semibold">{start}</p>
-              <p className="text-lg">{timeRange}</p>
+              {showEndDate && startDate && endDate ? (
+                <div className="mt-2 grid grid-cols-1 gap-y-2 sm:grid-cols-2 sm:gap-x-8">
+                  <div>
+                    <p
+                      className="shrink-0 text-xs font-semibold uppercase tracking-wide"
+                      style={{ color: "var(--scheme-panel-muted)" }}
+                    >
+                      Starts
+                    </p>
+                    <p className="mt-1 text-lg font-semibold">
+                      {format(startDate, "EEE d MMM yyyy")}
+                      <span className="block font-normal sm:ml-2 sm:inline">
+                        {format(startDate, "h:mm a")}
+                      </span>
+                    </p>
+                  </div>
+                  <div>
+                    <p
+                      className="shrink-0 text-xs font-semibold uppercase tracking-wide"
+                      style={{ color: "var(--scheme-panel-muted)" }}
+                    >
+                      Ends
+                    </p>
+                    <p className="mt-1 text-lg font-semibold">
+                      {format(endDate, "EEE d MMM yyyy")}
+                      <span className="block font-normal sm:ml-2 sm:inline">
+                        {format(endDate, "h:mm a")}
+                      </span>
+                    </p>
+                  </div>
+                </div>
+              ) : (
+                <>
+                  <p className="mt-1 text-2xl font-semibold">{start}</p>
+                  <p className="text-lg">{timeRange}</p>
+                </>
+              )}
             </div>
           </div>
 

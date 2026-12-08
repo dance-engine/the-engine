@@ -74,7 +74,7 @@ const domainConfig: Record<string, { title: string; favicon: string }> = {
     favicon: '/favicons/cuban-y-dominican/favicon.ico',
   },  
   'merseyside-latin-festival': {
-    title: 'merseyside-latin-festival',
+    title: 'Merseyside Latin Festival',
     favicon: '/favicons/merseyside-latin-festival/favicon.ico',
   },
   default: {

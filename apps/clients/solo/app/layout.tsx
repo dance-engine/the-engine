@@ -73,6 +73,10 @@ const domainConfig: Record<string, { title: string; favicon: string }> = {
     title: 'Cuban y Dominican',
     favicon: '/favicons/cuban-y-dominican/favicon.ico',
   },  
+  'merseyside-latin-festival': {
+    title: 'merseyside-latin-festival',
+    favicon: '/favicons/merseyside-latin-festival/favicon.ico',
+  },
   default: {
     title: 'Event powered by Dance Engine',
     favicon: '/favicons/default.ico',

@@ -247,10 +247,15 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
               />
             ) : checkboxesField ? (
               <CheckboxGroup
-                label={field} name={field}            
+                label={field} name={field}
                 register={register}
                 fieldSchema={fieldSchema} // Pass the ZodEnum schema for roles
                 error={errors[field]?.message as string} // Display error message for roles
+                {...(fieldMetadata?.checkboxOptions ? {
+                  options: fieldMetadata.checkboxOptions,
+                  control,
+                  emptyMessage: fieldMetadata.checkboxEmptyMessage,
+                } : {})}
               />
             ) : isDisplayInfo ? (
               <div className="text-sm leading-none">

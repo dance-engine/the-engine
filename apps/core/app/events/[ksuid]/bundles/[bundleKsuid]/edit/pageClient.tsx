@@ -2,7 +2,8 @@
 import dynamic from "next/dynamic";
 import { MapPickerProps, DanceEngineEntity } from '@dance-engine/ui/types'
 import DynamicForm from "@dance-engine/ui/form/DynamicForm";
-import { bundleSchema, bundleMetadata } from "@dance-engine/schemas/bundle";
+import { bundleSchema, bundleMetadata, ItemType } from "@dance-engine/schemas/bundle";
+import Link from "next/link";
 import { FieldValues } from "react-hook-form";
 import {useOrgContext} from '@dance-engine/utils/OrgContext'
 import { useAuth } from '@clerk/nextjs'
@@ -22,6 +23,28 @@ const PageClient = ({ eventKsuid, bundleKsuid }: { eventKsuid?: string; bundleKs
   const bundleApiUrl = `${bundlesEndpoint}/${bundleKsuid}`
   const defaultEntity = useMemo(() => ({ type: "BUNDLE", ksuid: bundleKsuid }), [bundleKsuid])
   const { data, error, isLoading } = useClerkSWR(activeOrg && bundleKsuid ? bundleApiUrl : null)
+
+  // The event's items are the choices for what the bundle includes.
+  const eventUrl = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/${activeOrg}/events/${eventKsuid}`
+  const { data: eventData, error: eventError, isLoading: eventLoading } = useClerkSWR(activeOrg && eventKsuid ? eventUrl : null)
+  const eventItems: ItemType[] | undefined = useMemo(() => {
+    const items = eventData?.event?.items
+    if (!items) return eventData ? [] : undefined
+    return Array.isArray(items) ? items : Object.values(items)
+  }, [eventData])
+
+  // Built once the items are known: DynamicForm resets itself when metadata changes.
+  const metadata = useMemo(() => ({
+    ...bundleMetadata,
+    includes: {
+      checkboxesField: true,
+      checkboxOptions: (eventItems || []).map((item) => ({
+        value: item.ksuid,
+        label: `${item.name} (£${((item.primary_price || 0) / 100).toFixed(2)})${item.status && item.status !== "live" ? ` · ${item.status}` : ""}`,
+      })),
+      checkboxEmptyMessage: <>This event has no items yet. <Link href={`/events/${eventKsuid}/items/new`} className="underline">Add an item</Link> first, then come back to this bundle.</>,
+    },
+  }), [eventItems, eventKsuid])
   
   const remoteEntity = data || defaultEntity
   
@@ -78,7 +101,12 @@ const PageClient = ({ eventKsuid, bundleKsuid }: { eventKsuid?: string; bundleKs
     console.error(error)
   }
 
-  if(isLoading || !entity) {
+  if(eventError) {
+    console.error(eventError)
+    return "Couldn't load this event's items."
+  }
+
+  if(isLoading || eventLoading || !eventItems || !entity) {
     return "Loading..."
   }
 
@@ -92,7 +120,7 @@ const PageClient = ({ eventKsuid, bundleKsuid }: { eventKsuid?: string; bundleKs
     ? <><DynamicForm 
         schema={bundleSchema} 
         {...(activeOrg ? {orgSlug: activeOrg} : {})} 
-        metadata={bundleMetadata} 
+        metadata={metadata} 
         onSubmit={handleSubmit}  
         MapComponent={MapPicker} 
         persistKey={entity} 

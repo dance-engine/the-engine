@@ -19,6 +19,10 @@ export interface CheckboxGroupProps {
   validate?: () => void;
   error?: string;
   fieldSchema: ZodTypeAny;
+  /** Options supplied at runtime (e.g. an event's items). Needs control. Without them, the options come from the field's Zod enum. */
+  options?: SelectOption[];
+  control?: Control<FieldValues>;
+  emptyMessage?: ReactNode;
 }
 
 export interface DateInputProps {
@@ -149,6 +153,10 @@ export interface DynamicFieldOptions {
   richText?: boolean, 
   dateField?: boolean, 
   checkboxesField?: boolean,
+  /** Options for a checkboxesField that isn't a Zod enum. The value is stored as an array of the chosen option values. */
+  checkboxOptions?: SelectOption[];
+  /** Shown instead of the checkboxes when checkboxOptions is empty. */
+  checkboxEmptyMessage?: ReactNode;
   hidden?: boolean,
   fileUploadField?: string;
   multiFileUploadField?: boolean;

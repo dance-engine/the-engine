@@ -85,6 +85,9 @@ _OrganisationCommon: &OrganisationCommon
   whatsapp_join_url:
     type: string
     description: "Public WhatsApp join URL for approved members"
+  cf_stack_id:
+    type: string
+    description: "CloudFormation StackId (ARN) of the organisation's provisioned stack"
 
 _OrganisationCommonPublic: &OrganisationCommonPublic
   <<: *OrganisationCommonShared

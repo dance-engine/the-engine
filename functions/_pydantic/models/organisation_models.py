@@ -117,6 +117,10 @@ class OrganisationObject(BaseModel):
     whatsapp_join_url: Optional[str] = Field(
         None, description='Public WhatsApp join URL for approved members'
     )
+    cf_stack_id: Optional[str] = Field(
+        None,
+        description="CloudFormation StackId (ARN) of the organisation's provisioned stack",
+    )
 
 
 class OrganisationObjectPublic(BaseModel):

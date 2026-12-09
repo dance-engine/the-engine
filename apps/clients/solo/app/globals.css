@@ -51,6 +51,14 @@ body {
 --color-candela-cream: #f7efe4;
 --color-candela-espresso: #1d1412;
 --color-candela-wine: #6f1d2c;
+
+/* cool-nights theme: fallbacks for colours the org hasn't set. */
+--color-cool-nights-red: #de2635;
+--color-cool-nights-navy: #08283f;
+--color-cool-nights-navy-deep: #041b2b;
+--color-cool-nights-midnight: #02131f;
+--color-cool-nights-cream: #f7f1e8;
+--color-cool-nights-ink: #15202a;
 }
 
 @theme inline {
@@ -61,6 +69,50 @@ body {
   --font-oswald: var(--font-oswald);
   --font-heading-latin-soul: var(--font-shadows-into-light-two);
   --font-classy: var(--font-cormorant-garamond);
+  --font-cool-nights: var(--font-inter), system-ui, sans-serif;
+  --font-marker: var(--font-permanent-marker), cursive;
+}
+
+/* cool-nights theme spacing. Unlayered, so these beat the sections' own padding utilities.
+   A menu jump title (data-cn-kicker) sits right on top of the next section's heading: that section loses its
+   top padding. Either one may be wrapped in a "Background colour" div (with a display: contents div inside it
+   for primary and secondary). */
+[data-cn-page] :is([data-cn-kicker], [data-section-background]:has(> [data-cn-kicker], > div > [data-cn-kicker])) + section,
+[data-cn-page] :is([data-cn-kicker], [data-section-background]:has(> [data-cn-kicker], > div > [data-cn-kicker])) + [data-section-background] > section,
+[data-cn-page] :is([data-cn-kicker], [data-section-background]:has(> [data-cn-kicker], > div > [data-cn-kicker])) + [data-section-background] > div > section {
+  padding-top: 0;
+}
+
+/* A grid without a heading straight after a Text section (both on the page background) carries on from it: the
+   grid's top padding goes, so the Text section's bottom padding is the only gap, as on crossbodysalsa.com where
+   the feature cards sit under the classes intro. */
+[data-cn-page] > section[data-cn-text] + section[data-cn-continues] {
+  padding-top: 0;
+}
+
+/* On a page that opens with a hero, the header sits over the hero's photo (as on crossbodysalsa.com): it turns
+   see-through and pulls the page up under itself by its own height (h-20, 5rem), and the hero gets that much more
+   top padding so its content clears the menu. The header comes just before the page content in the markup, so it
+   checks the page that follows it. The mobile menu's dropdown keeps its solid background. */
+[data-cn-header]:has(~ * [data-cn-page] > section[data-cn-hero]:first-of-type) {
+  position: relative;
+  z-index: 30;
+  margin-bottom: -5rem;
+  background-color: transparent;
+}
+@media (width >= 48rem) {
+  [data-cn-header]:has(~ * [data-cn-page] > section[data-cn-hero]:first-of-type) :is(nav, #mobile-website-menu) {
+    background-color: transparent;
+  }
+}
+[data-cn-page] > section[data-cn-hero]:first-of-type {
+  padding-top: 9rem;
+}
+
+/* A fact strip straight after the hero rides up over the hero's bottom edge: its own top padding (2.5rem)
+   plus 2.6rem of overlap. */
+[data-cn-page] [data-cn-hero] + [data-cn-strip] {
+  margin-top: -5.1rem;
 }
 
 /* Logo carousel section: slides the track left by one copy of the logo list, then loops. */

@@ -2,8 +2,10 @@ import SanityPicture from "../SanityPicture";
 import PlainOrRichText from "../PlainOrRichText";
 import { hotspotObjectPosition } from "../shared";
 import type { SectionProps } from "../types";
-import { goldRule, onDark } from "./styles";
+import { candelaEyebrow, candelaPrimaryButton, goldRule, onDark, outlineButtonOnDark } from "./styles";
 import { HeadingText } from "../HeadingText";
+import { Eyebrow } from "../Eyebrow";
+import SectionButtons from "../SectionButtons";
 
 // Large serif heading over the photo, which fades into the dark background: from the bottom on phones
 // (text centred over the lower part) and from the left on wider screens (text on the left, photo on the right).
@@ -52,6 +54,7 @@ export default function HeroSection({ section, project, compact = false }: Secti
           />
         )}
         <div className={`min-w-0 flex-1 text-center md:text-left ${compact ? "" : "md:max-w-2xl"}`}>
+          <Eyebrow section={section} className={candelaEyebrow} />
           {section.heading && (
             <h1 className={`text-balance leading-[0.95] ${compact ? "text-4xl" : "text-5xl sm:text-7xl"}`}>
               <HeadingText section={section} />
@@ -61,6 +64,13 @@ export default function HeroSection({ section, project, compact = false }: Secti
           <PlainOrRichText
             value={section.body}
             className="mx-auto mt-6 max-w-xl text-lg text-(--section-muted) md:mx-0 [&_em]:font-classy [&_em]:text-2xl"
+          />
+          {/* Primary: filled in the primary colour with a gold edge, like the call to action. Secondary: the gold outline. */}
+          <SectionButtons
+            buttons={section.buttons}
+            className="mt-8 justify-center md:justify-start"
+            primaryClassName={candelaPrimaryButton}
+            secondaryClassName={outlineButtonOnDark}
           />
         </div>
       </div>

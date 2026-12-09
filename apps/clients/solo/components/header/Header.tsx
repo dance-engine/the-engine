@@ -15,13 +15,16 @@ async function getNavigationLinks(
 ): Promise<NavigationLink[]> {
   if (singlePageSite) {
     const menu = await getPublishedMenu(project, HOME_PAGE_SLUG);
-    return menu.map((link) => ({ key: link._key, title: link.title, href: link.href, external: link.external }));
+    return menu.map((link) => ({ key: link._key, title: link.title, href: link.href, external: link.external, button: link.button }));
   }
 
+  // The "Home" link stands for the home page, so the Sanity page at /home isn't listed again under its own title.
   const pages = await getPublishedNavigationPages(project);
   return [
     { key: "home", title: "Home", href: "/" },
-    ...pages.map((page) => ({ key: page._id, title: page.title, href: `/${page.slug}` })),
+    ...pages
+      .filter((page) => page.slug !== HOME_PAGE_SLUG)
+      .map((page) => ({ key: page._id, title: page.title, href: `/${page.slug}` })),
   ];
 }
 

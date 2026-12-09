@@ -1,6 +1,7 @@
 import defaultTheme from "./default";
 import modernEdge from "./modern-edge";
 import classyCandela from "./classy-candela";
+import coolNights from "./cool-nights";
 import ruedx from "./ruedx";
 import merseysideLatinFestival from "./merseyside-latin-festival";
 import {
@@ -30,6 +31,7 @@ const defaultThemeVariants: RegisteredVariants<"default"> = defaultTheme;
 const themes: { [N in Exclude<SoloThemeName, "default">]?: RegisteredTheme<N> } = {
   "modern-edge": modernEdge,
   "classy-candela": classyCandela,
+  "cool-nights": coolNights,
   ruedx: ruedx,
   "merseyside-latin-festival": merseysideLatinFestival,
 };

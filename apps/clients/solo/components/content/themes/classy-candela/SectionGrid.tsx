@@ -1,7 +1,8 @@
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
-import { goldRule, onSurfaceLight } from "./styles";
+import { candelaEyebrow, goldRule, onSurfaceLight } from "./styles";
 import { HeadingText } from "../HeadingText";
+import { Eyebrow } from "../Eyebrow";
 
 // The default grid with a centred serif heading and gold rule. "Show as cards" gives each item a fine gold
 // border, square corners and the surface-light colour, instead of the default rounded, shadowed card.
@@ -23,8 +24,9 @@ export default function SectionGrid({ section, renderSection }: SectionProps<"se
   return (
     <section className="bg-(--section-bg) px-6 py-16 sm:px-10">
       <div className="mx-auto max-w-6xl">
-        {(section.heading || section.body) && (
+        {(section.eyebrow || section.heading || section.body) && (
           <div className="mx-auto mb-10 max-w-3xl text-center">
+            <Eyebrow section={section} className={candelaEyebrow} />
             {section.heading && (
               <>
                 <h2 className="text-4xl sm:text-5xl"><HeadingText section={section} /></h2>

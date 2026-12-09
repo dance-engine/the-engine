@@ -54,6 +54,13 @@ export const goldRule = "block h-px w-16 bg-(--cc-gold)";
 /** Small, widely spaced capitals: eyebrows, attributions and button labels. */
 export const smallCaps = "text-xs font-medium uppercase tracking-[0.3em]";
 
+/** "Label above heading": gold small capitals. */
+export const candelaEyebrow = `mb-3 ${smallCaps} text-(--cc-gold)`;
+
+/** A "Primary" button: filled in the primary colour with a gold edge, like the call to action's button. */
+export const candelaPrimaryButton =
+  "inline-flex items-center border border-(--cc-gold) bg-(--cc-action) px-6 py-3 text-sm font-medium uppercase tracking-[0.2em] text-(--cc-action-text) transition hover:brightness-110";
+
 /** A button on a dark area: gold outline with the area's own text colour, filling with the primary colour on hover. */
 export const outlineButtonOnDark =
   "inline-flex items-center border border-(--cc-gold) px-6 py-3 text-sm font-medium uppercase tracking-[0.2em] text-current transition hover:border-(--cc-action) hover:bg-(--cc-action) hover:text-(--cc-action-text)";

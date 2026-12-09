@@ -5,8 +5,28 @@ import SanityPicture from "../SanityPicture";
 import { fullSizeImageUrl } from "../shared";
 import type { SectionProps } from "../types";
 import { HeadingText } from "../HeadingText";
+import { Eyebrow } from "../Eyebrow";
+import VideoEmbed, { sectionVideoUrl } from "../VideoEmbed";
+import SectionButtons from "../SectionButtons";
+import { defaultEyebrow, defaultOutlineButton, defaultPrimaryButton } from "./styles";
 
-export default function ImageTextSection({ section, project, compact = false }: SectionProps<"imageTextSection">) {
+/** The classes for a section's "Primary" and "Secondary" buttons. */
+export type ButtonStyles = { primary: string; secondary: string };
+
+const defaultButtonStyles: ButtonStyles = { primary: defaultPrimaryButton, secondary: defaultOutlineButton };
+
+export default function ImageTextSection(props: SectionProps<"imageTextSection">) {
+  return ImageTextLayout(props, defaultButtonStyles);
+}
+
+/**
+ * The default image-and-text layout. A theme that keeps the layout but has its own buttons (e.g. cool-nights) calls
+ * this with its button classes.
+ */
+export function ImageTextLayout(
+  { section, project, compact = false }: SectionProps<"imageTextSection">,
+  buttonStyles: ButtonStyles,
+) {
   const imagePosition = stegaClean(section.imagePosition);
   const imageAspectRatio = stegaClean(section.imageAspectRatio) || "original";
   // Above or below: the image is full width and stacked with the text at every screen size.
@@ -76,6 +96,8 @@ export default function ImageTextSection({ section, project, compact = false }: 
   }[imageAspectRatio];
   const imageClassName = `w-full rounded-2xl object-cover ${imageRatioClass}`;
   const hasImage = Boolean(section.image?.asset?._ref || section.image?.asset?.url);
+  // Sanity "Video": a YouTube or Vimeo player in place of the image (widescreen, whatever the aspect ratio setting).
+  const videoSrc = sectionVideoUrl(section);
   const pictureProps = {
     project,
     image: section.image,
@@ -88,7 +110,9 @@ export default function ImageTextSection({ section, project, compact = false }: 
   return (
     <section className={compact ? "h-full bg-(--section-bg,var(--color-slate-50)) p-6" : `bg-(--section-bg,var(--color-slate-50)) px-6 py-14 sm:px-10 ${overhangSpace}`}>
       <div className={`mx-auto grid max-w-6xl items-start ${compact ? "gap-6" : stacked ? "gap-10" : `gap-10 ${columns} ${alignText}`}`}>
-        {hasImage && (
+        {videoSrc ? (
+          <VideoEmbed src={videoSrc} title={section.heading} className={`rounded-2xl ${imageOrder} ${overhang}`} />
+        ) : hasImage && (
           section.imageHref ? (
             <Link href={stegaClean(section.imageHref)} className={`block rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--org-custom-primary,var(--color-keppel-on-light))] ${imageOrder} ${overhang}`}>
               <SanityPicture {...pictureProps} className={`${imageClassName} transition hover:opacity-90`} />
@@ -106,8 +130,15 @@ export default function ImageTextSection({ section, project, compact = false }: 
           )
         )}
         <div className={`prose prose-slate ${stacked ? "max-w-none" : ""} ${textOrder}`}>
-          {section.heading && <h2><HeadingText section={section} /></h2>}
+          <Eyebrow section={section} className={defaultEyebrow} />
+          {section.heading && <h2 className="!mt-0"><HeadingText section={section} /></h2>}
           {section.body && <PortableText value={section.body} />}
+          <SectionButtons
+            buttons={section.buttons}
+            className="mt-6"
+            primaryClassName={buttonStyles.primary}
+            secondaryClassName={buttonStyles.secondary}
+          />
         </div>
       </div>
     </section>

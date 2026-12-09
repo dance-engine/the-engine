@@ -4,8 +4,11 @@ import { stegaClean } from "next-sanity";
 import SanityPicture from "../SanityPicture";
 import { fullSizeImageUrl } from "../shared";
 import type { SectionProps } from "../types";
-import { goldRule } from "./styles";
+import { candelaEyebrow, candelaPrimaryButton, goldRule, outlineButtonOnDark } from "./styles";
 import { HeadingText } from "../HeadingText";
+import { Eyebrow } from "../Eyebrow";
+import VideoEmbed, { sectionVideoUrl } from "../VideoEmbed";
+import SectionButtons from "../SectionButtons";
 
 // The default image-and-text layout with square-cornered photos and a gold rule under the heading.
 // In a section grid (compact) it becomes a card: the photo edge to edge on top, the text beneath with a
@@ -83,7 +86,11 @@ export default function ImageTextSection({ section, project, compact = false }: 
   } as const;
   const linkFocus = "block focus:outline-none focus-visible:ring-2 focus-visible:ring-(--cc-action) focus-visible:ring-offset-2";
 
-  const image = hasImage && (
+  // Sanity "Video": a YouTube or Vimeo player in place of the photo, square-cornered like the photos.
+  const videoSrc = sectionVideoUrl(section);
+  const image = videoSrc ? (
+    <VideoEmbed src={videoSrc} title={section.heading} className={compact ? "" : `${imageOrder} ${overhang}`} />
+  ) : hasImage && (
     section.imageHref ? (
       <Link href={stegaClean(section.imageHref)} className={`${linkFocus} ${compact ? "" : `${imageOrder} ${overhang}`}`}>
         <SanityPicture {...pictureProps} className={`${imageClassName} transition hover:opacity-90`} />
@@ -106,9 +113,16 @@ export default function ImageTextSection({ section, project, compact = false }: 
       <section className="h-full bg-(--section-bg)">
         <div className="flex h-full flex-col">
           {imagePosition !== "below" && image}
-          <div className={`prose flex-1 px-5 py-4 prose-p:my-2 ${hasImage ? (imagePosition === "below" ? "border-b border-(--cc-gold)/60" : "border-t border-(--cc-gold)/60") : ""}`}>
+          <div className={`prose flex-1 px-5 py-4 prose-p:my-2 ${hasImage || videoSrc ? (imagePosition === "below" ? "border-b border-(--cc-gold)/60" : "border-t border-(--cc-gold)/60") : ""}`}>
+            <Eyebrow section={section} className={candelaEyebrow} />
             {section.heading && <h2 className="!my-0 text-2xl sm:text-3xl"><HeadingText section={section} /></h2>}
             {section.body && <PortableText value={section.body} />}
+            <SectionButtons
+              buttons={section.buttons}
+              className="mt-4 mb-2"
+              primaryClassName={candelaPrimaryButton}
+              secondaryClassName={outlineButtonOnDark}
+            />
           </div>
           {imagePosition === "below" && image}
         </div>
@@ -121,13 +135,20 @@ export default function ImageTextSection({ section, project, compact = false }: 
       <div className={`mx-auto grid max-w-6xl items-start gap-10 md:gap-14 ${stacked ? "" : `${columns} ${alignText}`}`}>
         {image}
         <div className={`prose prose-lg ${stacked ? "max-w-none" : ""} ${textOrder}`}>
+          <Eyebrow section={section} className={candelaEyebrow} />
           {section.heading && (
             <>
-              <h2 className="!mb-0 text-4xl sm:text-5xl"><HeadingText section={section} /></h2>
+              <h2 className="!mt-0 !mb-0 text-4xl sm:text-5xl"><HeadingText section={section} /></h2>
               <span aria-hidden="true" className={`my-6 ${goldRule}`} />
             </>
           )}
           {section.body && <PortableText value={section.body} />}
+          <SectionButtons
+            buttons={section.buttons}
+            className="mt-6"
+            primaryClassName={candelaPrimaryButton}
+            secondaryClassName={outlineButtonOnDark}
+          />
         </div>
       </div>
     </section>

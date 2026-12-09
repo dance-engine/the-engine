@@ -1,6 +1,8 @@
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
 import { HeadingText } from "../HeadingText";
+import { Eyebrow } from "../Eyebrow";
+import { defaultEyebrow } from "./styles";
 
 export default function SectionGrid({ section, renderSection }: SectionProps<"sectionGrid">) {
   const columns = stegaClean(section.maxColumns) || 3;
@@ -19,8 +21,9 @@ export default function SectionGrid({ section, renderSection }: SectionProps<"se
   return (
     <section className="bg-(--section-bg,var(--color-white)) px-6 py-14 sm:px-10">
       <div className="mx-auto max-w-7xl">
-        {(section.heading || section.body) && (
+        {(section.eyebrow || section.heading || section.body) && (
           <div className="mx-auto mb-10 max-w-3xl text-center">
+            <Eyebrow section={section} className={defaultEyebrow} />
             {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl"><HeadingText section={section} /></h2>}
             {section.body && <p className="mt-4 text-(--section-muted,var(--color-slate-600))">{section.body}</p>}
           </div>

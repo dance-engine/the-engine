@@ -2,6 +2,7 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 import { MenuJumpSelectInput } from "./MenuJumpSelectInput";
 import { ExcerptPickerInput } from "./ExcerptPickerInput";
 import { HelpTooltipBooleanInput } from "./HelpTooltipBooleanInput";
+import { videoEmbedUrl } from "@dance-engine/utils/video-embed";
 import { BulbOutlineIcon, ImagesIcon, TagIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
 
 // "Background colour" for sections that have no colour of their own: one of the org's theme colours
@@ -42,6 +43,72 @@ const headingSizeField = () =>
     },
   });
 
+// "Label above heading": a short line shown small above a section's heading. Every theme shows it in its own style.
+const eyebrowField = () =>
+  defineField({
+    name: "eyebrow",
+    title: "Label above heading",
+    description: "Optional. A few words shown small above the heading, e.g. \"Meet the teachers\".",
+    type: "string",
+  });
+
+// One button in a section's "Buttons" (hero, text, image and text). "Secondary" is the quieter outline style, for a
+// second, less important action. Named heroButton because it started on the hero; the name is stored with each
+// button, so it stays.
+const heroButton = defineType({
+  name: "heroButton",
+  title: "Button",
+  type: "object",
+  icon: LaunchIcon,
+  fields: [
+    defineField({ name: "label", title: "Label", type: "string", validation: (rule) => rule.required() }),
+    defineField({
+      name: "href",
+      title: "Link",
+      description: "A web address, a page on this site (/events), a menu jump on this page (#classes), or mailto:/tel:.",
+      type: "url",
+      validation: (rule) => rule.required().uri({ allowRelative: true, scheme: ["http", "https", "mailto", "tel"] }),
+    }),
+    defineField({
+      name: "style",
+      title: "Style",
+      type: "string",
+      initialValue: "primary",
+      options: {
+        layout: "radio",
+        direction: "horizontal",
+        list: [
+          { title: "Primary", value: "primary" },
+          { title: "Secondary", value: "secondary" },
+        ],
+      },
+    }),
+  ],
+  preview: {
+    select: { title: "label", href: "href", style: "style" },
+    prepare: ({ title, href, style }) => ({
+      title: title || "Untitled button",
+      subtitle: `${style === "secondary" ? "Secondary" : "Primary"} · ${href || "No link yet"}`,
+    }),
+  },
+});
+
+// "Buttons": up to two, shown under the section's text. Put in a collapsible "Call to action" group where the
+// section passes fieldset: "callToAction" (and declares that fieldset).
+const buttonsField = (options: { fieldset?: string } = {}) =>
+  defineField({
+    name: "buttons",
+    title: "Buttons",
+    description: "Optional. Up to two, shown under the text.",
+    type: "array",
+    of: [defineArrayMember({ type: "heroButton" })],
+    validation: (rule) => rule.max(2),
+    ...options,
+  });
+
+// The collapsible group the buttons sit in on text sections.
+const callToActionFieldset = { name: "callToAction", title: "Call to action", options: { collapsible: true, collapsed: true } };
+
 const blockContent = defineType({
   name: "blockContent",
   title: "Content",
@@ -55,21 +122,24 @@ const heroSection = defineType({
   type: "object",
   icon: HomeIcon,
   fields: [
+    eyebrowField(),
     defineField({ name: "heading", title: "Heading", type: "string" }),
     headingSizeField(),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
+    buttonsField(),
     defineField({ name: "image", title: "Background image", type: "image", options: { hotspot: true } }),
     defineField({
       name: "featureImage",
-      title: "Side image",
-      description: "Optional. Shown beside the heading and introduction (above them on phones).",
+      title: "Feature image",
+      description: "Optional, e.g. a logo or photo. Most themes show it beside the heading and introduction (above them on phones); some always show it above the heading.",
       type: "image",
       options: { hotspot: true },
       fields: [defineField({ name: "alt", title: "Alt text", description: "Describe the image for people who can't see it.", type: "string" })],
     }),
     defineField({
       name: "featureImagePosition",
-      title: "Side image position",
+      title: "Feature image position",
+      description: "Which side of the text the feature image goes, in themes that show it beside the text.",
       type: "string",
       initialValue: "right",
       options: { layout: "radio", list: [{ title: "Left", value: "left" }, { title: "Right", value: "right" }] },
@@ -84,10 +154,13 @@ const richTextSection = defineType({
   title: "Text",
   type: "object",
   icon: TextIcon,
+  fieldsets: [callToActionFieldset],
   fields: [
+    eyebrowField(),
     defineField({ name: "heading", title: "Heading", type: "string" }),
     headingSizeField(),
     defineField({ name: "body", title: "Body", type: "blockContent" }),
+    buttonsField({ fieldset: "callToAction" }),
     backgroundField(),
   ],
   preview: { select: { title: "heading" }, prepare: ({ title }) => ({ title: title || "Untitled text section", subtitle: "Text" }) },
@@ -104,11 +177,24 @@ const imageTextSection = defineType({
   title: "Image and text",
   type: "object",
   icon: SplitHorizontalIcon,
+  fieldsets: [callToActionFieldset],
   fields: [
+    eyebrowField(),
     defineField({ name: "heading", title: "Heading", type: "string" }),
     headingSizeField(),
     defineField({ name: "body", title: "Body", type: "blockContent" }),
+    buttonsField({ fieldset: "callToAction" }),
     defineField({ name: "image", title: "Image", type: "image", options: { hotspot: true } }),
+    defineField({
+      name: "videoUrl",
+      title: "Video",
+      description: "Optional. A YouTube or Vimeo address. The video is shown in place of the image, in widescreen.",
+      type: "url",
+      validation: (rule) =>
+        rule.uri({ scheme: ["http", "https"] }).custom((value) =>
+          !value || videoEmbedUrl(value) ? true : "Use a YouTube or Vimeo video address, e.g. https://www.youtube.com/watch?v=…",
+        ),
+    }),
     defineField({
       name: "imageHref",
       title: "Image link",
@@ -268,11 +354,25 @@ const callToActionSection = defineType({
   type: "object",
   icon: LaunchIcon,
   fields: [
+    eyebrowField(),
     defineField({ name: "heading", title: "Heading", type: "string" }),
     headingSizeField(),
     defineField({ name: "body", title: "Body", type: "text", rows: 3 }),
     defineField({ name: "label", title: "Button label", type: "string" }),
     defineField({ name: "href", title: "Button link", type: "url", validation: (rule) => rule.uri({ allowRelative: true, scheme: ["http", "https", "mailto", "tel"] }) }),
+    defineField({
+      name: "secondaryLabel",
+      title: "Second link label",
+      description: "Optional. A quieter text link shown with the button, e.g. \"Open location in Maps\".",
+      type: "string",
+    }),
+    defineField({
+      name: "secondaryHref",
+      title: "Second link",
+      type: "url",
+      hidden: ({ parent }) => !(parent as { secondaryLabel?: string } | undefined)?.secondaryLabel,
+      validation: (rule) => rule.uri({ allowRelative: true, scheme: ["http", "https", "mailto", "tel"] }),
+    }),
   ],
   preview: { select: { title: "heading", subtitle: "label" }, prepare: ({ title, subtitle }) => ({ title: title || "Untitled call to action", subtitle: subtitle ? `Button: ${subtitle}` : "Call to action" }) },
 });
@@ -283,6 +383,7 @@ const threeColumnCalloutSection = defineType({
   type: "object",
   icon: BulbOutlineIcon,
   fields: [
+    eyebrowField(),
     defineField({
       name: "heading",
       title: "Heading",
@@ -610,6 +711,7 @@ const sectionGrid = defineType({
   type: "object",
   icon: ThLargeIcon,
   fields: [
+    eyebrowField(),
     defineField({ name: "heading", title: "Heading", type: "string" }),
     headingSizeField(),
     defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
@@ -886,12 +988,19 @@ const menuLink = defineType({
               : true,
           ),
     }),
+    defineField({
+      name: "button",
+      title: "Show as a button",
+      description: "Makes this link stand out in the header, e.g. for \"Book now\" or \"Get in touch\".",
+      type: "boolean",
+      initialValue: false,
+    }),
   ],
   preview: {
-    select: { title: "label", linkType: "linkType", jump: "jump", url: "url" },
-    prepare: ({ title, linkType, jump, url }) => ({
+    select: { title: "label", linkType: "linkType", jump: "jump", url: "url", button: "button" },
+    prepare: ({ title, linkType, jump, url, button }) => ({
       title: title || "Untitled link",
-      subtitle: linkType === "url" ? url || "No address yet" : jump ? `#${jump}` : "No menu jump chosen",
+      subtitle: `${linkType === "url" ? url || "No address yet" : jump ? `#${jump}` : "No menu jump chosen"}${button ? " · button" : ""}`,
     }),
   },
 });
@@ -990,4 +1099,4 @@ const page = defineType({
   preview: { select: { title: "title", subtitle: "slug.current" } },
 });
 
-export const schemaTypes = [blockContent, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, logo, logoCarouselSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, site, page];
+export const schemaTypes = [blockContent, heroButton, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, logo, logoCarouselSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, site, page];

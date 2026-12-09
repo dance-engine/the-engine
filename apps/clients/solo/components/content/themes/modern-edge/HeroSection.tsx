@@ -3,10 +3,13 @@ import { hotspotObjectPosition } from "../shared";
 import PlainOrRichText from "../PlainOrRichText";
 import type { SectionProps } from "../types";
 import { HeadingText } from "../HeadingText";
+import { Eyebrow } from "../Eyebrow";
+import SectionButtons from "../SectionButtons";
+import { defaultEyebrow } from "../default/styles";
 
 const highlight = "bg-black/40 box-decoration-clone px-2 py-1";
 
-// Same as the default hero (including the optional side image), with the body text highlighted
+// Same as the default hero (including the optional feature image), with the body text highlighted
 // line by line like selected text.
 export default function HeroSection({ section, project, compact = false }: SectionProps<"heroSection">) {
   const objectPosition = hotspotObjectPosition(section.image);
@@ -43,7 +46,7 @@ export default function HeroSection({ section, project, compact = false }: Secti
         }`}
       >
         {hasFeatureImage && (
-          // Optional side image. Same layout as the default hero, with square corners and a hard
+          // Optional feature image. Same layout as the default hero, with square corners and a hard
           // offset shadow to match the heading's text shadow.
           <SanityPicture
             project={project}
@@ -55,7 +58,8 @@ export default function HeroSection({ section, project, compact = false }: Secti
           />
         )}
         <div className={`min-w-0 flex-1 ${textCentred}`}>
-          {section.heading && <h1 className={`max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl text-shadow-[3px_3px_0_rgb(0_0_0/0.6)] ${hasFeatureImage ? "" : "mt-12"}`}><HeadingText section={section} /></h1>}
+          <Eyebrow section={section} className={`${defaultEyebrow} text-shadow-[2px_2px_0_rgb(0_0_0/0.6)] ${hasFeatureImage ? "" : "mt-12"}`} />
+          {section.heading && <h1 className={`max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl text-shadow-[3px_3px_0_rgb(0_0_0/0.6)] ${hasFeatureImage || section.eyebrow ? "" : "mt-12"}`}><HeadingText section={section} /></h1>}
           {/* The highlight sits on an inline span so it wraps with the text, one box per line;
               box-decoration-clone gives every line its own padding, and leading-loose leaves a gap between the boxes.
               Plain text gets one highlighted paragraph; rich text gets the highlight inside each paragraph. */}
@@ -72,6 +76,13 @@ export default function HeroSection({ section, project, compact = false }: Secti
               components={{ block: { normal: ({ children }) => <p><span className={highlight}>{children}</span></p> } }}
             />
           )}
+          {/* Square, uppercase buttons like the call to action: primary filled, secondary a hard white outline. */}
+          <SectionButtons
+            buttons={section.buttons}
+            className={`mt-7 ${hasFeatureImage ? `justify-center ${sideBySide ? "md:justify-start" : ""}` : ""}`}
+            primaryClassName="inline-flex bg-(--org-color-primary) px-6 py-3 font-bold uppercase tracking-wide text-(--org-color-primary-text) transition hover:brightness-110"
+            secondaryClassName="inline-flex border-2 border-white px-6 py-3 font-bold uppercase tracking-wide text-white transition hover:bg-white hover:text-black"
+          />
         </div>
       </div>
     </section>

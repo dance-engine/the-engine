@@ -28,6 +28,8 @@ export default function Header({ org, links }: HeaderProps) {
               textSizeClassName="text-sm md:text-base md:font-normal"
               // The underline goes on the label span (*:), as an underline on the link doesn't reach into its inline-block label.
               currentClassName="text-(--menu-fg) *:underline *:decoration-(--cc-gold) *:decoration-1 *:underline-offset-8"
+              // "Show as a button": a gold outline, filling with the primary colour on hover.
+              buttonLinkClassName="border border-(--cc-gold) text-(--cc-gold) hover:border-(--cc-action) hover:bg-(--cc-action) hover:text-(--cc-action-text) md:mx-2 md:my-4"
               colours={{
                 background: "var(--cc-surface-dark)",
                 text: "var(--cc-surface-dark-text)",

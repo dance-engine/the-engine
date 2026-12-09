@@ -171,13 +171,13 @@ export const sectionBackgroundClasses: Record<SectionBackground, string> = {
  * They go on an element inside the one with sectionBackgroundClasses: they read the --section-bg and --section-fg
  * it worked out, and redefining the colours on that same element would make them refer to themselves. Every name a
  * theme uses for these colours is covered: --org-custom-* (default theme), --org-color-* (modern-edge, event
- * lists) and --cc-* (classy-candela).
+ * lists), --cc-* (classy-candela) and --cn-* (cool-nights).
  */
 export const sectionAccentOverrideClasses: Partial<Record<SectionBackground, string>> = {
   primary:
-    "[--org-custom-primary:var(--section-fg)] [--org-custom-primary-text:var(--section-bg)] [--org-color-primary:var(--section-fg)] [--org-color-primary-text:var(--section-bg)] [--cc-action:var(--section-fg)] [--cc-action-text:var(--section-bg)]",
+    "[--org-custom-primary:var(--section-fg)] [--org-custom-primary-text:var(--section-bg)] [--org-color-primary:var(--section-fg)] [--org-color-primary-text:var(--section-bg)] [--cc-action:var(--section-fg)] [--cc-action-text:var(--section-bg)] [--cn-action:var(--section-fg)] [--cn-action-text:var(--section-bg)] [--cn-kicker:var(--section-fg)]",
   secondary:
-    "[--org-custom-secondary:var(--section-fg)] [--org-custom-secondary-text:var(--section-bg)] [--org-color-secondary:var(--section-fg)] [--org-color-secondary-text:var(--section-bg)] [--cc-wine:var(--section-fg)] [--cc-wine-text:var(--section-bg)]",
+    "[--org-custom-secondary:var(--section-fg)] [--org-custom-secondary-text:var(--section-bg)] [--org-color-secondary:var(--section-fg)] [--org-color-secondary-text:var(--section-bg)] [--cc-wine:var(--section-fg)] [--cc-wine-text:var(--section-bg)] [--cn-navy:var(--section-fg)] [--cn-navy-text:var(--section-bg)]",
 };
 
 /** The section's background setting, if it has a valid one. */

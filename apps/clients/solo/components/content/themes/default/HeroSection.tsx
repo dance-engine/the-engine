@@ -3,6 +3,9 @@ import { hotspotObjectPosition } from "../shared";
 import type { SectionProps } from "../types";
 import PlainOrRichText from "../PlainOrRichText";
 import { HeadingText } from "../HeadingText";
+import { Eyebrow } from "../Eyebrow";
+import SectionButtons from "../SectionButtons";
+import { defaultEyebrow, defaultPrimaryButton, defaultSecondaryButton } from "./styles";
 
 export default function HeroSection({ section, project, compact = false }: SectionProps<"heroSection">) {
   const objectPosition = hotspotObjectPosition(section.image);
@@ -51,8 +54,15 @@ export default function HeroSection({ section, project, compact = false }: Secti
           />
         )}
         <div className={`min-w-0 flex-1 ${textCentred}`}>
+          <Eyebrow section={section} className={`${defaultEyebrow} text-shadow-[2px_2px_0_rgb(0_0_0/0.6)]`} />
           {section.heading && <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl text-shadow-[3px_3px_0_rgb(0_0_0/0.6)]"><HeadingText section={section} /></h1>}
           <PlainOrRichText value={section.body} className="mt-5 max-w-2xl text-lg text-white/85" />
+          <SectionButtons
+            buttons={section.buttons}
+            className={`mt-7 ${hasFeatureImage ? `justify-center ${sideBySide ? "md:justify-start" : ""}` : ""}`}
+            primaryClassName={defaultPrimaryButton}
+            secondaryClassName={defaultSecondaryButton}
+          />
         </div>
       </div>
     </section>

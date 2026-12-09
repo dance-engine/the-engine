@@ -1,6 +1,6 @@
 import { draftMode, headers } from 'next/headers';
 import { VisualEditing } from 'next-sanity/visual-editing';
-import { Geist, Geist_Mono, Luckiest_Guy, Oswald, Yesteryear, Caveat_Brush, Reenie_Beanie, Shadows_Into_Light_Two, Cormorant_Garamond} from "next/font/google";
+import { Geist, Geist_Mono, Luckiest_Guy, Oswald, Yesteryear, Caveat_Brush, Reenie_Beanie, Shadows_Into_Light_Two, Cormorant_Garamond, Inter, Permanent_Marker} from "next/font/google";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -56,6 +56,18 @@ const cormorantGaramond = Cormorant_Garamond({
   subsets: ["latin"],
 });
 
+// cool-nights theme: Inter for everything, and a marker pen for the numbered feature cards.
+const inter = Inter({
+  variable: "--font-inter",
+  subsets: ["latin"],
+});
+
+const permanentMarker = Permanent_Marker({
+  variable: "--font-permanent-marker",
+  weight: "400",
+  subsets: ["latin"],
+});
+
 const domainConfig: Record<string, { title: string; favicon: string }> = {
   'power-of-woman': {
     title: 'Power of Woman',
@@ -94,7 +106,7 @@ export default async function RootLayout({
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} \
-        ${yesteryear.variable} ${shadowsIntoLightTwo.variable} ${reenieBeanie.variable} ${caveatBrush.variable} ${oswald.variable} ${luckiestGuy.variable} ${cormorantGaramond.variable} \
+        ${yesteryear.variable} ${shadowsIntoLightTwo.variable} ${reenieBeanie.variable} ${caveatBrush.variable} ${oswald.variable} ${luckiestGuy.variable} ${cormorantGaramond.variable} ${inter.variable} ${permanentMarker.variable} \
         antialiased min-h-full`}
       >
         {children}

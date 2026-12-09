@@ -1,6 +1,8 @@
 import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
 import { HeadingText } from "../HeadingText";
+import { Eyebrow } from "../Eyebrow";
+import { defaultEyebrow } from "../default/styles";
 
 // mlf: the default grid on a gradient panel with top and bottom edges, for depth.
 export default function SectionGrid({ section, renderSection }: SectionProps<"sectionGrid">) {
@@ -27,8 +29,9 @@ export default function SectionGrid({ section, renderSection }: SectionProps<"se
     // through them instead of each card being a flat block of page blue.
     <section className="border-t border-b border-t-white/15 border-b-black/40 bg-linear-to-b from-[#1d40a2] to-[#112c7b] px-6 py-14 [--section-bg:transparent] sm:px-10">
       <div className="mx-auto max-w-7xl">
-        {(section.heading || section.body) && (
+        {(section.eyebrow || section.heading || section.body) && (
           <div className="mx-auto mb-10 max-w-3xl text-center">
+            <Eyebrow section={section} className={defaultEyebrow} />
             {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl"><HeadingText section={section} /></h2>}
             {section.body && <p className="mt-4 text-(--section-muted,var(--color-slate-600))">{section.body}</p>}
           </div>

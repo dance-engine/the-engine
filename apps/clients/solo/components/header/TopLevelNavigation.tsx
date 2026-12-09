@@ -10,6 +10,8 @@ export type NavigationLink = {
   href: string;
   /** Opens in a new tab (links to other websites). */
   external?: boolean;
+  /** "Show as a button" in Sanity: drawn with buttonLinkClassName. */
+  button?: boolean;
 };
 
 export type NavigationColours = {
@@ -39,6 +41,8 @@ type TopLevelNavigationProps = {
   align?: "center" | "end";
   /** Classes for the link to the current page. Defaults to a pear-green block. */
   currentClassName?: string;
+  /** Classes for links marked "Show as a button". Defaults to a rounded block in the hover colours. */
+  buttonLinkClassName?: string;
 };
 
 export default function TopLevelNavigation({
@@ -48,6 +52,7 @@ export default function TopLevelNavigation({
   labelClassName = "",
   align = "center",
   currentClassName = "bg-pear-logo text-slate-950",
+  buttonLinkClassName = "bg-(--menu-hover-bg) text-(--menu-hover-fg) hover:brightness-110 md:mx-2 md:my-1.5 md:rounded-md",
 }: TopLevelNavigationProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -109,7 +114,9 @@ export default function TopLevelNavigation({
                   className={`block px-4 py-3 ${textSizeClassName} font-semibold transition-colors md:py-2.5 ${
                     isCurrent
                       ? currentClassName
-                      : "text-(--menu-fg) hover:bg-(--menu-hover-bg) hover:text-(--menu-hover-fg)"
+                      : link.button
+                        ? buttonLinkClassName
+                        : "text-(--menu-fg) hover:bg-(--menu-hover-bg) hover:text-(--menu-hover-fg)"
                   }`}
                 >
                   <span className={`inline-block ${labelClassName}`}>{link.title}</span>

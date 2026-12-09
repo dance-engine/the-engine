@@ -42,6 +42,9 @@
     },
     "./testimonial-excerpt": {
       "default": "./dist/testimonial-excerpt.js"
+    },
+    "./video-embed": {
+      "default": "./dist/video-embed.js"
     }
   },
   "typesVersions": {

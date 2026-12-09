@@ -31,13 +31,14 @@ type SanityImage = {
   hotspot?: { x: number; y: number; height: number; width: number };
 };
 
+// "eyebrow" is the optional "Label above heading" (see themes/Eyebrow.tsx).
 export type GridSectionItem =
-  | { _key: string; _type: "heroSection"; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; image?: SanityImage; featureImage?: SanityImage; featureImagePosition?: "left" | "right" }
-  | { _key: string; _type: "richTextSection"; heading?: string; headingSize?: string; body?: PortableTextBlock[] }
-  | { _key: string; _type: "imageTextSection"; heading?: string; headingSize?: string; body?: PortableTextBlock[]; image?: SanityImage; imageHref?: string; imageAspectRatio?: "original" | "1:1" | "9:16" | "16:9" | "3:1" | "4:3"; imagePosition?: "left" | "right" | "above" | "below"; imageWidth?: "1/3" | "1/2" | "2/3"; verticalAlignment?: "top" | "center"; imageBreakOut?: boolean; background?: string }
+  | { _key: string; _type: "heroSection"; eyebrow?: string; buttons?: Array<SectionButton | null>; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; image?: SanityImage; featureImage?: SanityImage; featureImagePosition?: "left" | "right" }
+  | { _key: string; _type: "richTextSection"; eyebrow?: string; heading?: string; headingSize?: string; body?: PortableTextBlock[]; buttons?: Array<SectionButton | null> }
+  | { _key: string; _type: "imageTextSection"; eyebrow?: string; heading?: string; headingSize?: string; body?: PortableTextBlock[]; buttons?: Array<SectionButton | null>; image?: SanityImage; videoUrl?: string; imageHref?: string; imageAspectRatio?: "original" | "1:1" | "9:16" | "16:9" | "3:1" | "4:3"; imagePosition?: "left" | "right" | "above" | "below"; imageWidth?: "1/3" | "1/2" | "2/3"; verticalAlignment?: "top" | "center"; imageBreakOut?: boolean; background?: string }
   | { _key: string; _type: "imageSection"; image?: SanityImage; aspectRatio?: "original" | "1:1" | "9:16" | "16:9" | "3:1" | "4:3"; href?: string }
-  | { _key: string; _type: "callToActionSection"; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; label?: string; href?: string }
-  | { _key: string; _type: "threeColumnCalloutSection"; heading?: string; headingSize?: string; body?: PortableTextBlock[]; label?: string; href?: string }
+  | { _key: string; _type: "callToActionSection"; eyebrow?: string; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; label?: string; href?: string; secondaryLabel?: string; secondaryHref?: string }
+  | { _key: string; _type: "threeColumnCalloutSection"; eyebrow?: string; heading?: string; headingSize?: string; body?: PortableTextBlock[]; label?: string; href?: string }
   | { _key: string; _type: "socialMediaSection"; heading?: string; headingSize?: string; body?: string; iconStyle?: "colour" | "monochrome" | "blackWhite"; profiles?: Array<SocialProfile | null> }
   | { _key: string; _type: "testimonialsSection"; heading?: string; headingSize?: string; body?: string; testimonials?: Array<Testimonial | null>; imageDisplay?: "name" | "card" | "hidden"; background?: string }
   | { _key: string; _type: "faqSection"; heading?: string; headingSize?: string; items?: Array<{ _key: string; question?: string; answer?: PlainOrRichTextValue }> };
@@ -51,13 +52,22 @@ export type PageSection =
   | { _key: string; _type: "menuJumpSection"; title?: string; showTitle?: boolean; anchor?: { current?: string } }
   | { _key: string; _type: "eventListSection"; heading?: string; headingSize?: string; body?: PlainOrRichTextValue }
   | { _key: string; _type: "logoCarouselSection"; heading?: string; headingSize?: string; logos?: Array<Logo | null>; width?: "full" | "contained"; motion?: "scroll" | "static" }
-  | { _key: string; _type: "sectionGrid"; heading?: string; headingSize?: string; body?: string; maxColumns?: 2 | 3 | 4 | 5; cards?: boolean; items?: GridSectionItem[] }
+  | { _key: string; _type: "sectionGrid"; eyebrow?: string; heading?: string; headingSize?: string; body?: string; maxColumns?: 2 | 3 | 4 | 5; cards?: boolean; items?: GridSectionItem[] }
   // Two columns of sections: main (two thirds) and sidebar (one third), with the sidebar on either side.
   | { _key: string; _type: "sidebarSection"; sidebarPosition?: "left" | "right"; main?: GridSectionItem[] | null; sidebar?: GridSectionItem[] | null };
+
+/** One button in a section's "Buttons" (hero, text, image and text). */
+export type SectionButton = {
+  _key: string;
+  label?: string;
+  href?: string;
+  style?: "primary" | "secondary";
+};
 
 export type MenuLinkItem = {
   _key: string;
   label?: string;
+  button?: boolean;
   linkType?: "jump" | "url";
   jump?: string;
   url?: string;
@@ -101,6 +111,8 @@ export type SanityMenuLink = {
   href: string;
   /** Full http(s) address: opened in a new tab. */
   external: boolean;
+  /** "Show as a button": the theme draws it as a button in the header. */
+  button: boolean;
 };
 
 export type SanityNavigationPage = {
@@ -186,7 +198,8 @@ const menuQuery = `*[
   label,
   linkType,
   jump,
-  url
+  url,
+  button
 }`;
 
 function createPublishedClient(project: SanityProjectConfig) {
@@ -276,11 +289,11 @@ export async function getPublishedMenu(
     if (!item?.label) return [];
     if (item.linkType === "url") {
       return item.url
-        ? [{ _key: item._key, title: item.label, href: item.url, external: /^https?:\/\//i.test(item.url) }]
+        ? [{ _key: item._key, title: item.label, href: item.url, external: /^https?:\/\//i.test(item.url), button: Boolean(item.button) }]
         : [];
     }
     return item.jump
-      ? [{ _key: item._key, title: item.label, href: `/#${item.jump}`, external: false }]
+      ? [{ _key: item._key, title: item.label, href: `/#${item.jump}`, external: false, button: Boolean(item.button) }]
       : [];
   });
 }

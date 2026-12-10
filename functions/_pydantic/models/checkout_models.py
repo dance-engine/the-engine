@@ -22,8 +22,9 @@ class LineItemObjectPublic(BaseModel):
         None,
         description="The list of items included in this line item if it's a bundle",
     )
-    event_ksuid: str = Field(
-        ..., description='The ksuid of the event associated with this item'
+    event_ksuid: Optional[str] = Field(
+        None,
+        description='The ksuid of the event associated with this item. Leave out for an organisation item (not tied to an event).',
     )
     price_id: str = Field(..., description='The price id of the product in stripe')
     quantity: Optional[int] = Field(

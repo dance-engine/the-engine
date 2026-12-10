@@ -2,6 +2,7 @@ Items:
   runtime: python3.11
   handler: functions/items/lambda_items.lambda_handler
   name: "${sls:stage}-${self:service}-items"
+  timeout: 29 # just under API Gateway's 30s limit, as for checkout
   package:
     patterns:
       - '!**/**'
@@ -55,4 +56,42 @@ Items:
           path: /public/{organisation}/{event}/items
           method: get
           documentation: ${file(functions/items/sls.items.doc.yml):endpoints.items.GETallpub} 
-
+      # Organisation-level items (not tied to an event)
+      - httpApi:
+          path: /{organisation}/catalogue/items
+          method: get
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/items/sls.items.doc.yml):endpoints.catalogue.GETall}
+      - httpApi:
+          path: /{organisation}/catalogue/items/{ksuid}
+          method: get
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/items/sls.items.doc.yml):endpoints.catalogue.GETone}
+      - httpApi:
+          path: /{organisation}/catalogue/items
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/items/sls.items.doc.yml):endpoints.catalogue.POST}
+      - httpApi:
+          path: /{organisation}/catalogue/items/publish
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/items/sls.items.doc.yml):endpoints.catalogue.PUBLISH}
+      - httpApi:
+          path: /{organisation}/catalogue/items
+          method: put
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/items/sls.items.doc.yml):endpoints.catalogue.PUT}
+      - httpApi:
+          path: /public/{organisation}/catalogue/items/{ksuid}
+          method: get
+          documentation: ${file(functions/items/sls.items.doc.yml):endpoints.catalogue.GETpub}
+      - httpApi:
+          path: /public/{organisation}/catalogue/items
+          method: get
+          documentation: ${file(functions/items/sls.items.doc.yml):endpoints.catalogue.GETallpub}

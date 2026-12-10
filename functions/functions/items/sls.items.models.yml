@@ -85,7 +85,10 @@ ItemObject:
           <<: *_ItemCommon
           pricing_schedule:
             $ref: "#/components/schemas/PriceScheduleObject"
-         
+          parent_event_ksuid:
+            type: string
+            description: "The event this item belongs to. Missing for organisation-level items. Set by the server from the request path"
+
 
 ItemObjectPublic:
   name: "ItemObjectPublic"

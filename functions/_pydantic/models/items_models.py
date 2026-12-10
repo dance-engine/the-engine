@@ -64,6 +64,10 @@ class ItemObject(BaseModel):
     )
     entity_type: Optional[str] = None
     pricing_schedule: Optional[PriceScheduleObject] = None
+    parent_event_ksuid: Optional[str] = Field(
+        None,
+        description='The event this item belongs to. Missing for organisation-level items. Set by the server from the request path',
+    )
 
 
 class ItemObjectPublic(BaseModel):

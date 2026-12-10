@@ -29,18 +29,22 @@ class BundleModel(BundleBase, DynamoModel):
         return BundleObjectPublic.model_validate(self.model_dump(include=BundleObjectPublic.model_fields.keys()))
 
 class ItemModel(ItemBase, DynamoModel):
+    """
+    An item belongs to an event, or to the organisation when it has no
+    parent_event_ksuid (a catalogue item, such as a class pass or a t-shirt).
+    """
     ksuid: str
     organisation: str
-    parent_event_ksuid: str
+    parent_event_ksuid: Optional[str] = None
     created_at: datetime = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
     updated_at: datetime = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
     entity_type: Literal["ITEM"] = "ITEM"
-    
+
     @property
     def PK(self): return f"ITEM#{self.ksuid}"
 
     @property
-    def SK(self): return f"EVENT#{self.parent_event_ksuid}"
+    def SK(self): return f"EVENT#{self.parent_event_ksuid}" if self.parent_event_ksuid else f"ORG#{self.org_slug}"
 
     @property
     def org_slug(self): return self._slugify(self.organisation)

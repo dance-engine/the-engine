@@ -120,8 +120,9 @@ export async function POST(req: Request) {
         return NextResponse.json({ message: "No line items selected for checkout." }, { status: 400 });
       }
 
+      // Organisation items (not tied to an event) have no event reference; all items must be one or the other.
       const missingEventKsuid = line_items.find((item) => !item.event_ksuid);
-      if (missingEventKsuid) {
+      if (missingEventKsuid && line_items.some((item) => item.event_ksuid)) {
         return NextResponse.json(
           { message: `Unable to reserve: missing event reference for item ${missingEventKsuid.ksuid}.` },
           { status: 400 }
@@ -138,19 +139,18 @@ export async function POST(req: Request) {
 
       const eventKsuid = line_items[0]?.event_ksuid;
 
-      if (!eventKsuid) {
-        return NextResponse.json({ message: "Unable to reserve: event reference is missing." }, { status: 400 });
-      }
-
       const discountCode = sanitizeDiscountCode(couponCode);
-      const eventUrl = `${getUrlOfAccount(org.account_id || '', accountUrls)}/events/${eventKsuid}`;
+      const siteUrl = getUrlOfAccount(org.account_id || '', accountUrls);
+      // Event tickets return to their event page; organisation items to the site's own success page and home page.
+      const eventUrl = eventKsuid ? `${siteUrl}/events/${eventKsuid}` : siteUrl;
+      const successUrl = eventKsuid ? `${eventUrl}/success` : `${siteUrl}/checkout/success`;
 
       const requestBody = {
         "checkout": [
           {
             "collect_customer_on_stripe": true,
             "coupon_code": discountCode,
-            "success_url": `${eventUrl}/success`,
+            "success_url": successUrl,
             // Keep the code on the way back from Stripe, otherwise landing on the
             // bare event URL would clear it.
             "cancel_url": discountCode ? `${eventUrl}?code=${encodeURIComponent(discountCode)}` : eventUrl,

@@ -20,6 +20,6 @@ export default function MenuJumpSection({ section }: SectionProps<"menuJumpSecti
       </div>
     </section>
   ) : (
-    <div id={anchor} aria-hidden="true" className="scroll-mt-4" />
+    <div id={anchor} data-jump-anchor="" aria-hidden="true" className="scroll-mt-4" />
   );
 }

@@ -2,6 +2,7 @@ from dataclasses import dataclass, field
 from typing import List, Optional
 import logging
 import json
+import hashlib
 
 logger = logging.getLogger()
 logger.setLevel("INFO")
@@ -15,27 +16,46 @@ def _stripe_idempotency_key(*parts: str) -> str:
     raw = "|".join(parts)
     return raw[:250]
 
-def create_stripe_catalog(organisation: str, event_id: str, item, account_id, stripe):
+def _params_digest(params: dict) -> str:
     """
+    Short hash of a Stripe request's parameters, for its idempotency key.
+
+    Stripe refuses a key reused with different parameters for 24 hours. Without
+    this, editing an item (e.g. its description) after a failed publish blocked
+    publishing it again. Retrying the same request still gets the same key.
+    """
+    encoded = json.dumps(params, sort_keys=True, default=str).encode()
+    return hashlib.sha256(encoded).hexdigest()[:16]
+
+def create_stripe_catalog(organisation: str, event_id: str | None, item, account_id, stripe):
+    """
+    event_id is None for organisation-level (catalogue) items.
     """
     created = StripeCreated()
+    # Stripe metadata values must be strings.
+    scope = event_id or "catalogue"
+    event_metadata = {"event_id": event_id} if event_id else {"scope": "catalogue"}
+    price_event_metadata = {"parent_event_id": event_id} if event_id else {"scope": "catalogue"}
     logger.info(f"{item}")
 
     logger.info(f"Creating Stripe catalog for item: {item.name} (event_id={event_id}, organisation={organisation}), type={getattr(item, 'entity_type', 'unknown')}")
 
     # 1. Create the product
     if not getattr(item, "stripe_product_id", None):
-        idem = _stripe_idempotency_key("de", organisation, event_id, item.ksuid, "product")
-        product = stripe.Product.create(
+        product_params = dict(
             name=item.name,
             description=item.description or "",
             active=(getattr(item.status, "value", "draft") == "live"),
             metadata={
                 "organisation": organisation,
-                "event_id": event_id,
+                **event_metadata,
                 "ksuid": item.ksuid,
                 "entity_type": getattr(item, "entity_type", "unknown"),
             },
+        )
+        idem = _stripe_idempotency_key("de", organisation, scope, item.ksuid, "product", _params_digest(product_params))
+        product = stripe.Product.create(
+            **product_params,
             idempotency_key=idem,
             stripe_account = account_id,
         )
@@ -57,18 +77,21 @@ def create_stripe_catalog(organisation: str, event_id: str, item, account_id, st
         if getattr(item, f"stripe_{tier}_price_id", None):
             continue
 
-        idem = _stripe_idempotency_key("de", organisation, event_id, item.ksuid, f"price:{tier}:{amount_pennies}")
-        price = stripe.Price.create(
+        price_params = dict(
             product=item.stripe_product_id,
             unit_amount=int(amount_pennies),
             currency="gbp",
             nickname=name or tier,
             metadata={
                 "organisation": organisation,
-                "parent_event_id": event_id,
+                **price_event_metadata,
                 "ksuid": item.ksuid,
                 "tier": tier,
             },
+        )
+        idem = _stripe_idempotency_key("de", organisation, scope, item.ksuid, f"price:{tier}:{amount_pennies}", _params_digest(price_params))
+        price = stripe.Price.create(
+            **price_params,
             idempotency_key=idem,
             stripe_account = account_id,
         )

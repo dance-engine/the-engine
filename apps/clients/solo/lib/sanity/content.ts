@@ -41,7 +41,10 @@ export type GridSectionItem =
   | { _key: string; _type: "threeColumnCalloutSection"; eyebrow?: string; heading?: string; headingSize?: string; body?: PortableTextBlock[]; label?: string; href?: string }
   | { _key: string; _type: "socialMediaSection"; heading?: string; headingSize?: string; body?: string; iconStyle?: "colour" | "monochrome" | "blackWhite"; profiles?: Array<SocialProfile | null> }
   | { _key: string; _type: "testimonialsSection"; heading?: string; headingSize?: string; body?: string; testimonials?: Array<Testimonial | null>; imageDisplay?: "name" | "card" | "hidden"; background?: string }
-  | { _key: string; _type: "faqSection"; heading?: string; headingSize?: string; items?: Array<{ _key: string; question?: string; answer?: PlainOrRichTextValue }> };
+  | { _key: string; _type: "faqSection"; heading?: string; headingSize?: string; items?: Array<{ _key: string; question?: string; answer?: PlainOrRichTextValue }> }
+  // "item" is the ksuid of one of the organisation's own items; the card's name, description and prices come from
+  // Dance Engine. The heading and body are the section's own text, shown beside the card.
+  | { _key: string; _type: "itemPurchaseSection"; item?: string; eyebrow?: string; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; cardPosition?: "left" | "right"; buttonLabel?: string };
 
 // Sections without a colour of their own also carry an optional "background" (one of the org's theme colours),
 // applied by SanityPage around the section; see sectionBackground in components/content/themes/shared.ts.

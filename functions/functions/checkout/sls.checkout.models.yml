@@ -7,7 +7,7 @@ LineItemObjectPublic:
     application/json:
       schema:
         type: object
-        required: ["ksuid", "entity_type", "name", "price_id", "event_ksuid"]
+        required: ["ksuid", "entity_type", "name", "price_id"]
         properties:
           ksuid:
             type: string
@@ -25,7 +25,7 @@ LineItemObjectPublic:
             description: "The list of items included in this line item if it's a bundle"          
           event_ksuid:
             type: string
-            description: "The ksuid of the event associated with this item"
+            description: "The ksuid of the event associated with this item. Leave out for an organisation item (not tied to an event)."
           price_id:
             type: string
             description: "The price id of the product in stripe"

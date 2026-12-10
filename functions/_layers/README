@@ -1,3 +1,24 @@
+# Lambda layers
+
+Each folder is a layer: its `python/` folder is committed, and Serverless zips it up on every deploy.
+Layers must target the Lambda runtime (python3.11, x86_64, Linux), not your machine.
+
+## Rebuild a layer without Docker
+
+pip can fetch the Linux wheels from any machine. From `functions/_layers/<layer>`:
+
+```bash
+rm -rf python
+pip install --no-compile --platform manylinux2014_x86_64 --implementation cp --python-version 3.11 \
+  --only-binary=:all: --target python -r requirements.txt
+```
+
+Then commit the result, including `certifi/cacert.pem` if the layer has certifi. The root `.gitignore`
+ignores `*.pem` with an exception for that file: without it, a deploy from a fresh clone ships a layer
+whose AWS calls fail with "SSL validation failed ... [Errno 2] No such file or directory".
+
+## Rebuild with Docker (original method)
+
 docker run -dit --name amazon-linux-2023 amazonlinux:2023 bash
 docker exec -it amazon-linux-2023 bash
 

@@ -20,7 +20,7 @@ from _shared.DecimalEncoder import DecimalEncoder
 from _shared.helpers import make_response, get_organisation_settings
 from _shared.stripe_catalog import create_stripe_catalog, rollback_stripe_created
 from _pydantic.models.items_models import CreateItemRequest, ItemObject, ItemResponse, ItemListResponse, ItemResponsePublic, ItemListResponsePublic, UpdateItemRequest, Status, PublishItemsRequest
-from _pydantic.models.models_extended import ItemModel, OrganisationModel, DynamoModel
+from _pydantic.models.models_extended import ItemModel, OrganisationModel, DynamoModel, EventModel
 # from _pydantic.EventBridge import triggerEBEvent, trigger_eventbridge_event, EventType, Action # pydantic layer
 from _pydantic.dynamodb import batch_write, transact_upsert # pydantic layer
 
@@ -43,7 +43,7 @@ stripe.api_key = STRIPE_API_KEY
 PUBLIC_ITEM_STATUSES = {Status.live, Status.sold_out}
 
 ## write here the code which is called from the handler
-def get_one(organisationSlug: str,  eventId: str,  itemId: str, public: bool = False, actor: str = "unknown"):
+def get_one(organisationSlug: str,  eventId: str | None,  itemId: str, public: bool = False, actor: str = "unknown"):
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
     table = db.Table(TABLE_NAME)
     logger.info(f"Getting items for {eventId} of {organisationSlug} from {TABLE_NAME}")
@@ -69,7 +69,7 @@ def get_one(organisationSlug: str,  eventId: str,  itemId: str, public: bool = F
 
     return result.to_public() if public else result
 
-def get_all(organisationSlug: str,  eventId: str, public: bool = False, actor: str = "unknown"):
+def get_all(organisationSlug: str,  eventId: str | None, public: bool = False, actor: str = "unknown"):
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
     table = db.Table(TABLE_NAME)
     logger.info(f"Getting events for {organisationSlug} from {TABLE_NAME}")
@@ -89,13 +89,38 @@ def get_all(organisationSlug: str,  eventId: str, public: bool = False, actor: s
     #! temporary fix this needs review
     if isinstance(items, ItemModel):
         items = [items]
+    if not items:
+        # query_gsi returns None when nothing matches
+        items = []
 
     if public:
         items = [i for i in items if getattr(i, "status", None) in PUBLIC_ITEM_STATUSES]
 
     return [i.to_public() if public else i for i in items]
 
-def update(request: UpdateItemRequest, organisationSlug: str, eventId: str, actor: str = "unknown"):
+def get_event_ksuids(organisationSlug: str) -> list[str]:
+    """Every event of the organisation, whatever its status."""
+    TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
+    table = db.Table(TABLE_NAME)
+    blank_model = EventModel(name="blank", organisation=organisationSlug)
+
+    events = blank_model.query_gsi(
+        table=table,
+        index_name="gsi1",
+        key_condition=Key("gsi1PK").eq(blank_model.gsi1PK) & Key("gsi1SK").begins_with("EVENT#")
+    )
+    if isinstance(events, EventModel):
+        events = [events]
+    return [e.ksuid for e in events or []]
+
+def get_all_including_event_items(organisationSlug: str, actor: str = "unknown"):
+    """Organisation-level items followed by every event's items. Admin only."""
+    items = list(get_all(organisationSlug, None, actor=actor))
+    for event_ksuid in get_event_ksuids(organisationSlug):
+        items.extend(get_all(organisationSlug, event_ksuid, actor=actor))
+    return items
+
+def update(request: UpdateItemRequest, organisationSlug: str, eventId: str | None, actor: str = "unknown"):
     logger.info(f"Update Items: {request}")
 
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
@@ -188,7 +213,7 @@ def update(request: UpdateItemRequest, organisationSlug: str, eventId: str, acto
         logger.error(traceback.format_exc())
         return make_response(500, {"message": "Something went wrong."})
 
-def create(request: CreateItemRequest, organisationSlug: str, eventId: str, actor: str = "unknown"):
+def create(request: CreateItemRequest, organisationSlug: str, eventId: str | None, actor: str = "unknown"):
     logger.info(f"Create Items: {request}")
 
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
@@ -231,7 +256,7 @@ def create(request: CreateItemRequest, organisationSlug: str, eventId: str, acto
         logger.error(traceback.format_exc())
         return make_response(500, {"message": "Something went wrong."})
     
-def publish_items(request: PublishItemsRequest, organisationSlug: str, eventId: str, actor: str = "unknown"):
+def publish_items(request: PublishItemsRequest, organisationSlug: str, eventId: str | None, actor: str = "unknown"):
     logger.info(f"Publish Items: {request}")
 
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
@@ -356,9 +381,14 @@ def lambda_handler(event, context):
         eventId          = event.get("pathParameters", {}).get("event")
         is_public        = event.get("rawPath", "").startswith("/public")
         is_publish       = event.get("rawPath", "").endswith("/items/publish") and not is_public
+        # /{organisation}/catalogue/items: organisation-level items, not tied to an event (stored as SK=ORG#{org}).
+        # "catalogue" is never an event ksuid, so treat it as the catalogue even if it reached an event route.
+        is_catalogue     = "/{organisation}/catalogue/items" in event.get("routeKey", "") or eventId == "catalogue"
         actor            = event.get("requestContext", {}).get("accountId", "unknown")
 
-        if not eventId: 
+        if is_catalogue:
+            eventId = None
+        elif not eventId: 
             return make_response(404, {"message": "Missing event ID in request path."})
 
         # POST /{organisation}/events
@@ -382,7 +412,12 @@ def lambda_handler(event, context):
                     return make_response(404, {"message": "Item not found."})
                 response = response_cls(item=result)
             else:
-                result = get_all(organisationSlug, eventId, public=is_public)
+                query = event.get("queryStringParameters") or {}
+                include_event_items = is_catalogue and not is_public and str(query.get("include_event_items", "")).lower() == "true"
+                if include_event_items:
+                    result = get_all_including_event_items(organisationSlug, actor=actor)
+                else:
+                    result = get_all(organisationSlug, eventId, public=is_public)
                 response = list_response_cls(items=result)
             
             return make_response(200, response.model_dump(mode="json", exclude_none=True))

@@ -1,0 +1,91 @@
+import os
+import sys
+from types import SimpleNamespace
+from unittest import mock
+
+import pytest
+
+os.environ.setdefault("STAGE_NAME", "test")
+os.environ.setdefault("ORG_TABLE_NAME_TEMPLATE", "test-org-org_name")
+os.environ.setdefault("STRIPE_API_KEY", "sk_test_x")
+os.environ.setdefault("AWS_DEFAULT_REGION", "eu-west-1")
+
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "..", "functions", "checkout"))
+
+import lambda_checkout  # noqa: E402
+
+
+def _request(*line_items):
+    return lambda_checkout.CreateCheckoutRequest(checkout=[{
+        "collect_customer_on_stripe": True,
+        "success_url": "https://demo.example/checkout/success",
+        "cancel_url": "https://demo.example/",
+        "application_fee_amount": 90,
+        "stripe_account_id": "acct_org",
+        "line_items": list(line_items),
+    }])
+
+
+PASS = {"ksuid": "i1", "entity_type": "ITEM", "name": "Class pass", "price_id": "price_pass"}
+TICKET = {"ksuid": "t1", "entity_type": "ITEM", "name": "Ticket", "price_id": "price_t", "event_ksuid": "e1"}
+
+
+@pytest.fixture
+def start():
+    session = {"id": "cs_1", "url": "https://checkout.stripe.test/cs_1"}
+    with mock.patch.object(lambda_checkout, "db"), \
+         mock.patch.object(lambda_checkout, "get_organisation_settings", return_value=SimpleNamespace(account_id="acct_org")), \
+         mock.patch.object(lambda_checkout, "_resolve_discount", return_value={"allow_promotion_codes": True}), \
+         mock.patch.object(lambda_checkout.stripe.checkout.Session, "create", return_value=session) as create, \
+         mock.patch.object(lambda_checkout, "_event_capacity_mutation", return_value=SimpleNamespace(failed=False)) as reserve:
+        yield lambda request: lambda_checkout.start(request, "demo", "tester"), create, reserve
+
+
+@pytest.mark.parametrize("pass_item", [PASS, {**PASS, "event_ksuid": ""}])
+def test_item_without_event_checks_out_without_reserving(start, pass_item):
+    run, create, reserve = start
+    response = run(_request(pass_item))
+    assert response["statusCode"] == 201
+    reserve.assert_not_called()
+    params = create.call_args.kwargs
+    assert params["line_items"][0]["price"] == "price_pass"
+    assert params["metadata"] == {"organisation": "demo"}
+
+
+def test_event_ticket_still_reserves(start):
+    run, create, reserve = start
+    response = run(_request(TICKET))
+    assert response["statusCode"] == 201
+    reserve.assert_called_once()
+    assert create.call_args.kwargs["metadata"] == {"organisation": "demo", "event_ksuid": "e1"}
+
+
+def test_mixing_event_and_organisation_items_is_refused(start):
+    run, create, reserve = start
+    response = run(_request(PASS, TICKET))
+    assert response["statusCode"] == 400
+    reserve.assert_not_called()
+    create.assert_not_called()
+
+
+def _stripe_event(metadata):
+    return {"detail": {"account": "acct_org", "data": {"object": {"id": "cs_1", "metadata": metadata}}}}
+
+
+def test_expired_checkout_without_event_unreserves_nothing():
+    with mock.patch.object(lambda_checkout, "_event_capacity_mutation") as reserve:
+        response = lambda_checkout.unreserve(_stripe_event({"organisation": "demo"}))
+    assert response["statusCode"] == 200
+    reserve.assert_not_called()
+
+
+def test_completed_checkout_without_event_creates_no_ticket():
+    session = {"metadata": {"organisation": "demo"}, "line_items": {"data": []}}
+    with mock.patch.object(lambda_checkout.stripe.checkout.Session, "retrieve", return_value=session), \
+         mock.patch.object(lambda_checkout, "db"), \
+         mock.patch.object(lambda_checkout, "_event_capacity_mutation") as reserve, \
+         mock.patch.object(lambda_checkout, "trigger_eventbridge_event") as emit:
+        response = lambda_checkout.completed(_stripe_event({}))
+    assert response["statusCode"] == 200
+    reserve.assert_not_called()
+    emit.assert_not_called()

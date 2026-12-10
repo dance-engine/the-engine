@@ -2,6 +2,8 @@ import { defineArrayMember, defineField, defineType } from "sanity";
 import { MenuJumpSelectInput } from "./MenuJumpSelectInput";
 import { ExcerptPickerInput } from "./ExcerptPickerInput";
 import { HelpTooltipBooleanInput } from "./HelpTooltipBooleanInput";
+import { ItemPickerInput } from "./ItemPickerInput";
+import { convertPlainTextFields } from "./PlainTextToBlocksInput";
 import { videoEmbedUrl } from "@dance-engine/utils/video-embed";
 import { BulbOutlineIcon, ImagesIcon, TagIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
 
@@ -754,6 +756,7 @@ const sectionGrid = defineType({
         defineArrayMember({ type: "socialMediaSection" }),
         defineArrayMember({ type: "testimonialsSection" }),
         defineArrayMember({ type: "faqSection" }),
+        defineArrayMember({ type: "itemPurchaseSection" }),
       ],
     }),
     backgroundField(),
@@ -778,6 +781,7 @@ const columnSectionMembers = () => [
   defineArrayMember({ type: "socialMediaSection" }),
   defineArrayMember({ type: "testimonialsSection" }),
   defineArrayMember({ type: "faqSection" }),
+  defineArrayMember({ type: "itemPurchaseSection" }),
 ];
 
 const sectionCount = (sections: unknown) => {
@@ -1052,6 +1056,45 @@ const eventListSection = defineType({
   },
 });
 
+// One of the organisation's items (core → Items) as a purchase card, beside the section's own text to sell it.
+// The card's name, description and prices come from Dance Engine; it offers a choice of price when the item has more than one.
+const itemPurchaseSection = defineType({
+  name: "itemPurchaseSection",
+  title: "Item purchase",
+  type: "object",
+  icon: TagIcon,
+  // Body was briefly plain text: any text saved then is converted to formatted text when the section is opened.
+  components: { input: convertPlainTextFields(["body"]) },
+  fields: [
+    defineField({
+      name: "item",
+      title: "Item",
+      description: "One of the organisation's items (Items in the Dance Engine menu). Event tickets aren't listed.",
+      type: "string",
+      components: { input: ItemPickerInput },
+      validation: (rule) => rule.required(),
+    }),
+    eyebrowField(),
+    defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
+    defineField({ name: "body", title: "Body", description: "Text beside the card to sell the item. Leave the heading and body empty to show the card on its own.", type: "blockContent" }),
+    defineField({
+      name: "cardPosition",
+      title: "Card position",
+      description: "Which side of the text the card goes on. On phones the card is always under the text.",
+      type: "string",
+      initialValue: "right",
+      options: { layout: "radio", direction: "horizontal", list: [{ title: "Left", value: "left" }, { title: "Right", value: "right" }] },
+    }),
+    defineField({ name: "buttonLabel", title: "Button label", type: "string", initialValue: "Buy now" }),
+    backgroundField(),
+  ],
+  preview: {
+    select: { title: "heading", buttonLabel: "buttonLabel" },
+    prepare: ({ title, buttonLabel }) => ({ title: title || "Item purchase", subtitle: `Purchase card${buttonLabel ? ` · ${buttonLabel}` : ""}` }),
+  },
+});
+
 const site = defineType({
   name: "site",
   title: "Site settings",
@@ -1094,9 +1137,9 @@ const page = defineType({
     defineField({ name: "title", title: "Page title", type: "string", group: "settings", validation: (rule) => rule.required() }),
     defineField({ name: "slug", title: "Page address", type: "slug", group: "settings", options: { source: "title" }, validation: (rule) => rule.required() }),
     defineField({ name: "seoDescription", title: "Search description", type: "text", group: "settings", rows: 3 }),
-    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", group: "content", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "logoCarouselSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" })] }),
+    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", group: "content", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "logoCarouselSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" }), defineArrayMember({ type: "itemPurchaseSection" })] }),
   ],
   preview: { select: { title: "title", subtitle: "slug.current" } },
 });
 
-export const schemaTypes = [blockContent, heroButton, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, logo, logoCarouselSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, site, page];
+export const schemaTypes = [blockContent, heroButton, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, logo, logoCarouselSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, itemPurchaseSection, site, page];

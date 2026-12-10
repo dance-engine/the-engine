@@ -172,6 +172,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         })
 
     try:
+        # Organisation items (no event) have no event capacity to reserve.
         result = _event_capacity_mutation(
             table, 
             organisation_slug=organisation_slug, 
@@ -180,11 +181,11 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             remaining_capacity_delta=-1, 
             current_time=current_time, 
             require_remaining_at_least=1
-        )
+        ) if event_ksuid else None
 
         logger.info(f"Event capacity mutation result: {result}")
 
-        if result.failed:
+        if result and result.failed:
             f = result.failures[0]
             if f.inferred == "remaining_capacity_insufficient":
                 return make_response(409, {"message": "Event is at capacity."})
@@ -276,7 +277,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             cancel_url=checkout.cancel_url,
             expires_at=expires_at,
             stripe_account = account_id,
-            metadata={"organisation": organisation_slug, "event_ksuid": event_ksuid, **extra_metadata},
+            metadata={"organisation": organisation_slug, **({"event_ksuid": event_ksuid} if event_ksuid else {}), **extra_metadata},
             **stripe_customer_fields
         )
         discount_params = _resolve_discount(checkout.coupon_code, account_id)
@@ -307,14 +308,15 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         logger.error(traceback.format_exc())
 
         try:
-            _event_capacity_mutation(
-                table, 
-                organisation_slug=organisation_slug, 
-                event_ksuid=event_ksuid, 
-                reserved_delta=-1, 
-                remaining_capacity_delta=1, 
-                current_time=current_time
-            )
+            if event_ksuid:
+                _event_capacity_mutation(
+                    table, 
+                    organisation_slug=organisation_slug, 
+                    event_ksuid=event_ksuid, 
+                    reserved_delta=-1, 
+                    remaining_capacity_delta=1, 
+                    current_time=current_time
+                )
         except Exception as rb_e:
             logger.error("Rollback failed (reserved may be stranded): %s", str(rb_e))
             logger.error(traceback.format_exc())
@@ -335,6 +337,10 @@ def unreserve(stripe_event: dict):
     metadata = data_obj.get("metadata", {}) or {}
     organisation_slug = metadata.get("organisation")
     event_ksuid = metadata.get("event_ksuid")
+
+    if organisation_slug and not event_ksuid:
+        logger.info("Expired checkout had no event (an organisation item), so nothing was reserved.")
+        return make_response(200, {"message": "Nothing to unreserve."})
 
     if not organisation_slug or not event_ksuid:
         logger.warning("Missing metadata for unreserve. Can't map session to an event.")
@@ -419,6 +425,12 @@ def completed(stripe_event: dict):
         
         #! Catch an error where metadat is missing
         logger.info(f"Organisation: {organisation_slug}, Event KSUID: {event_ksuid}")
+
+        # Organisation items (no event): no event to count the sale against, and the fulfilment queue only makes
+        # event tickets, so the sale is only recorded in Stripe for now.
+        if not event_ksuid:
+            logger.info("Completed checkout %s had no event (an organisation item); no ticket to create.", session_id)
+            return make_response(200, {"message": "Checkout session completed successfully."})
 
         TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisation_slug)
         table = db.Table(TABLE_NAME)

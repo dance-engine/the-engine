@@ -93,19 +93,22 @@ body {
 /* On a page that opens with a hero, the header sits over the hero's photo (as on crossbodysalsa.com): it turns
    see-through and pulls the page up under itself by its own height (h-20, 5rem), and the hero gets that much more
    top padding so its content clears the menu. The header comes just before the page content in the markup, so it
-   checks the page that follows it. The mobile menu's dropdown keeps its solid background. */
-[data-cn-header]:has(~ * [data-cn-page] > section[data-cn-hero]:first-of-type) {
+   checks the page that follows it. The mobile menu's dropdown keeps its solid background.
+   "Opens with a hero" means the hero is the page's first child once hidden menu-jump anchors (data-jump-anchor,
+   which take no space) are skipped. Not :first-of-type: that only counts <section>s, so a hero further down still
+   matched when everything above it was a <div> (a section with a "Background colour" is wrapped in one). */
+[data-cn-header]:has(~ * [data-cn-page] > section[data-cn-hero]:nth-child(1 of :not([data-jump-anchor]))) {
   position: relative;
   z-index: 30;
   margin-bottom: -5rem;
   background-color: transparent;
 }
 @media (width >= 48rem) {
-  [data-cn-header]:has(~ * [data-cn-page] > section[data-cn-hero]:first-of-type) :is(nav, #mobile-website-menu) {
+  [data-cn-header]:has(~ * [data-cn-page] > section[data-cn-hero]:nth-child(1 of :not([data-jump-anchor]))) :is(nav, #mobile-website-menu) {
     background-color: transparent;
   }
 }
-[data-cn-page] > section[data-cn-hero]:first-of-type {
+[data-cn-page] > section[data-cn-hero]:nth-child(1 of :not([data-jump-anchor])) {
   padding-top: 9rem;
 }
 

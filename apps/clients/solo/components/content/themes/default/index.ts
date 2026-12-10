@@ -6,6 +6,7 @@ import Header from "./Header";
 import HeroSection from "./HeroSection";
 import ImageSection from "./ImageSection";
 import ImageTextSection from "./ImageTextSection";
+import ItemPurchaseSection from "./ItemPurchaseSection";
 import LogoCarouselSection from "./LogoCarouselSection";
 import MenuJumpSection from "./MenuJumpSection";
 import MenuSection from "./MenuSection";
@@ -38,6 +39,7 @@ const defaultTheme = {
     menuJumpSection: MenuJumpSection,
     faqSection: FaqSection,
     eventListSection: EventListSection,
+    itemPurchaseSection: ItemPurchaseSection,
   },
 
   // Sub-themes, chosen in Edge Config as "default--<variant>". Each must also be listed in solo-themes.ts.

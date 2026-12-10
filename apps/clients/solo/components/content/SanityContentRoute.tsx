@@ -39,6 +39,22 @@ export async function getSanityPageMetadata(organisation: string, slug: string):
   return page ? { title: page.title, description: page.seoDescription } : {};
 }
 
+/**
+ * The org's theme colours (core app → Settings → Theme) as CSS variables, so header and section
+ * components can use them in classes, e.g. hover:bg-(--org-color-primary). Put on a page's outer element.
+ */
+export function organisationColourVariables(org: OrganisationType): CSSProperties {
+  const orgTheme = getOrganisationTheme(org);
+  return {
+    "--org-color-primary": orgTheme.primary,
+    "--org-color-primary-text": readableText(orgTheme.primary),
+    "--org-color-secondary": orgTheme.secondary,
+    "--org-color-secondary-text": readableText(orgTheme.secondary),
+    // Only the colours the org has set, for the default theme to use over its own colours.
+    ...orgCustomColourVariables(org),
+  } as CSSProperties;
+}
+
 export async function SanityContentRoute({
   organisation,
   slug,
@@ -72,17 +88,7 @@ export async function SanityContentRoute({
   // Set by middleware from the org→theme map in Vercel edge config ("default" when none is set).
   const theme = (await headers()).get("x-site-theme");
 
-  // The org's theme colours (core app → Settings → Theme) as CSS variables, so header and section
-  // components can use them in classes, e.g. hover:bg-(--org-color-primary).
-  const orgTheme = getOrganisationTheme(org);
-  const orgColourVariables = {
-    "--org-color-primary": orgTheme.primary,
-    "--org-color-primary-text": readableText(orgTheme.primary),
-    "--org-color-secondary": orgTheme.secondary,
-    "--org-color-secondary-text": readableText(orgTheme.secondary),
-    // Only the colours the org has set, for the default theme to use over its own colours.
-    ...orgCustomColourVariables(org),
-  } as CSSProperties;
+  const orgColourVariables = organisationColourVariables(org);
 
   return (
     <div className="flex min-h-screen flex-col" style={orgColourVariables}>

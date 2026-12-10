@@ -1,84 +1,47 @@
-import { headers } from 'next/headers';
-// import EventList from '../components/EventList'
+import { headers } from "next/headers";
+import type { ComponentType } from "react";
+import type { OrganisationType } from "@dance-engine/schemas/organisation";
+import Header from "@/components/header/Header";
+import DanceEngineFooter from "@/components/footer/DanceEngine";
+import { getOrganisationSettings, organisationColourVariables } from "@/components/content/SanityContentRoute";
+import { resolveTheme } from "@/components/content/themes/registry";
+import type { SectionProps } from "@/components/content/themes/types";
+import type { SanityProjectConfig } from "@/lib/sanity/projects";
 
-import { EventType } from '@dance-engine/schemas/events';
-import { format } from 'date-fns/format';
-import { OrganisationType } from '@dance-engine/schemas/organisation';
-import Link from 'next/link';
-// import Organisation from '@/components/Organisation';
+// Where Stripe sends buyers after a purchase that has no event page of its own: organisation items such as
+// class passes (the "Item purchase" section) and the older single-ticket buttons. Shown in the site's theme, like
+// its content pages: the org's colours, the theme's header and page, and the message as the theme's call to action.
+export default async function CheckoutSuccessPage() {
+  const requestHeaders = await headers();
+  const organisation = requestHeaders.get("x-site-org") || "default-org";
+  const theme = resolveTheme(requestHeaders.get("x-site-theme"));
+  const org = (await getOrganisationSettings(organisation)) || ({ name: "Unknown Organisation", organisation: "unknown-org" } as OrganisationType);
 
-export default async function IndexPage() {
-  const h = await headers();
-  const orgSlug = h.get('x-site-org') || 'default-org';
-  const theme = h.get('x-site-theme') || 'default';
-  const domain = h.get('x-site-domain') || 'unknown';
-  const EVENTS_API_URL = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/events`
-  const events_res = await fetch(EVENTS_API_URL, { next: { revalidate: 60 } });
-  const ORGS_API_URL = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/organisations`
-  const orgs_res = await fetch(ORGS_API_URL, { cache: 'force-cache', next: { revalidate: 240, tags: [format(new Date(), 'yyyy-MM-ddTHH:mm:ss.SSSxxx')] } });
-  const orgs_data = await orgs_res.json()
-  const org_details= orgs_data.organisations.filter((org_check: OrganisationType) => org_check.organisation && org_check.organisation == orgSlug)
-  const org = org_details[0] || {name: 'Unknown Organisation', slug: 'unknown-org', description: 'No organisation found for this domain.'};
-  const eventsServerData = await events_res.json() as EventType[];
+  // The call to action only uses its section's fields; it needs no Sanity project or nested sections.
+  const CallToAction = theme.sections.callToActionSection as ComponentType<SectionProps<"callToActionSection">>;
 
-  console.log("requesting data", ORGS_API_URL, 'orgs_data', orgs_data, 'eventsServerData', eventsServerData);
-
-  const css = `
-      :root {
-        --main-bg-color: black;
-        --main-text-color: white;
-        --alternate-bg-color: hsl(325, 100%, 20%);
-        --highlight-color: hsl(324, 98%, 62%)
-      }
-    `;
-  const andreasCss = `
-      :root {
-        --main-bg-color: black;
-        --main-text-color: white;
-        --alternate-bg-color: #871d24;
-        --highlight-color: hsla(350, 100%, 23%, 1.00);
-      }
-    `;
-
-
-  return <div className='w-full' style={{ backgroundColor: 'var(--main-bg-color)', color: 'var(--main-text-color)' }}>
-      <style dangerouslySetInnerHTML={{ __html: orgSlug == 'rebel-sbk' ? andreasCss : css }} />
-      
-      <header className='w-full bg-black text-white flex justify-center'>
-        <div className='max-w-4xl w-4xl px-4 uppercase font-black lg:px-0 py-3 flex items-center justify-center'>
-          <Link href="/" className='block'>{org.logo ? <img src={org.logo} alt={org.name} className='max-w-48 w-48'/> : org.name}</Link>
-        </div>
-      </header>
-
-      <main className='w-full justify-center' >
-        <div className=' w-full px-4 lg:px-0 flex justify-center border-t-6' style={{backgroundColor: 'var(--alternate-bg-color)', borderColor: 'var(--highlight-color)'}}>
-          
-          <div className='max-w-4xl px-4 lg:px-0 py-24 flex flex-col items-center\ justify-center'>
-            <h1 className='text-5xl mb-6 text-center'>Purchase Complete!</h1>
-            <p className='text-xl mb-6'>We&apos;ll be sending out tickets closer to the time to the email given at checkout (so make sure you check)</p>
-            <p className='text-xl mb-6'>In the meantime, feel free to tell people you&apos;re coming on social media and everywhere you dance!</p>
-
-          </div>
-            
-
-        </div>    
-        <div id="hero" className='w-full h-[60vh] XXmin-h-[550px] max-h-[1024px] text-white flex items-stretch justify-center bg-no-repeat bg-top md:bg-auto bg-size-[1400px_auto]' style={{ backgroundImage: `url(${org.banner})` }}>
-          <div className='max-w-4xl w-full p-8 overflow-hidden'>
-            <div className='max-w-[400px] XXmr-[400px] text-4xl font-bold'>
-              {/* {org.name}, an event exclusively for women */}
-            </div>
-            
-          </div>
-        </div>
-
-        <div className='hidden'>
-                  {domain}/{orgSlug}/{theme}
-                </div>
-
-        
-
-        {/* { eventsServerData && <EventList fallbackData={eventsServerData} org={orgSlug} theme={theme} /> } */}
-      </main>
-      
+  return (
+    <div className="flex min-h-screen flex-col" style={organisationColourVariables(org)}>
+      <Header org={org} />
+      <div className="flex-1">
+        <theme.PageShell>
+          <CallToAction
+            section={{
+              _key: "checkout-success",
+              _type: "callToActionSection",
+              heading: "Purchase complete!",
+              // The wording has to fit any purchase: items like class passes as well as event tickets.
+              body: "Thank you, your payment has gone through. We'll be in touch at the email you gave at checkout, so keep an eye on your inbox.\n\nIf your purchase includes event tickets, we'll send those to the same email closer to the time.",
+              label: "Back to the home page",
+              href: "/",
+            }}
+            project={null as unknown as SanityProjectConfig}
+            organisation={organisation}
+            renderSection={() => null}
+          />
+        </theme.PageShell>
+      </div>
+      <DanceEngineFooter org={organisation} mode="dark" />
     </div>
+  );
 }

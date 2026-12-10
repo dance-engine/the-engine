@@ -147,3 +147,18 @@ body {
   --slope-extend-top: 0px;
   --slope-extend-bottom: 0px;
 }
+
+/* Cool Nights "christmas" variant: the fairy lights around the Item purchase card (themes/cool-nights/ChristmasLights.tsx)
+   twinkle, each bulb on its own delay. Visitors who ask for reduced motion get steady lights. */
+@keyframes cn-twinkle {
+  0%, 100% { opacity: 1; filter: brightness(1.15); }
+  50% { opacity: 0.45; filter: brightness(0.75); }
+}
+[data-cn-bulb] {
+  animation: cn-twinkle 1.9s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-cn-bulb] {
+    animation: none;
+  }
+}

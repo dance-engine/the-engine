@@ -1,5 +1,6 @@
 import type { Theme } from "../types";
 import CallToActionSection from "./CallToActionSection";
+import ChristmasItemPurchaseSection from "./ChristmasItemPurchaseSection";
 import Header from "./Header";
 import HeroSection from "./HeroSection";
 import ImageTextSection from "./ImageTextSection";
@@ -30,6 +31,12 @@ const coolNights = {
     threeColumnCalloutSection: ThreeColumnCalloutSection,
     callToActionSection: CallToActionSection,
     menuJumpSection: MenuJumpSection,
+  },
+
+  // Sub-themes, chosen in Edge Config as "cool-nights--<variant>". Each must also be listed in solo-themes.ts.
+  variants: {
+    // For the festive season: fairy lights around the Item purchase card. Switch back to "cool-nights" afterwards.
+    christmas: { sections: { itemPurchaseSection: ChristmasItemPurchaseSection } },
   },
 } satisfies Theme;
 

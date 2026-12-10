@@ -51,7 +51,14 @@ export const soloThemes = {
   },
   "modern-edge": { name: "modern-edge", label: "Modern Edge", access: PUBLIC },
   "classy-candela": { name: "classy-candela", label: "Classy Candela", access: PUBLIC },
-  "cool-nights": { name: "cool-nights", label: "Cool Nights", access: PUBLIC },
+  "cool-nights": {
+    name: "cool-nights",
+    label: "Cool Nights",
+    access: PUBLIC,
+    variants: {
+      christmas: { label: "Christmas" },
+    },
+  },
   ruedx: { name: "ruedx", label: "RuedX", access: privateTo("ruedx") },
   "merseyside-latin-festival": {
     name: "merseyside-latin-festival",

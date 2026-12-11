@@ -14,6 +14,8 @@ export type EventsApiEvent = {
   starts_at?: string | null;
   ends_at?: string | null;
   status?: string | null;
+  /** Missing or "hosted": we sell the tickets. "listing" / "external_tickets": sold elsewhere, nothing to scan. */
+  booking_mode?: string | null;
 };
 
 export type PublicOrganisation = {

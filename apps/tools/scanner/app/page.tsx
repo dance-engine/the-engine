@@ -128,7 +128,9 @@ const formatEventDate = (value: string | null | undefined): string => {
 
 const isActiveScannerEvent = (event: EventsApiEvent): boolean => {
   const status = event.status?.toLowerCase() ?? "";
-  return status === "live";
+  // External events sell their tickets elsewhere, so there are no Dance Engine tickets to scan.
+  const hostedHere = !event.booking_mode || event.booking_mode === "hosted";
+  return status === "live" && hostedHere;
 };
 
 const decodeBase64UrlToString = (value: string): string => {

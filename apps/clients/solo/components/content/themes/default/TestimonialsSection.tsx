@@ -7,11 +7,12 @@ import type { SectionProps } from "../types";
 import { HeadingText } from "../HeadingText";
 
 // Bold text in the testimonial is its highlight: the org's secondary colour, solid, with the readable text
-// colour worked out for it (white or near-black). Dance Engine cerise if the org hasn't set one.
+// colour worked out for it (white or near-black). Dance Engine cerise if the org hasn't set one. A theme can
+// use another colour by setting --highlight-bg and --highlight-fg in its PageShell (e.g. MLF: its primary).
 const quoteComponents: PortableTextComponents = {
   marks: {
     strong: ({ children }) => (
-      <mark className="rounded-sm bg-[var(--org-custom-secondary,var(--color-cerise-logo))] px-1 font-semibold text-[var(--org-custom-secondary-text,var(--color-white))] [box-decoration-break:clone]">
+      <mark className="rounded-sm bg-[var(--highlight-bg,var(--org-custom-secondary,var(--color-cerise-logo)))] px-1 font-semibold text-[var(--highlight-fg,var(--org-custom-secondary-text,var(--color-white)))] [box-decoration-break:clone]">
         {children}
       </mark>
     ),
@@ -61,7 +62,7 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
             // a quote's author), so it reads as part of the quote rather than a separate line of the card.
             const attribution = (
               <span className="inline-flex items-center gap-3">
-                <span aria-hidden="true" className="h-0.5 w-6 shrink-0 rounded-full bg-[var(--org-custom-secondary,var(--color-cerise-logo))]" />
+                <span aria-hidden="true" className="h-0.5 w-6 shrink-0 rounded-full bg-[var(--highlight-bg,var(--org-custom-secondary,var(--color-cerise-logo)))]" />
                 {/* Drawn at 48px (size-12); 96 and 144 cover 2x and 3x screens. */}
                 {namePhoto && (
                   <SanityPicture

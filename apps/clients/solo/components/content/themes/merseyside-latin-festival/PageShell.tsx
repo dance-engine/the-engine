@@ -7,6 +7,10 @@ const shellClasses = [
   "bg-(--section-bg) text-(--section-fg)",
   "[--section-bg:#18378e]",
   "[--section-fg:var(--color-white)]",
+  // Highlights (bold text in testimonials) in the org's primary colour, mlf red if not set, rather than the
+  // default secondary colour.
+  "[--highlight-bg:var(--org-custom-primary,#ed1c24)]",
+  "[--highlight-fg:var(--org-custom-primary-text,var(--color-white))]",
   // Secondary text and dividing lines: the text colour, faded.
   "[--section-muted:color-mix(in_srgb,var(--section-fg)_75%,transparent)]",
   "[--section-border:color-mix(in_srgb,var(--section-fg)_20%,transparent)]",

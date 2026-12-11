@@ -82,6 +82,35 @@ Events:
             description: Internal server error.
           responseModels:
             application/json: "ErrorResponse"            
+    POSTclickpub:
+      summary: "Public Record External Click"
+      description: "Counts one click through to a live external event's link (listing or external_tickets). Called by client sites before redirecting."
+      security:
+        - {}
+      tags:
+        - Public
+        - Events
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: ksuid
+          description: Unique event ID (KSUID)
+          schema:
+            type: string
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Click recorded.
+        - statusCode: 404
+          responseBody:
+            description: No live external event with this ID.
+        - statusCode: 500
+          responseBody:
+            description: Internal server error.
+          responseModels:
+            application/json: "ErrorResponse"
     GETallpub:
       summary: "Public Get ALL Events"
       description: "Public endpoint to get a specific event by its KSUID."

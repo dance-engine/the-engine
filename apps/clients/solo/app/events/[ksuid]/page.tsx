@@ -1,7 +1,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import type { EventResponseType } from "@dance-engine/schemas/events";
-import { getEventLink } from "@dance-engine/schemas/eventLinks";
+import { getEventLink, getExternalDestination } from "@dance-engine/schemas/eventLinks";
 import Event from "@dance-engine/ui/Event";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import Header from "@/components/header/Header";
@@ -53,7 +53,12 @@ export default async function EventPage({
     if (eventResponse.ok) {
       const { event } = (await eventResponse.json()) as { event?: EventResponseType };
       const link = event ? getEventLink(event) : undefined;
-      if (link?.external) redirect(link.href);
+      if (event && link?.external) {
+        // Normally via /go, which counts the click. /go only knows live events, so previews of a draft
+        // go straight to the organiser (uncounted) rather than ending up on a "not found" page.
+        const destination = preview ? getExternalDestination(event) : undefined;
+        redirect(destination ?? link.href);
+      }
     }
   }
 

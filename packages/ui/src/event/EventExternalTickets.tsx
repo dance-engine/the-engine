@@ -15,13 +15,17 @@ const siteName = (url: string) => {
  */
 export default function EventExternalTickets({
   ticketsHref,
+  destination,
   label,
 }: {
+  /** Where the button goes: /events/{ksuid}/go, which counts the click and redirects. */
   ticketsHref: string;
+  /** The organiser's own link, only used to name their site. */
+  destination?: string;
   /** The event's external_cta_label, e.g. "Book on Fatsoma". */
   label?: string;
 }) {
-  const site = siteName(ticketsHref);
+  const site = destination ? siteName(destination) : undefined;
 
   return (
     <section id="ticket-options" className="p-6">

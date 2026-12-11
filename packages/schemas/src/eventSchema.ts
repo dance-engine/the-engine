@@ -68,7 +68,7 @@ export const eventSchema = z.object({
 });
 
 // Plain helpers live in eventLinks.ts, which has no 'use client', so server components can call them too.
-export { isHostedEvent, getEventLink, type BookingMode } from "./eventLinks.js";
+export { isHostedEvent, getEventLink, getExternalDestination, type BookingMode } from "./eventLinks.js";
 import { isHostedEvent, type BookingMode } from "./eventLinks.js";
 
 // A listing ("Redirect to Event Site") sends people to the organiser's site, so it has no page of its own here.

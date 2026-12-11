@@ -8,9 +8,27 @@ export const isHostedEvent = (event: { booking_mode?: BookingMode | null }) =>
   !event.booking_mode || event.booking_mode === "hosted";
 
 /**
- * Where an event's card or buy button should take people.
- * - listing: straight to the organiser's site, in a new tab (no page of ours).
- * - external_tickets: our event page, whose buy button uses ticketsHref.
+ * The organiser's link for an external event (listing or external_tickets), or undefined for hosted
+ * events and external ones without a usable https link. Only the client site's /events/{ksuid}/go
+ * route should send people here directly, so that clicks are counted.
+ */
+export const getExternalDestination = (event: {
+  booking_mode?: BookingMode | null;
+  external_url?: string | null;
+}): string | undefined => {
+  if (isHostedEvent(event) || !event.external_url) return undefined;
+  try {
+    return new URL(event.external_url).protocol === "https:" ? event.external_url : undefined;
+  } catch {
+    return undefined;
+  }
+};
+
+/**
+ * Where an event's card or buy button should take people. External links go through
+ * /events/{ksuid}/go, which counts the click and then redirects to the organiser.
+ * - listing: the card goes straight out (new tab); there's no page of ours.
+ * - external_tickets: the card opens our event page, whose buy button uses ticketsHref.
  * - hosted: our event page and checkout.
  */
 export const getEventLink = (event: {
@@ -19,11 +37,8 @@ export const getEventLink = (event: {
   external_url?: string | null;
 }): { href: string; external: boolean; ticketsHref?: string } => {
   const ownPage = `/events/${event.ksuid}`;
-  if (event.booking_mode === "listing" && event.external_url) {
-    return { href: event.external_url, external: true };
-  }
-  if (event.booking_mode === "external_tickets" && event.external_url) {
-    return { href: ownPage, external: false, ticketsHref: event.external_url };
-  }
-  return { href: ownPage, external: false };
+  const goOut = `${ownPage}/go`;
+  if (!getExternalDestination(event)) return { href: ownPage, external: false };
+  if (event.booking_mode === "listing") return { href: goOut, external: true };
+  return { href: ownPage, external: false, ticketsHref: goOut };
 };

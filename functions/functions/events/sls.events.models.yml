@@ -90,6 +90,9 @@ EventObject:
           external_cta_label:
             type: string
             description: "Button text for external_tickets events, e.g. 'Book on Fatsoma'."
+          external_clicks:
+            type: integer
+            description: "How many times people followed this external event's link. Counted by the API, never set by clients."
           theme:
             $ref: "#/components/schemas/EventThemeObject"
           name:

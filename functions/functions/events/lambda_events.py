@@ -28,6 +28,9 @@ logger = logging.getLogger()
 logger.setLevel("INFO")
 
 PUBLIC_ITEM_STATUSES = {ItemStatus.live, ItemStatus.sold_out}
+# Counted by the API (record_external_click); ignored if a request sends them.
+SERVER_ONLY_FIELDS = {"external_clicks"}
+EXTERNAL_BOOKING_MODES = (BookingMode.listing.value, BookingMode.external_tickets.value)
 
 db = boto3.resource("dynamodb")
 eventbridge = boto3.client('events')
@@ -74,6 +77,33 @@ def _booking_mode_change_conflict(table, event_model: EventModel) -> str | None:
         return "This event has ticket sales, so it can't be changed to an external event."
     return None
 
+def record_external_click(organisation_slug: str, event_id: str):
+    """
+    Count one click on a live external event's link (POST /public/{organisation}/events/{ksuid}/click).
+    The client site's /events/{ksuid}/go route calls this before redirecting. It's public, so the
+    number is a rough guide rather than an audited figure. Drafts aren't counted, so previews don't add up.
+    """
+    table = db.Table(ORG_TABLE_NAME_TEMPLATE.replace("org_name", organisation_slug))
+    key = f"EVENT#{event_id}"
+    try:
+        table.update_item(
+            Key={"PK": key, "SK": key},
+            UpdateExpression="ADD #clicks :one",
+            ConditionExpression="attribute_exists(PK) AND #status = :live AND #booking_mode IN (:mode_a, :mode_b)",
+            ExpressionAttributeNames={"#clicks": "external_clicks", "#status": "status", "#booking_mode": "booking_mode"},
+            ExpressionAttributeValues={
+                ":one": 1,
+                ":live": Status.live.value,
+                ":mode_a": EXTERNAL_BOOKING_MODES[0],
+                ":mode_b": EXTERNAL_BOOKING_MODES[1],
+            },
+        )
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("ConditionalCheckFailedException", "ResourceNotFoundException"):
+            return make_response(404, {"message": "No live external event to count."})
+        raise
+    return make_response(200, {"message": "Click recorded."})
+
 def update_event(request_data: UpdateEventRequest, organisation_slug: str, actor: str = "unknown"):
     logger.info(f"Updating Event: {request_data.model_dump}")
 
@@ -88,7 +118,7 @@ def update_event(request_data: UpdateEventRequest, organisation_slug: str, actor
 
     try:
         event_model = EventModel.model_validate({
-            **event_data.model_dump(mode="json", exclude_unset=True),
+            **event_data.model_dump(mode="json", exclude_unset=True, exclude=SERVER_ONLY_FIELDS),
             "updated_at":current_time,
             "organisation": organisation_slug,
         })
@@ -283,7 +313,7 @@ def create_event(request_data: CreateEventRequest, organisation_slug: str, actor
 
     event_data  = request_data.event
     event_model = EventModel.model_validate({
-        **event_data.model_dump(mode="json", exclude_unset=True),
+        **event_data.model_dump(mode="json", exclude_unset=True, exclude=SERVER_ONLY_FIELDS),
         "ksuid": str(event_data.ksuid) if event_data.ksuid else str(KsuidMs()),
         "organisation": organisation_slug,
         "booking_mode": event_data.booking_mode or BookingMode.hosted,
@@ -363,6 +393,12 @@ def lambda_handler(event, context):
         # ?preview (any value, or none) on GET /public/{organisation}/events/{ksuid}: include draft events.
         is_preview       = "preview" in (event.get("queryStringParameters") or {})
         actor            = event.get("requestContext", {}).get("accountId", "unknown")
+
+        # POST /public/{organisation}/events/{ksuid}/click
+        if http_method == "POST" and is_public:
+            if eventId and event.get("rawPath", "").endswith("/click"):
+                return record_external_click(organisationSlug, eventId)
+            return make_response(405, {"message": "Method not allowed."})
 
         # POST /{organisation}/events
         if http_method == "POST":

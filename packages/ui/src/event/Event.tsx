@@ -6,7 +6,7 @@ import NextLink from "next/link";
 import type { CSSProperties } from "react";
 import { format } from "date-fns";
 import { Node, generateHTML, type JSONContent } from "@tiptap/core";
-import { createEvent, EventModelType, getEventLink } from "@dance-engine/schemas/events";
+import { createEvent, EventModelType, getEventLink, getExternalDestination } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getEventTheme } from "./lib/organisationTheme";
 import type { DiscountPreview } from "./lib/discount";
@@ -483,7 +483,11 @@ export default function Event({
           ) : (
             <>
               {externalTicketsHref ? (
-                <EventExternalTickets ticketsHref={externalTicketsHref} label={event.external_cta_label} />
+                <EventExternalTickets
+                  ticketsHref={externalTicketsHref}
+                  destination={getExternalDestination(event)}
+                  label={event.external_cta_label}
+                />
               ) : (
                 <EventTicketing
                   event={event}

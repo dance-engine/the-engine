@@ -257,3 +257,60 @@ def test_new_event_is_hosted_by_default(create):
     assert response["statusCode"] == 201
     assert event_upsert.call_args.args[0].booking_mode == BookingMode.hosted
     location_upsert.assert_called_once()
+
+
+# --- Click counting ---
+
+from botocore.exceptions import ClientError  # noqa: E402
+
+
+def _click_api_event(raw_path="/public/demo/events/e1/click", method="POST"):
+    return {
+        "rawPath": raw_path,
+        "pathParameters": {"organisation": "demo", "ksuid": "e1"},
+        "requestContext": {"http": {"method": method}, "accountId": "anonymous"},
+        "headers": {},
+    }
+
+
+def test_click_adds_one_to_a_live_external_event():
+    table = mock.MagicMock()
+    with mock.patch.object(lambda_events, "db") as db:
+        db.Table.return_value = table
+        response = lambda_events.lambda_handler(_click_api_event(), None)
+    assert response["statusCode"] == 200
+    db.Table.assert_called_once_with("test-org-demo")
+    kwargs = table.update_item.call_args.kwargs
+    assert kwargs["Key"] == {"PK": "EVENT#e1", "SK": "EVENT#e1"}
+    assert kwargs["UpdateExpression"] == "ADD #clicks :one"
+    assert "#status = :live" in kwargs["ConditionExpression"]
+    assert {kwargs["ExpressionAttributeValues"][k] for k in (":mode_a", ":mode_b")} == {"listing", "external_tickets"}
+
+
+@pytest.mark.parametrize("code", ["ConditionalCheckFailedException", "ResourceNotFoundException"])
+def test_click_on_hosted_draft_or_missing_event_is_not_counted(code):
+    table = mock.MagicMock()
+    table.update_item.side_effect = ClientError({"Error": {"Code": code, "Message": ""}}, "UpdateItem")
+    with mock.patch.object(lambda_events, "db") as db:
+        db.Table.return_value = table
+        response = lambda_events.lambda_handler(_click_api_event(), None)
+    assert response["statusCode"] == 404
+
+
+def test_other_public_posts_are_refused():
+    with mock.patch.object(lambda_events, "db") as db:
+        response = lambda_events.lambda_handler(_click_api_event(raw_path="/public/demo/events/e1"), None)
+    assert response["statusCode"] == 405
+    db.Table.return_value.update_item.assert_not_called()
+
+
+def test_clients_cannot_set_the_click_count(create):
+    run, event_upsert, _ = create
+    run(location={"name": "Hall"}, external_clicks=9999)
+    saved = event_upsert.call_args.args[0]
+    assert saved.external_clicks is None
+
+
+def test_click_count_is_not_public():
+    event = _event(booking_mode="listing", external_url="https://organiser.example/e", external_clicks=5)
+    assert "external_clicks" not in event.to_public().model_dump()

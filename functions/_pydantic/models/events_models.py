@@ -18,27 +18,6 @@ class LocationObject(BaseModel):
     lng: Optional[float] = None
 
 
-class Status(Enum):
-    draft = 'draft'
-    live = 'live'
-    archived = 'archived'
-    outdated = 'outdated'
-
-
-class CategoryEnum(Enum):
-    congress = 'congress'
-    workshop = 'workshop'
-    party = 'party'
-    class_ = 'class'
-    lecture = 'lecture'
-
-
-class BookingMode(Enum):
-    hosted = 'hosted'
-    listing = 'listing'
-    external_tickets = 'external_tickets'
-
-
 class EventThemeObject(BaseModel):
     inherit_organisation_theme: Optional[bool] = True
     css_vars: Optional[str] = None
@@ -48,6 +27,27 @@ class EventThemeObject(BaseModel):
     colour_background_light: Optional[str] = None
     colour_surface_light: Optional[str] = None
     colour_surface_dark: Optional[str] = None
+
+
+class Status(Enum):
+    draft = 'draft'
+    live = 'live'
+    archived = 'archived'
+    outdated = 'outdated'
+
+
+class BookingMode(Enum):
+    hosted = 'hosted'
+    listing = 'listing'
+    external_tickets = 'external_tickets'
+
+
+class CategoryEnum(Enum):
+    congress = 'congress'
+    workshop = 'workshop'
+    party = 'party'
+    class_ = 'class'
+    lecture = 'lecture'
 
 
 class EventObject(BaseModel):
@@ -67,10 +67,16 @@ class EventObject(BaseModel):
         description='How people book: hosted (our checkout), listing (card links straight to external_url) or external_tickets (our page, tickets bought at external_url). Missing means hosted.',
     )
     external_url: Optional[str] = Field(
-        None, description='Where listing and external_tickets events send people. Must be https.'
+        None,
+        description='Where listing and external_tickets events send people. Must be https.',
     )
     external_cta_label: Optional[str] = Field(
-        None, description="Button text for external_tickets events, e.g. 'Book on Fatsoma'."
+        None,
+        description="Button text for external_tickets events, e.g. 'Book on Fatsoma'.",
+    )
+    external_clicks: Optional[int] = Field(
+        None,
+        description="How many times people followed this external event's link. Counted by the API, never set by clients.",
     )
     theme: Optional[EventThemeObject] = None
     name: str = Field(..., description='The name of the event.', min_length=2)
@@ -108,10 +114,12 @@ class EventObjectPublic(BaseModel):
         description='How people book: hosted (our checkout), listing (card links straight to external_url) or external_tickets (our page, tickets bought at external_url). Missing means hosted.',
     )
     external_url: Optional[str] = Field(
-        None, description='Where listing and external_tickets events send people. Must be https.'
+        None,
+        description='Where listing and external_tickets events send people. Must be https.',
     )
     external_cta_label: Optional[str] = Field(
-        None, description="Button text for external_tickets events, e.g. 'Book on Fatsoma'."
+        None,
+        description="Button text for external_tickets events, e.g. 'Book on Fatsoma'.",
     )
     theme: Optional[EventThemeObject] = None
     entity_type: Optional[str] = None

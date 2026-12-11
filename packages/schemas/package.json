@@ -11,6 +11,9 @@
     "./events": {
       "default": "./dist/eventSchema.js"
     },
+    "./eventLinks": {
+      "default": "./dist/eventLinks.js"
+    },
     "./location": {
       "default": "./dist/locationSchema.js"
     },

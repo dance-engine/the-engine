@@ -1,7 +1,7 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
 import useSWR from 'swr';
-import {createEvent} from '@dance-engine/schemas/events';
+import {createEvent, getEventLink} from '@dance-engine/schemas/events';
 import Link from 'next/link';
 import useEmblaCarousel from 'embla-carousel-react';
 import { LuCalendarClock } from 'react-icons/lu';
@@ -62,23 +62,33 @@ export default function EventList({ fallbackData, org, event_ksuid, theme}: { fa
           <div className={`flex gap-6 ${!canScrollPrev && !canScrollNext ? 'justify-center' : ''}`}>
             {events.map((event) => {
               const isDateTbc = isTbcDateValue(event.starts_at);
+              // "Redirect to Event Site" events open the organiser's site in a new tab; the card looks the same.
+              const link = getEventLink(event);
+              const cardProps = {
+                style: {'--image-url': `url(${event.banner})`} as React.CSSProperties,
+                className: 'mb-12 rounded-lg bg-[image:var(--image-url)] flex items-end bg-cover bg-center aspect-square min-w-0 w-full max-h-64',
+              };
+              const cardContent = (
+                <div className='p-3 w-full bg-black/50 rounded-b-lg '>
+                  {event.category && <div className='flex gap-1 flex-wrap'>
+                    {event.category.map((cat) => {return (<span key={cat} className='bg-cerise-on-light text-white text-xs px-2 py-0 rounded-full'>{cat}</span>)})}
+                  </div>}
+                  <h2 className='text-xl font-bold mt-2'>{event.name}</h2>
+                  <p className=''>
+                    {isDateTbc
+                      ? 'TBC'
+                      : `${format(event.starts_at, 'do MMM yyyy, HH:mm')} - ${format(event.ends_at, 'HH:mm')}`}
+                  </p>
+                </div>
+              );
 
               return (
                 <div key={event.ksuid} className="flex-[0_0_88%] sm:flex-[0_0_52%] lg:flex-[0_0_38%] max-w-64 ">
-                  <Link href={`/events/${event.ksuid}`} style={{'--image-url': `url(${event.banner})`} as React.CSSProperties}
-                    className='mb-12 rounded-lg bg-[image:var(--image-url)] flex items-end bg-cover bg-center aspect-square min-w-0 w-full max-h-64'>
-                    <div className='p-3 w-full bg-black/50 rounded-b-lg '>
-                      {event.category && <div className='flex gap-1 flex-wrap'>
-                        {event.category.map((cat) => {return (<span key={cat} className='bg-cerise-on-light text-white text-xs px-2 py-0 rounded-full'>{cat}</span>)})}
-                      </div>}
-                      <h2 className='text-xl font-bold mt-2'>{event.name}</h2>
-                      <p className=''>
-                        {isDateTbc
-                          ? 'TBC'
-                          : `${format(event.starts_at, 'do MMM yyyy, HH:mm')} - ${format(event.ends_at, 'HH:mm')}`}
-                      </p>
-                    </div>
-                  </Link>
+                  {link.external ? (
+                    <a href={link.href} target="_blank" rel="noopener noreferrer" {...cardProps}>{cardContent}</a>
+                  ) : (
+                    <Link href={link.href} {...cardProps}>{cardContent}</Link>
+                  )}
                 </div>
               )
             })}

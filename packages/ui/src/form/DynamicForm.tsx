@@ -1,6 +1,6 @@
 'use client'
 import React, { useEffect } from "react";
-import { useForm, FieldValues, Controller,} from "react-hook-form";
+import { useForm, FieldValues, Controller, Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import getInnerSchema from '@dance-engine/utils/getInnerSchema'
 
@@ -132,7 +132,22 @@ function transformFormDataForSubmit(
 }
 
 
+// Fields whose showWhen says they're hidden for these values.
+const getHiddenFields = (fields: string[], metadata: MetaData | undefined, values: FieldValues): string[] =>
+  fields.filter((field) => {
+    const showWhen = getFieldMetadata(metadata, field)?.showWhen;
+    return Boolean(showWhen && !showWhen(values));
+  });
+
 const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schema, resolverSchema, metadata, onSubmit, onValuesChange, MapComponent, data, persistKey, orgSlug}) => {
+  // Hidden fields (showWhen) are left out before validating, so a value left behind in a field you can't
+  // see, e.g. an empty location after switching an event to "Redirect to Event Site", can't block saving.
+  // They're left out of what's submitted too.
+  const hiddenFieldsAwareResolver: Resolver<FieldValues> = (values, context, options) => {
+    const visibleValues = { ...values };
+    getHiddenFields(Object.keys(schema.shape), metadata, values).forEach((field) => delete visibleValues[field]);
+    return zodResolver(resolverSchema ?? schema)(visibleValues, context, options);
+  };
   const {
     register,
     control,
@@ -144,7 +159,7 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
     formState: { errors, isDirty, dirtyFields},
   } = useForm<FieldValues>({ 
     defaultValues: data,
-    resolver: zodResolver(resolverSchema ?? schema) 
+    resolver: hiddenFieldsAwareResolver,
   });
 
   const presignedUrlEndpoint = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/{org}/generate-presigned-url`.replace('/{org}',`/${orgSlug}`)
@@ -178,6 +193,10 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
   }, [watchedValues, dirtyFields, setValue, onValuesChange]);
   
   const fields = Object.keys(schema.shape);
+  const hiddenFields = getHiddenFields(fields, metadata, watchedValues);
+  const unshownErrorFields = Object.keys(errors).filter((field) =>
+    !fields.includes(field) || hiddenFields.includes(field) || getFieldMetadata(metadata, field)?.hidden
+  );
   
 
   return (
@@ -340,6 +359,15 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
           </div>
         );
       })}
+
+      {/* Errors on fields that aren't drawn would otherwise stop Save with no visible reason. */}
+      {unshownErrorFields.length > 0 && (
+        <p className="text-red-600 text-sm" role="alert">
+          Can&apos;t save yet: check {unshownErrorFields.map((field) => labelFromSnake(field)).join(", ")}.
+          {unshownErrorFields.map((field) => errors[field]?.message).filter(Boolean).length > 0 &&
+            ` (${unshownErrorFields.map((field) => errors[field]?.message).filter(Boolean).join("; ")})`}
+        </p>
+      )}
 
       <button type="submit" className="bg-cerise-on-light text-white py-2 px-4 rounded-md mt-3">
         Save

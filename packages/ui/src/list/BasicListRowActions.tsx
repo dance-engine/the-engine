@@ -4,6 +4,7 @@ import DestructiveButton from '../general/DestructiveButton'
 import { MdDeleteForever, MdImage, MdInventory2, MdModeEdit, MdPalette } from 'react-icons/md'
 import { LuPackage } from 'react-icons/lu'
 import { IoTicketOutline } from 'react-icons/io5'
+import { isHostedEvent, type BookingMode } from '@dance-engine/schemas/events'
 
 type BasicListRowActionsProps = {
   entity: string
@@ -32,11 +33,16 @@ const BasicListRowActions: React.FC<BasicListRowActionsProps> = ({
   layout = 'row',
   onDelete,
 }) => {
+  // Tickets and bundles only apply when we sell the tickets; a theme only when the event has a page on our site.
+  const isEvent = entity === 'EVENT'
+  const bookingMode = record.booking_mode as BookingMode | undefined
+  const sellsTicketsHere = isEvent && isHostedEvent({ booking_mode: bookingMode })
+  const hasOwnPage = isEvent && bookingMode !== 'listing'
   const destructiveIcon = destructiveActionLabel === 'Delete' ? <MdDeleteForever className='h-5 w-5' /> : <MdInventory2 className='h-5 w-5' />
 
   return (
     <ActionRow layout={layout}>
-      {entity === 'EVENT' && (
+      {sellsTicketsHere && (
         <ActionIconButton
           href={`/${entityTypeSlug}/${record.ksuid}/bundles`}
           label={`Manage Bundles`}
@@ -44,7 +50,7 @@ const BasicListRowActions: React.FC<BasicListRowActionsProps> = ({
           icon={<LuPackage className='h-5 w-5' />}
         />
       )}
-      {entity === 'EVENT' && (
+      {sellsTicketsHere && (
         <ActionIconButton
           href={`/${entityTypeSlug}/${record.ksuid}/tickets`}
           label={`Manage Tickets`}
@@ -52,7 +58,7 @@ const BasicListRowActions: React.FC<BasicListRowActionsProps> = ({
           icon={<IoTicketOutline className='h-5 w-5' />}
         />
       )}
-      {entity === 'EVENT' && (
+      {hasOwnPage && (
         <ActionIconButton
           href={`/${entityTypeSlug}/${record.ksuid}/theme`}
           label={`Manage Theme`}

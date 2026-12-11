@@ -67,11 +67,9 @@ export const eventSchema = z.object({
   version: z.coerce.number().optional().describe("Version Number")
 });
 
-export type BookingMode = "hosted" | "listing" | "external_tickets";
-
-// Events created before external events existed have no booking_mode: they are hosted.
-export const isHostedEvent = (event: { booking_mode?: BookingMode | null }) =>
-  !event.booking_mode || event.booking_mode === "hosted";
+// Plain helpers live in eventLinks.ts, which has no 'use client', so server components can call them too.
+export { isHostedEvent, getEventLink, type BookingMode } from "./eventLinks.js";
+import { isHostedEvent, type BookingMode } from "./eventLinks.js";
 
 // A listing ("Redirect to Event Site") sends people to the organiser's site, so it has no page of its own here.
 const hasOwnPage = (event: { booking_mode?: BookingMode }) => event.booking_mode !== "listing";

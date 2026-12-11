@@ -50,6 +50,13 @@ export default function Header({ links, org }: HeaderProps) {
             // The underline goes on the label span (*:), because an underline on the link doesn't reach
             // into its inline-block label.
             currentClassName="text-(--menu-fg) hover:bg-(--menu-hover-bg) hover:text-(--menu-hover-fg) *:underline *:decoration-(--mlf-current) *:decoration-2 *:underline-offset-8"
+            // A button link to the current page: on desktop, the button's pill unfilled and outlined in red instead,
+            // the same size as the button (the outline is an inset ring), so the menu doesn't shift between pages.
+            // In the phone menu (a list), the red underline as for other links.
+            currentButtonLinkClassName="text-(--menu-fg) hover:bg-(--menu-hover-bg) hover:text-(--menu-hover-fg) *:underline *:decoration-(--mlf-current) *:decoration-2 *:underline-offset-8 md:mx-4 md:my-1.5 md:rounded-full md:px-6 md:ring-2 md:ring-(--mlf-current) md:ring-inset md:*:no-underline"
+            // "Show as a button" links: a pill (fully rounded ends; the default button has slightly rounded corners),
+            // with a clear gap either side so a neighbouring link's hover block (the same colour) doesn't run into it.
+            buttonLinkClassName="bg-(--menu-hover-bg) text-(--menu-hover-fg) hover:brightness-110 md:mx-4 md:my-1.5 md:rounded-full md:px-6"
             colours={{ ...defaults, background: "var(--mlf-menu-bg)", text: "var(--mlf-menu-fg)" }}
           />
         )}

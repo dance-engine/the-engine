@@ -44,7 +44,9 @@ export type GridSectionItem =
   | { _key: string; _type: "faqSection"; heading?: string; headingSize?: string; items?: Array<{ _key: string; question?: string; answer?: PlainOrRichTextValue }> }
   // "item" is the ksuid of one of the organisation's own items; the card's name, description and prices come from
   // Dance Engine. The heading and body are the section's own text, shown beside the card.
-  | { _key: string; _type: "itemPurchaseSection"; item?: string; eyebrow?: string; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; cardPosition?: "left" | "right"; buttonLabel?: string };
+  | { _key: string; _type: "itemPurchaseSection"; item?: string; eyebrow?: string; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; cardPosition?: "left" | "right"; buttonLabel?: string }
+  // A third-party embed: pasted embed code (run in an isolated frame) or a web address shown in a frame.
+  | { _key: string; _type: "embedSection"; eyebrow?: string; heading?: string; headingSize?: string; body?: PortableTextBlock[]; embedType?: "code" | "url"; code?: string; url?: string; height?: number; width?: "narrow" | "wide"; background?: string };
 
 // Sections without a colour of their own also carry an optional "background" (one of the org's theme colours),
 // applied by SanityPage around the section; see sectionBackground in components/content/themes/shared.ts.

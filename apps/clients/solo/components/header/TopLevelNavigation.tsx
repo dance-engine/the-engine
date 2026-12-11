@@ -43,6 +43,8 @@ type TopLevelNavigationProps = {
   currentClassName?: string;
   /** Classes for links marked "Show as a button". Defaults to a rounded block in the hover colours. */
   buttonLinkClassName?: string;
+  /** Classes for a "Show as a button" link to the current page. Defaults to currentClassName. */
+  currentButtonLinkClassName?: string;
 };
 
 export default function TopLevelNavigation({
@@ -53,6 +55,7 @@ export default function TopLevelNavigation({
   align = "center",
   currentClassName = "bg-pear-logo text-slate-950",
   buttonLinkClassName = "bg-(--menu-hover-bg) text-(--menu-hover-fg) hover:brightness-110 md:mx-2 md:my-1.5 md:rounded-md",
+  currentButtonLinkClassName,
 }: TopLevelNavigationProps) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = useState(false);
@@ -103,7 +106,9 @@ export default function TopLevelNavigation({
             const isCurrent = pathname === link.href;
 
             return (
-              <li key={link.key}>
+              // On desktop each item stretches to the row's height (a button link's margins make the row taller),
+              // and its link fills the item with the label centred, so text links line up with buttons.
+              <li key={link.key} className="md:flex">
                 <Link
                   href={link.href}
                   target={link.external ? "_blank" : undefined}
@@ -111,9 +116,9 @@ export default function TopLevelNavigation({
                   // Same-page #anchor links don't change the pathname, so close the mobile menu here too.
                   onClick={() => setIsOpen(false)}
                   aria-current={isCurrent ? "page" : undefined}
-                  className={`block px-4 py-3 ${textSizeClassName} font-semibold transition-colors md:py-2.5 ${
+                  className={`block px-4 py-3 ${textSizeClassName} font-semibold transition-colors md:flex md:items-center md:py-2.5 ${
                     isCurrent
-                      ? currentClassName
+                      ? (link.button && currentButtonLinkClassName) || currentClassName
                       : link.button
                         ? buttonLinkClassName
                         : "text-(--menu-fg) hover:bg-(--menu-hover-bg) hover:text-(--menu-hover-fg)"

@@ -4,7 +4,7 @@ import { HelpTooltipBooleanInput } from "./HelpTooltipBooleanInput";
 import { ItemPickerInput } from "./ItemPickerInput";
 import { convertPlainTextFields } from "./PlainTextToBlocksInput";
 import { videoEmbedUrl } from "@dance-engine/utils/video-embed";
-import { BulbOutlineIcon, ImagesIcon, TagIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
+import { BulbOutlineIcon, CodeIcon, ImagesIcon, TagIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
 
 // "Background colour" for sections that have no colour of their own: one of the org's theme colours
 // (core app → Settings → Theme), or left empty for the theme's usual look. Text colours follow automatically.
@@ -756,6 +756,7 @@ const sectionGrid = defineType({
         defineArrayMember({ type: "testimonialsSection" }),
         defineArrayMember({ type: "faqSection" }),
         defineArrayMember({ type: "itemPurchaseSection" }),
+        defineArrayMember({ type: "embedSection" }),
       ],
     }),
     backgroundField(),
@@ -781,6 +782,7 @@ const columnSectionMembers = () => [
   defineArrayMember({ type: "testimonialsSection" }),
   defineArrayMember({ type: "faqSection" }),
   defineArrayMember({ type: "itemPurchaseSection" }),
+  defineArrayMember({ type: "embedSection" }),
 ];
 
 const sectionCount = (sections: unknown) => {
@@ -1094,6 +1096,84 @@ const itemPurchaseSection = defineType({
   },
 });
 
+const embedSection = defineType({
+  name: "embedSection",
+  title: "Embed",
+  type: "object",
+  icon: CodeIcon,
+  fields: [
+    eyebrowField(),
+    defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
+    defineField({ name: "body", title: "Introduction", type: "blockContent" }),
+    defineField({
+      name: "embedType",
+      title: "What to embed",
+      type: "string",
+      initialValue: "code",
+      options: {
+        layout: "radio",
+        list: [
+          { title: "Embed code: paste the code a service gives you (e.g. Fillout's \"Standard\" embed)", value: "code" },
+          { title: "Web address: show a page in a frame", value: "url" },
+        ],
+      },
+    }),
+    defineField({
+      name: "code",
+      title: "Embed code",
+      description: "Paste the HTML exactly as given. It runs in its own frame, which grows to fit what it shows.",
+      type: "text",
+      rows: 8,
+      hidden: ({ parent }) => parent?.embedType === "url",
+      validation: (rule) => rule.custom((value, context) => {
+        const parent = context.parent as { embedType?: string } | undefined;
+        return parent?.embedType !== "url" && !value?.trim() ? "Paste the embed code." : true;
+      }),
+    }),
+    defineField({
+      name: "url",
+      title: "Web address",
+      description: "The page to show, e.g. a Fillout form's share link. Some sites don't allow being shown in a frame.",
+      type: "url",
+      hidden: ({ parent }) => parent?.embedType !== "url",
+      validation: (rule) => rule.uri({ scheme: ["https"] }).custom((value, context) => {
+        const parent = context.parent as { embedType?: string } | undefined;
+        return parent?.embedType === "url" && !value ? "Add the web address." : true;
+      }),
+    }),
+    defineField({
+      name: "height",
+      title: "Height (pixels)",
+      description: "For a web address, how tall the frame is (600 if empty). For embed code, how tall it starts before it grows to fit.",
+      type: "number",
+      validation: (rule) => rule.min(100).max(5000).integer(),
+    }),
+    defineField({
+      name: "width",
+      title: "Width",
+      type: "string",
+      initialValue: "narrow",
+      options: {
+        layout: "radio",
+        direction: "horizontal",
+        list: [
+          { title: "Narrow (suits forms)", value: "narrow" },
+          { title: "Wide", value: "wide" },
+        ],
+      },
+    }),
+    backgroundField(),
+  ],
+  preview: {
+    select: { title: "heading", embedType: "embedType", url: "url" },
+    prepare: ({ title, embedType, url }) => ({
+      title: title || "Embed",
+      subtitle: embedType === "url" ? url || "Web address" : "Embed code",
+    }),
+  },
+});
+
 const site = defineType({
   name: "site",
   title: "Site settings",
@@ -1136,9 +1216,9 @@ const page = defineType({
     defineField({ name: "title", title: "Page title", type: "string", group: "settings", validation: (rule) => rule.required() }),
     defineField({ name: "slug", title: "Page address", type: "slug", group: "settings", options: { source: "title" }, validation: (rule) => rule.required() }),
     defineField({ name: "seoDescription", title: "Search description", type: "text", group: "settings", rows: 3 }),
-    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", group: "content", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "logoCarouselSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" }), defineArrayMember({ type: "itemPurchaseSection" })] }),
+    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", group: "content", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "logoCarouselSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" }), defineArrayMember({ type: "itemPurchaseSection" }), defineArrayMember({ type: "embedSection" })] }),
   ],
   preview: { select: { title: "title", subtitle: "slug.current" } },
 });
 
-export const schemaTypes = [blockContent, heroButton, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, logo, logoCarouselSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, itemPurchaseSection, site, page];
+export const schemaTypes = [blockContent, heroButton, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, logo, logoCarouselSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, itemPurchaseSection, embedSection, site, page];

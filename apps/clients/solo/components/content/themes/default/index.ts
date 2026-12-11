@@ -1,5 +1,6 @@
 import type { DefaultTheme } from "../types";
 import CallToActionSection from "./CallToActionSection";
+import EmbedSection from "./EmbedSection";
 import EventListSection from "./EventListSection";
 import FaqSection from "./FaqSection";
 import Header from "./Header";
@@ -40,6 +41,7 @@ const defaultTheme = {
     faqSection: FaqSection,
     eventListSection: EventListSection,
     itemPurchaseSection: ItemPurchaseSection,
+    embedSection: EmbedSection,
   },
 
   // Sub-themes, chosen in Edge Config as "default--<variant>". Each must also be listed in solo-themes.ts.

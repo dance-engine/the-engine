@@ -66,3 +66,21 @@ def get_organisation_settings(organisationSlug: str, db, OrganisationModel, ORG_
         raise Exception
 
     return OrganisationModel.model_validate(result)
+
+def is_external_event(table, event_ksuid: str | None) -> bool:
+    """
+    True when the event's tickets are sold somewhere else (booking_mode "listing" or "external_tickets"),
+    so it must not get items, bundles or checkouts. Events without a booking_mode are hosted.
+    A missing event returns False, leaving "not found" handling to the caller as before.
+    """
+    if not event_ksuid:
+        return False
+    key = f"EVENT#{event_ksuid}"
+    stored = table.get_item(
+        Key={"PK": key, "SK": key},
+        ProjectionExpression="#pk, #booking_mode",
+        ExpressionAttributeNames={"#pk": "PK", "#booking_mode": "booking_mode"},
+    ).get("Item")
+    if not stored:
+        return False
+    return stored.get("booking_mode") not in (None, "hosted")

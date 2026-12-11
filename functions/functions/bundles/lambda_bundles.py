@@ -17,7 +17,7 @@ import stripe
 sys.path.append(os.path.dirname(__file__))
 from _shared.parser import parse_event
 from _shared.DecimalEncoder import DecimalEncoder
-from _shared.helpers import make_response, get_organisation_settings
+from _shared.helpers import make_response, get_organisation_settings, is_external_event
 from _shared.stripe_catalog import create_stripe_catalog, rollback_stripe_created
 from _pydantic.models.bundles_models import BundleObject, BundleResponse, CreateBundleRequest, BundleListResponse, BundleResponsePublic, BundleListResponsePublic, UpdateBundleRequest, PublishBundlesRequest, Status
 from _pydantic.models.models_extended import BundleModel, OrganisationModel
@@ -212,6 +212,9 @@ def create(request: CreateBundleRequest, organisationSlug: str, eventId: str, ac
 
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
     table = db.Table(TABLE_NAME)
+    if is_external_event(table, eventId):
+        return make_response(409, {"message": "Tickets for this event are sold elsewhere, so it can't have bundles."})
+
     logger.info(f"Adding bundle(s) for {eventId} of {organisationSlug} into {TABLE_NAME}")
 
     current_time = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
@@ -275,6 +278,9 @@ def publish(request: PublishBundlesRequest, organisationSlug: str, eventId: str,
 
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
     table = db.Table(TABLE_NAME)
+    if is_external_event(table, eventId):
+        return make_response(409, {"message": "Tickets for this event are sold elsewhere, so it can't have bundles."})
+
     logger.info(f"Publishing bundles for {eventId} of {organisationSlug}")
 
     current_time = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')

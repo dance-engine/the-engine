@@ -6,7 +6,7 @@ import NextLink from "next/link";
 import type { CSSProperties } from "react";
 import { format } from "date-fns";
 import { Node, generateHTML, type JSONContent } from "@tiptap/core";
-import { createEvent, EventModelType } from "@dance-engine/schemas/events";
+import { createEvent, EventModelType, getEventLink, getExternalDestination } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getEventTheme } from "./lib/organisationTheme";
 import type { DiscountPreview } from "./lib/discount";
@@ -18,6 +18,7 @@ import {
 import EventHeroBanner from "./EventHeroBanner";
 import EventFactsPanel from "./EventFactsPanel";
 import EventTicketing from "./EventTicketing";
+import EventExternalTickets from "./EventExternalTickets";
 import MediaFilmStrip from "./MediaFilmStrip";
 // import EventFooter from "./EventFooter";
 import DevThemeDebug from "./DevThemeDebug";
@@ -382,9 +383,11 @@ export default function Event({
   const effectiveEndDate = hasInconsistentDateRange ? undefined : endDate;
   const hasEventPassed = isDateTbc ? false : effectiveEndDate ? effectiveEndDate <= now : false;
   const hasTicketItems = Object.values(event.items || {}).some((item) => Boolean(item));
+  // "External Sales Platform" events: tickets are bought on another site, not through our checkout.
+  const externalTicketsHref = getEventLink(event).ticketsHref;
   const isFutureEvent = isDateTbc ? false : startDate ? startDate > now : false;
-  const canBook = !isDateTbc && hasTicketItems && !hasEventPassed;
-  const showWaitlistCta = isDateTbc || (!hasTicketItems && isFutureEvent);
+  const canBook = !isDateTbc && (hasTicketItems || Boolean(externalTicketsHref)) && !hasEventPassed;
+  const showWaitlistCta = !externalTicketsHref && (isDateTbc || (!hasTicketItems && isFutureEvent));
   // const hasEventPassed = false;
 
   if (debugEventState && typeof window !== "undefined") {
@@ -479,15 +482,23 @@ export default function Event({
             </div>
           ) : (
             <>
-              <EventTicketing
-                event={event}
-                org={org}
-                hasTicketItems={hasTicketItems}
-                isFutureEvent={isFutureEvent}
-                salesDisabled={preview}
-                discountCode={discountCode}
-                discount={discount}
-              />
+              {externalTicketsHref ? (
+                <EventExternalTickets
+                  ticketsHref={externalTicketsHref}
+                  destination={getExternalDestination(event)}
+                  label={event.external_cta_label}
+                />
+              ) : (
+                <EventTicketing
+                  event={event}
+                  org={org}
+                  hasTicketItems={hasTicketItems}
+                  isFutureEvent={isFutureEvent}
+                  salesDisabled={preview}
+                  discountCode={discountCode}
+                  discount={discount}
+                />
+              )}
               <section className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
                 <div
                   className="p-6"

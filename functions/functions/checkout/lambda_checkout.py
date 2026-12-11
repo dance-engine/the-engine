@@ -75,18 +75,25 @@ def _event_capacity_mutation(table, *,
                              remaining_capacity_delta: int,
                              current_time: str,
                              require_remaining_at_least: int | None = None,
-                             number_sold_delta: int | None = None):
+                             number_sold_delta: int | None = None,
+                             require_hosted: bool = False):
     """
-
+    require_hosted: only change the event if we sell its tickets (booking_mode missing or "hosted").
+    It is part of the same condition as the capacity check, so it can't race with an edit to the event.
     """
     extra_names = {"#remaining_capacity": "remaining_capacity"}
     extra_values = {}
     add_fields = {"reserved", "remaining_capacity"}
 
-    condition_expr = None
+    conditions = []
     if require_remaining_at_least is not None:
-        condition_expr = "attribute_exists(#remaining_capacity) AND #remaining_capacity >= :min"
+        conditions.append("attribute_exists(#remaining_capacity) AND #remaining_capacity >= :min")
         extra_values[":min"] = int(require_remaining_at_least)
+    if require_hosted:
+        conditions.append("(attribute_not_exists(#booking_mode) OR #booking_mode = :hosted)")
+        extra_names["#booking_mode"] = "booking_mode"
+        extra_values[":hosted"] = "hosted"
+    condition_expr = " AND ".join(conditions) if conditions else None
 
     model_data = {
             "name": "placeholder", 
@@ -114,6 +121,13 @@ def _event_capacity_mutation(table, *,
         only_set_once={"created_at", "organisation", "ksuid", "name", "event_slug", "status"}
     )
     return result
+
+def _is_external_event(old_item) -> bool:
+    """old_item is the raw DynamoDB item returned when the reservation condition fails."""
+    if not isinstance(old_item, dict):
+        return False
+    mode = (old_item.get("booking_mode") or {}).get("S")
+    return mode is not None and mode != "hosted"
 
 def start(validated_request: CreateCheckoutRequest, organisation_slug: str, actor: str):
     logger.info("Starting checkout process for organisation: %s", organisation_slug)
@@ -180,13 +194,16 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             reserved_delta=1, 
             remaining_capacity_delta=-1, 
             current_time=current_time, 
-            require_remaining_at_least=1
+            require_remaining_at_least=1,
+            require_hosted=True
         ) if event_ksuid else None
 
         logger.info(f"Event capacity mutation result: {result}")
 
         if result and result.failed:
             f = result.failures[0]
+            if _is_external_event(f.old_item):
+                return make_response(409, {"message": "Tickets for this event are not sold here."})
             if f.inferred == "remaining_capacity_insufficient":
                 return make_response(409, {"message": "Event is at capacity."})
             if f.inferred == "version_conflict":

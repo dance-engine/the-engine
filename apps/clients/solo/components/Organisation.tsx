@@ -1,7 +1,7 @@
 'use client';
 import Link from 'next/link';
 import useSWR from 'swr';
-import type {EventType} from '@dance-engine/schemas/events'
+import {getEventLink, type EventType} from '@dance-engine/schemas/events'
 
 const fetcher = (url: string) => fetch(url).then(res => res.json());
 type EventTypeExtended = EventType & {event_slug: string }
@@ -19,11 +19,13 @@ export default function Organisation({ fallbackData, org, theme}: { fallbackData
     <h2 className='text-2xl '>Events</h2>
     {/* {org}:{theme} */}
     { data.events.map((event: EventTypeExtended) => {
+      const link = getEventLink(event)
+      const className = 'rounded bg-cerise-logo px-4 py-1 text-white'
       return <div key={event.ksuid} className='flex items-center justify-between gap-4 w-full mb-2'>
         <h2 className='text-xl'>{event.name}</h2>
-        <Link href={`/events/${event.ksuid}`} className='rounded bg-cerise-logo px-4 py-1 text-white'>
-          View
-        </Link>
+        {link.external
+          ? <a href={link.href} target="_blank" rel="noopener noreferrer" className={className}>View</a>
+          : <Link href={link.href} className={className}>View</Link>}
       </div>
     })}
     {/* <pre>{JSON.stringify(events, null, 2)}</pre> */}

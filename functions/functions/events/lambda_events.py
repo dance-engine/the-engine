@@ -19,7 +19,7 @@ from _shared.naming import getOrganisationTableName, generateSlug
 from _shared.helpers import make_response
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
 from _pydantic.dynamodb import VersionConflictError # pydantic layer
-from _pydantic.models.events_models import CreateEventRequest, UpdateEventRequest, DeleteEventRequest, EventListResponse, EventResponse, EventListResponsePublic, EventResponsePublic, EventObjectPublic, EventObject, LocationObject, Status, CategoryEnum
+from _pydantic.models.events_models import CreateEventRequest, UpdateEventRequest, DeleteEventRequest, EventListResponse, EventResponse, EventListResponsePublic, EventResponsePublic, EventObjectPublic, EventObject, LocationObject, Status, CategoryEnum, BookingMode
 from _pydantic.models.models_extended import EventModel, LocationModel
 from _pydantic.models.items_models import Status as ItemStatus
 from _pydantic.models.bundles_models import Status as BundleStatus
@@ -28,6 +28,9 @@ logger = logging.getLogger()
 logger.setLevel("INFO")
 
 PUBLIC_ITEM_STATUSES = {ItemStatus.live, ItemStatus.sold_out}
+# Counted by the API (record_external_click); ignored if a request sends them.
+SERVER_ONLY_FIELDS = {"external_clicks"}
+EXTERNAL_BOOKING_MODES = (BookingMode.listing.value, BookingMode.external_tickets.value)
 
 db = boto3.resource("dynamodb")
 eventbridge = boto3.client('events')
@@ -53,6 +56,54 @@ def _preprocess_event_item(item: dict) -> dict:
             pass
     return item
 
+def _booking_mode_change_conflict(table, event_model: EventModel) -> str | None:
+    """
+    An event that has sold or reserved tickets through us can't become an external event:
+    those customers would lose their event page and checkout.
+    Returns a message when the change must be refused, otherwise None.
+    """
+    if event_model.is_hosted:
+        return None
+
+    stored = table.get_item(Key={"PK": event_model.PK, "SK": event_model.SK}).get("Item")
+    if not stored:
+        return None
+
+    stored_mode = stored.get("booking_mode")
+    if stored_mode not in (None, BookingMode.hosted.value):
+        return None
+
+    if int(stored.get("number_sold") or 0) > 0 or int(stored.get("reserved") or 0) > 0:
+        return "This event has ticket sales, so it can't be changed to an external event."
+    return None
+
+def record_external_click(organisation_slug: str, event_id: str):
+    """
+    Count one click on a live external event's link (POST /public/{organisation}/events/{ksuid}/click).
+    The client site's /events/{ksuid}/go route calls this before redirecting. It's public, so the
+    number is a rough guide rather than an audited figure. Drafts aren't counted, so previews don't add up.
+    """
+    table = db.Table(ORG_TABLE_NAME_TEMPLATE.replace("org_name", organisation_slug))
+    key = f"EVENT#{event_id}"
+    try:
+        table.update_item(
+            Key={"PK": key, "SK": key},
+            UpdateExpression="ADD #clicks :one",
+            ConditionExpression="attribute_exists(PK) AND #status = :live AND #booking_mode IN (:mode_a, :mode_b)",
+            ExpressionAttributeNames={"#clicks": "external_clicks", "#status": "status", "#booking_mode": "booking_mode"},
+            ExpressionAttributeValues={
+                ":one": 1,
+                ":live": Status.live.value,
+                ":mode_a": EXTERNAL_BOOKING_MODES[0],
+                ":mode_b": EXTERNAL_BOOKING_MODES[1],
+            },
+        )
+    except ClientError as e:
+        if e.response["Error"]["Code"] in ("ConditionalCheckFailedException", "ResourceNotFoundException"):
+            return make_response(404, {"message": "No live external event to count."})
+        raise
+    return make_response(200, {"message": "Click recorded."})
+
 def update_event(request_data: UpdateEventRequest, organisation_slug: str, actor: str = "unknown"):
     logger.info(f"Updating Event: {request_data.model_dump}")
 
@@ -67,10 +118,14 @@ def update_event(request_data: UpdateEventRequest, organisation_slug: str, actor
 
     try:
         event_model = EventModel.model_validate({
-            **event_data.model_dump(mode="json", exclude_unset=True),
+            **event_data.model_dump(mode="json", exclude_unset=True, exclude=SERVER_ONLY_FIELDS),
             "updated_at":current_time,
             "organisation": organisation_slug,
         })
+
+        conflict = _booking_mode_change_conflict(table, event_model)
+        if conflict:
+            return make_response(409, {"message": conflict, "resource": event_model.PK})
 
         location_response = None
         if event_data.location:
@@ -258,15 +313,17 @@ def create_event(request_data: CreateEventRequest, organisation_slug: str, actor
 
     event_data  = request_data.event
     event_model = EventModel.model_validate({
-        **event_data.model_dump(mode="json", exclude_unset=True),
+        **event_data.model_dump(mode="json", exclude_unset=True, exclude=SERVER_ONLY_FIELDS),
         "ksuid": str(event_data.ksuid) if event_data.ksuid else str(KsuidMs()),
         "organisation": organisation_slug,
+        "booking_mode": event_data.booking_mode or BookingMode.hosted,
         "number_sold": 0,
         "created_at": current_time,
         "updated_at": current_time,
         "version": event_data.version or 0
         })
 
+    # Events that redirect to the organiser's site (listings) have no location.
     location_data  = event_data.location
     location_model = LocationModel.model_validate({
         **location_data.model_dump(mode="json", exclude_unset=True),
@@ -275,15 +332,19 @@ def create_event(request_data: CreateEventRequest, organisation_slug: str, actor
         "parent_event_ksuid": event_model.ksuid,
         "created_at": current_time,
         "updated_at": current_time
-        })
+        }) if location_data else None
 
     try:
         event_response = event_model.upsert(table,["event_slug", "created_at"])
-        location_response = location_model.upsert(table, ["created_at"])
+        location_response = location_model.upsert(table, ["created_at"]) if location_model else None
 
         if (
             (not event_response.success and event_response.error == "Version conflict")
-            or (not location_response.success and location_response.error == "Version conflict")
+            or (
+                location_response is not None
+                and not location_response.success
+                and location_response.error == "Version conflict"
+            )
         ):
             return make_response(409, {
                 "message": "Version conflict",
@@ -293,7 +354,7 @@ def create_event(request_data: CreateEventRequest, organisation_slug: str, actor
 
         if not event_response.success:
             raise RuntimeError(event_response.error or "Failed to upsert event")
-        if not location_response.success:
+        if location_response is not None and not location_response.success:
             raise RuntimeError(location_response.error or "Failed to upsert location")
 
         trigger_eventbridge_event(eventbridge,
@@ -332,6 +393,12 @@ def lambda_handler(event, context):
         # ?preview (any value, or none) on GET /public/{organisation}/events/{ksuid}: include draft events.
         is_preview       = "preview" in (event.get("queryStringParameters") or {})
         actor            = event.get("requestContext", {}).get("accountId", "unknown")
+
+        # POST /public/{organisation}/events/{ksuid}/click
+        if http_method == "POST" and is_public:
+            if eventId and event.get("rawPath", "").endswith("/click"):
+                return record_external_click(organisationSlug, eventId)
+            return make_response(405, {"message": "Method not allowed."})
 
         # POST /{organisation}/events
         if http_method == "POST":

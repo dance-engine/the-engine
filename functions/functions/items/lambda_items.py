@@ -17,7 +17,7 @@ import stripe
 sys.path.append(os.path.dirname(__file__))
 from _shared.parser import parse_event
 from _shared.DecimalEncoder import DecimalEncoder
-from _shared.helpers import make_response, get_organisation_settings
+from _shared.helpers import make_response, get_organisation_settings, is_external_event
 from _shared.stripe_catalog import create_stripe_catalog, rollback_stripe_created
 from _pydantic.models.items_models import CreateItemRequest, ItemObject, ItemResponse, ItemListResponse, ItemResponsePublic, ItemListResponsePublic, UpdateItemRequest, Status, PublishItemsRequest
 from _pydantic.models.models_extended import ItemModel, OrganisationModel, DynamoModel, EventModel
@@ -218,6 +218,9 @@ def create(request: CreateItemRequest, organisationSlug: str, eventId: str | Non
 
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
     table = db.Table(TABLE_NAME)
+    if is_external_event(table, eventId):
+        return make_response(409, {"message": "Tickets for this event are sold elsewhere, so it can't have items."})
+
     logger.info(f"Adding items for {eventId} of {organisationSlug} into {TABLE_NAME}")
 
     current_time = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
@@ -261,6 +264,9 @@ def publish_items(request: PublishItemsRequest, organisationSlug: str, eventId: 
 
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
     table = db.Table(TABLE_NAME)
+    if is_external_event(table, eventId):
+        return make_response(409, {"message": "Tickets for this event are sold elsewhere, so it can't have items."})
+
     logger.info(f"Publishing items for {eventId} of {organisationSlug}")
 
     current_time = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')

@@ -1,4 +1,7 @@
 import { headers } from "next/headers";
+import { redirect } from "next/navigation";
+import type { EventResponseType } from "@dance-engine/schemas/events";
+import { getEventLink, getExternalDestination } from "@dance-engine/schemas/eventLinks";
 import Event from "@dance-engine/ui/Event";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import Header from "@/components/header/Header";
@@ -40,6 +43,24 @@ export default async function EventPage({
     description:
       '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"No organisation found for this domain"}]}]}',
   } as OrganisationType);
+
+  // "Redirect to Event Site" events have no page here: send people straight to the organiser's site.
+  if (orgSlug !== "default-org") {
+    const eventResponse = await fetch(
+      `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/events/${ksuid}${preview ? "?preview" : ""}`,
+      { next: { revalidate: 30 } },
+    );
+    if (eventResponse.ok) {
+      const { event } = (await eventResponse.json()) as { event?: EventResponseType };
+      const link = event ? getEventLink(event) : undefined;
+      if (event && link?.external) {
+        // Normally via /go, which counts the click. /go only knows live events, so previews of a draft
+        // go straight to the organiser (uncounted) rather than ending up on a "not found" page.
+        const destination = preview ? getExternalDestination(event) : undefined;
+        redirect(destination ?? link.href);
+      }
+    }
+  }
 
   const discount =
     discountCode && org.account_id

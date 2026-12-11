@@ -44,6 +44,10 @@ Events:
           method: get
           documentation: ${file(functions/events/sls.events.doc.yml):Events.GETpub} 
       - httpApi:
+          path: /public/{organisation}/events/{ksuid}/click
+          method: post
+          documentation: ${file(functions/events/sls.events.doc.yml):Events.POSTclickpub}
+      - httpApi:
           path: /public/{organisation}/events
           method: get
           documentation: ${file(functions/events/sls.events.doc.yml):Events.GETallpub} 

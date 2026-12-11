@@ -77,6 +77,22 @@ EventObject:
           logo:
             type: string
             description: "Event-specific logo displayed over the event banner"
+          booking_mode:
+            type: string
+            enum:
+              - "hosted"
+              - "listing"
+              - "external_tickets"
+            description: "How people book: hosted (our checkout), listing (card links straight to external_url) or external_tickets (our page, tickets bought at external_url). Missing means hosted."
+          external_url:
+            type: string
+            description: "Where listing and external_tickets events send people. Must be https."
+          external_cta_label:
+            type: string
+            description: "Button text for external_tickets events, e.g. 'Book on Fatsoma'."
+          external_clicks:
+            type: integer
+            description: "How many times people followed this external event's link. Counted by the API, never set by clients."
           theme:
             $ref: "#/components/schemas/EventThemeObject"
           name:
@@ -165,6 +181,19 @@ EventObjectPublic:
           logo:
             type: string
             description: "Event-specific logo displayed over the event banner"
+          booking_mode:
+            type: string
+            enum:
+              - "hosted"
+              - "listing"
+              - "external_tickets"
+            description: "How people book: hosted (our checkout), listing (card links straight to external_url) or external_tickets (our page, tickets bought at external_url). Missing means hosted."
+          external_url:
+            type: string
+            description: "Where listing and external_tickets events send people. Must be https."
+          external_cta_label:
+            type: string
+            description: "Button text for external_tickets events, e.g. 'Book on Fatsoma'."
           theme:
             $ref: "#/components/schemas/EventThemeObject"
           entity_type:

@@ -1,6 +1,5 @@
 import { defineArrayMember, defineField, defineType } from "sanity";
 import { MenuJumpSelectInput } from "./MenuJumpSelectInput";
-import { ExcerptPickerInput } from "./ExcerptPickerInput";
 import { HelpTooltipBooleanInput } from "./HelpTooltipBooleanInput";
 import { ItemPickerInput } from "./ItemPickerInput";
 import { convertPlainTextFields } from "./PlainTextToBlocksInput";
@@ -526,6 +525,13 @@ const testimonial = defineType({
       validation: (rule) => rule.required(),
     }),
     defineField({
+      name: "showName",
+      title: "Show name",
+      description: "Show the name beneath the testimonial on the website.",
+      type: "boolean",
+      initialValue: true,
+    }),
+    defineField({
       name: "link",
       title: "Link",
       description: "Optional link for the person or organisation.",
@@ -540,28 +546,21 @@ const testimonial = defineType({
     }),
     defineField({
       name: "quote",
-      title: "Full testimonial",
-      description: "The complete testimonial from which the short excerpt is taken.",
+      title: "Testimonial",
+      description: "What they said. Make any part bold to highlight it on the website.",
       type: "blockContent",
-    }),
-    defineField({
-      name: "shortQuote",
-      title: "Highlighted excerpt",
-      description: "A short, pithy part of the full testimonial, highlighted where it appears. Select it in the testimonial below and press Highlight selection. If it doesn't match the full testimonial word for word, the website shows it separately instead.",
-      type: "text",
-      components: { input: ExcerptPickerInput },
-      rows: 2,
-      validation: (rule) => [
-        rule.required(),
-        rule.max(180).warning("Highlighted excerpts work best below 180 characters."),
-      ],
+      validation: (rule) => rule.required(),
     }),
   ],
   preview: {
-    select: { title: "name", subtitle: "shortQuote", media: "image" },
-    prepare: ({ title, subtitle, media }) => ({
+    select: { title: "name", quote: "quote", media: "image" },
+    prepare: ({ title, quote, media }) => ({
       title: title || "Unnamed testimonial",
-      subtitle: subtitle || "Testimonial",
+      // The testimonial's first paragraph.
+      subtitle: (Array.isArray(quote) ? quote : [])
+        .find((block) => block?._type === "block")
+        ?.children?.map((child: { text?: string }) => child.text || "")
+        .join("") || "Testimonial",
       media,
     }),
   },

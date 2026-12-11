@@ -87,9 +87,9 @@ export type SocialProfile = {
 export type Testimonial = {
   _id: string;
   name: string;
+  showName?: boolean;
   link?: string;
   image?: SanityImage;
-  shortQuote: string;
   quote?: PortableTextBlock[];
 };
 
@@ -149,8 +149,8 @@ const sectionFields = `
   testimonials[]-> {
     _id,
     name,
+    showName,
     link,
-    shortQuote,
     quote,
     image${imageProjection}
   },

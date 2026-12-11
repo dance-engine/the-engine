@@ -2,15 +2,15 @@ import { PortableText, type PortableTextComponents } from "@portabletext/react";
 import Link from "next/link";
 import { stegaClean } from "next-sanity";
 import SanityPicture from "../SanityPicture";
-import { EXCERPT_HIGHLIGHT_MARK, highlightExcerpt, isTestimonial, sectionBackground } from "../shared";
+import { isTestimonial, sectionBackground } from "../shared";
 import type { SectionProps } from "../types";
 import { onWine, smallCaps } from "./styles";
 import { HeadingText } from "../HeadingText";
 
-// The excerpt, highlighted where it appears in the full testimonial: full-strength text on a faint gold wash.
+// Bold text in the testimonial is its highlight: full-strength text on a faint gold wash.
 const quoteComponents: PortableTextComponents = {
   marks: {
-    [EXCERPT_HIGHLIGHT_MARK]: ({ children }) => (
+    strong: ({ children }) => (
       <mark className="rounded-sm bg-(--cc-gold)/25 px-1 text-(--section-fg) [box-decoration-break:clone]">{children}</mark>
     ),
   },
@@ -18,8 +18,7 @@ const quoteComponents: PortableTextComponents = {
 
 // A wine band (the org's secondary colour, or the "Background colour" chosen in Sanity, which SanityPage paints
 // around the section; colours below use --section-bg and --section-fg, which both set) with the name beneath each testimonial in spaced capitals.
-// When the short quote is found in the full testimonial, the testimonial is shown in full in serif italics with
-// the short quote highlighted in place; otherwise the short quote is shown large, with the full text smaller below.
+// Each testimonial is shown in full in serif italics, with any bold part highlighted.
 // Several testimonials stack, divided by faint gold lines.
 export default function TestimonialsSection({ section, project }: SectionProps<"testimonialsSection">) {
   const testimonials = section.testimonials?.filter(isTestimonial) || [];
@@ -38,9 +37,12 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
         )}
         <div className="divide-y divide-(--cc-gold)/30">
           {testimonials.map((testimonial) => {
+            // The name, unless "Show name" is unticked on the testimonial (ones saved before it existed show it).
+            const showName = testimonial.showName !== false;
+            const namePhoto = imageDisplay === "name" && testimonial.image?.asset;
             const attribution = (
               <span className="inline-flex items-center gap-3">
-                {imageDisplay === "name" && testimonial.image?.asset && (
+                {namePhoto && (
                   <SanityPicture
                     project={project}
                     image={testimonial.image}
@@ -51,7 +53,7 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
                     className="size-10 rounded-full object-cover ring-1 ring-(--cc-gold)/60"
                   />
                 )}
-                <span className={smallCaps}>{testimonial.name}</span>
+                {showName && <span className={smallCaps}>{testimonial.name}</span>}
               </span>
             );
 
@@ -68,33 +70,20 @@ export default function TestimonialsSection({ section, project }: SectionProps<"
               />
             ) : null;
 
-            const highlighted = highlightExcerpt(testimonial.quote, testimonial.shortQuote);
-
             const content = (
               <>
-                {highlighted.found ? (
-                  <blockquote className="mx-auto max-w-3xl font-classy text-2xl italic leading-snug text-(--section-muted) text-balance sm:text-3xl [&_p]:my-3">
-                    <PortableText value={highlighted.blocks} components={quoteComponents} />
-                  </blockquote>
-                ) : (
-                  <blockquote>
-                    <p className="font-classy text-3xl italic leading-tight text-balance sm:text-4xl">
-                      “{testimonial.shortQuote}”
-                    </p>
-                    {testimonial.quote && (
-                      <div className="mx-auto mt-5 max-w-2xl text-base text-(--section-muted) [&_p]:my-2">
-                        <PortableText value={testimonial.quote} />
-                      </div>
-                    )}
-                  </blockquote>
+                <blockquote className="mx-auto max-w-3xl font-classy text-2xl italic leading-snug text-(--section-muted) text-balance sm:text-3xl [&_p]:my-3">
+                  <PortableText value={testimonial.quote ?? []} components={quoteComponents} />
+                </blockquote>
+                {(showName || namePhoto) && (
+                  <figcaption className="mt-5">
+                    {testimonial.link ? (
+                      <Link href={stegaClean(testimonial.link)} className="underline-offset-4 transition hover:underline">
+                        {attribution}
+                      </Link>
+                    ) : attribution}
+                  </figcaption>
                 )}
-                <figcaption className="mt-5">
-                  {testimonial.link ? (
-                    <Link href={stegaClean(testimonial.link)} className="underline-offset-4 transition hover:underline">
-                      {attribution}
-                    </Link>
-                  ) : attribution}
-                </figcaption>
               </>
             );
 

@@ -73,11 +73,8 @@ export function isSocialProfile(profile: SocialProfile | null): profile is Socia
 }
 
 export function isTestimonial(testimonial: Testimonial | null): testimonial is Testimonial {
-  return Boolean(testimonial?.name && testimonial.shortQuote);
+  return Boolean(testimonial?.name && testimonial.quote?.length);
 }
-
-// The highlighted-excerpt matcher is shared with the Studio's excerpt picker, so both agree on what matches.
-export { EXCERPT_HIGHLIGHT_MARK, highlightExcerpt } from "@dance-engine/utils/testimonial-excerpt";
 
 export function isLogo(logo: Logo | null): logo is Logo {
   return Boolean(logo?._id && logo.image?.asset);

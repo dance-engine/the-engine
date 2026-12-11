@@ -40,9 +40,6 @@
     "./solo-edge-config-write": {
       "default": "./dist/solo-edge-config-write.js"
     },
-    "./testimonial-excerpt": {
-      "default": "./dist/testimonial-excerpt.js"
-    },
     "./video-embed": {
       "default": "./dist/video-embed.js"
     }

@@ -135,6 +135,8 @@ export interface HiddenInputProps {
 
 export interface DynamicFormProps<T extends ZodObject<ZodRawShape>> {
   schema: T;
+  /** Validates the form instead of schema when set, e.g. schema.superRefine(...) for rules across fields. schema still decides which fields are shown. */
+  resolverSchema?: ZodTypeAny;
   metadata?: MetaData;
   onSubmit: (data: FieldValues) => void;
   onValuesChange?: (context: {
@@ -165,6 +167,19 @@ export interface DynamicFieldOptions {
   selectField?: boolean; // show as select input
   selectOptions?: Array<string | SelectOption>;
   currencyField?: boolean; // render currency formatting
+  /** Only render the field while this returns true for the current form values. The value is kept either way. */
+  showWhen?: (values: FieldValues) => boolean;
+  /** Render the field with this instead of the input picked from its schema type. */
+  customField?: (props: CustomFieldProps) => ReactNode;
+}
+
+export interface CustomFieldProps {
+  name: string;
+  label: string;
+  value: unknown;
+  onChange: (value: unknown) => void;
+  error?: string;
+  fieldSchema: ZodTypeAny;
 }
 
 export interface MultiFileUploaderProps {

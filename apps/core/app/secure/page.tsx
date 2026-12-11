@@ -15,6 +15,6 @@ export default function SecurePage() {
   }
   return <div>
     <h1 className='text-xl'>Secured {activeOrg}</h1>
-    <pre>{summaryData && JSON.stringify([...summaryData.events.map((r: EventType) => { return {...r, description: JSON.parse(r.description)} })],null,2)}</pre>
+    <pre>{summaryData && JSON.stringify([...summaryData.events.map((r: EventType) => { return {...r, description: r.description ? JSON.parse(r.description) : undefined} })],null,2)}</pre>
   </div>
 }

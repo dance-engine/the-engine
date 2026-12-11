@@ -19,7 +19,7 @@ from _shared.naming import getOrganisationTableName, generateSlug
 from _shared.helpers import make_response
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
 from _pydantic.dynamodb import VersionConflictError # pydantic layer
-from _pydantic.models.events_models import CreateEventRequest, UpdateEventRequest, DeleteEventRequest, EventListResponse, EventResponse, EventListResponsePublic, EventResponsePublic, EventObjectPublic, EventObject, LocationObject, Status, CategoryEnum
+from _pydantic.models.events_models import CreateEventRequest, UpdateEventRequest, DeleteEventRequest, EventListResponse, EventResponse, EventListResponsePublic, EventResponsePublic, EventObjectPublic, EventObject, LocationObject, Status, CategoryEnum, BookingMode
 from _pydantic.models.models_extended import EventModel, LocationModel
 from _pydantic.models.items_models import Status as ItemStatus
 from _pydantic.models.bundles_models import Status as BundleStatus
@@ -53,6 +53,27 @@ def _preprocess_event_item(item: dict) -> dict:
             pass
     return item
 
+def _booking_mode_change_conflict(table, event_model: EventModel) -> str | None:
+    """
+    An event that has sold or reserved tickets through us can't become an external event:
+    those customers would lose their event page and checkout.
+    Returns a message when the change must be refused, otherwise None.
+    """
+    if event_model.is_hosted:
+        return None
+
+    stored = table.get_item(Key={"PK": event_model.PK, "SK": event_model.SK}).get("Item")
+    if not stored:
+        return None
+
+    stored_mode = stored.get("booking_mode")
+    if stored_mode not in (None, BookingMode.hosted.value):
+        return None
+
+    if int(stored.get("number_sold") or 0) > 0 or int(stored.get("reserved") or 0) > 0:
+        return "This event has ticket sales, so it can't be changed to an external event."
+    return None
+
 def update_event(request_data: UpdateEventRequest, organisation_slug: str, actor: str = "unknown"):
     logger.info(f"Updating Event: {request_data.model_dump}")
 
@@ -71,6 +92,10 @@ def update_event(request_data: UpdateEventRequest, organisation_slug: str, actor
             "updated_at":current_time,
             "organisation": organisation_slug,
         })
+
+        conflict = _booking_mode_change_conflict(table, event_model)
+        if conflict:
+            return make_response(409, {"message": conflict, "resource": event_model.PK})
 
         location_response = None
         if event_data.location:
@@ -261,12 +286,14 @@ def create_event(request_data: CreateEventRequest, organisation_slug: str, actor
         **event_data.model_dump(mode="json", exclude_unset=True),
         "ksuid": str(event_data.ksuid) if event_data.ksuid else str(KsuidMs()),
         "organisation": organisation_slug,
+        "booking_mode": event_data.booking_mode or BookingMode.hosted,
         "number_sold": 0,
         "created_at": current_time,
         "updated_at": current_time,
         "version": event_data.version or 0
         })
 
+    # Events that redirect to the organiser's site (listings) have no location.
     location_data  = event_data.location
     location_model = LocationModel.model_validate({
         **location_data.model_dump(mode="json", exclude_unset=True),
@@ -275,15 +302,19 @@ def create_event(request_data: CreateEventRequest, organisation_slug: str, actor
         "parent_event_ksuid": event_model.ksuid,
         "created_at": current_time,
         "updated_at": current_time
-        })
+        }) if location_data else None
 
     try:
         event_response = event_model.upsert(table,["event_slug", "created_at"])
-        location_response = location_model.upsert(table, ["created_at"])
+        location_response = location_model.upsert(table, ["created_at"]) if location_model else None
 
         if (
             (not event_response.success and event_response.error == "Version conflict")
-            or (not location_response.success and location_response.error == "Version conflict")
+            or (
+                location_response is not None
+                and not location_response.success
+                and location_response.error == "Version conflict"
+            )
         ):
             return make_response(409, {
                 "message": "Version conflict",
@@ -293,7 +324,7 @@ def create_event(request_data: CreateEventRequest, organisation_slug: str, actor
 
         if not event_response.success:
             raise RuntimeError(event_response.error or "Failed to upsert event")
-        if not location_response.success:
+        if location_response is not None and not location_response.success:
             raise RuntimeError(location_response.error or "Failed to upsert location")
 
         trigger_eventbridge_event(eventbridge,

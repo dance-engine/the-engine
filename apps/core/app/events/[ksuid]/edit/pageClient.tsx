@@ -2,7 +2,9 @@
 import dynamic from "next/dynamic";
 import { MapPickerProps, DanceEngineEntity } from '@dance-engine/ui/types'
 import DynamicForm from "@dance-engine/ui/form/DynamicForm";
-import { eventEditSchema, eventMetadata, EventResponseType } from "@dance-engine/schemas/events";
+import { eventEditSchema, eventEditSchemaWithBooking, eventMetadata, EventResponseType, isHostedEvent } from "@dance-engine/schemas/events";
+import BookingModePicker from "@dance-engine/ui/form/fields/BookingModePicker";
+import { CustomFieldProps } from "@dance-engine/ui/types";
 import { FieldValues } from "react-hook-form";
 import {useOrgContext} from '@dance-engine/utils/OrgContext'
 import { useAuth } from '@clerk/nextjs'
@@ -61,6 +63,12 @@ const PageClient = ({ ksuid }: { ksuid?: string }) => {
       }))
   }, [allEvents, ksuid])
 
+  // The API refuses to make an event external once it has sales, so say so up front.
+  const existingSales = toNumber(data?.event?.number_sold) + toNumber(data?.event?.reserved)
+  const bookingLockedReason = existingSales > 0
+    ? "This event already has ticket sales, so its tickets must stay on Dance Engine."
+    : undefined
+
   const formMetadata = useMemo(() => ({
     ...eventMetadata,
     previous_event_ksuid: {
@@ -68,7 +76,10 @@ const PageClient = ({ ksuid }: { ksuid?: string }) => {
       selectField: true,
       selectOptions: previousEventOptions,
     },
-  }), [previousEventOptions])
+    booking_mode: {
+      customField: (props: CustomFieldProps) => <BookingModePicker {...props} lockedReason={bookingLockedReason} />,
+    },
+  }), [previousEventOptions, bookingLockedReason])
   
   const [entity, setEntity] = useState({ksuid: ""} as DanceEngineEntity)
 
@@ -88,21 +99,28 @@ const PageClient = ({ ksuid }: { ksuid?: string }) => {
       ? toNumber(existingEvent?.reserved)
       : 0;
     const remainingCapacity = capacity - reserved - numberSold;
+    const hosted = isHostedEvent(cleanedData)
 
-    if (remainingCapacity < 0) {
+    if (hosted && remainingCapacity < 0) {
       const message = "More tickets reserved or sold than this amount";
       alert(message);
       console.error(message, { capacity, reserved, numberSold, remainingCapacity });
       return;
     }
 
-    const eventPayload = {
-      ...cleanedData,
-      capacity,
-      number_sold: numberSold,
-      reserved,
-      remaining_capacity: remainingCapacity,
-    };
+    // Capacity only applies when we sell the tickets. Leave it out for external events:
+    // the API would reject an empty capacity, and a stale one shouldn't be overwritten.
+    const withoutCapacity = { ...cleanedData }
+    delete withoutCapacity.capacity
+    const eventPayload = hosted
+      ? {
+          ...cleanedData,
+          capacity,
+          number_sold: numberSold,
+          reserved,
+          remaining_capacity: remainingCapacity,
+        }
+      : withoutCapacity;
 
     try {
       const res = await fetch(eventsApiUrl, {
@@ -140,6 +158,7 @@ const PageClient = ({ ksuid }: { ksuid?: string }) => {
     const blankEntity = {
       entity_type: "EVENT",
       ksuid: ksuid, // Extract the ksuid if it exists
+      booking_mode: "hosted", // New events, and older ones saved before booking_mode existed, are hosted
       version: 1
     } as DanceEngineEntity
     // const localEntity = JSON.parse(typeof window !== "undefined" ? localStorage.getItem(`${blankEntity.type}#${blankEntity.ksuid}`) || "{}" : "{}")
@@ -165,6 +184,7 @@ const PageClient = ({ ksuid }: { ksuid?: string }) => {
   return !isLoading && entity && entity.ksuid && entity.ksuid != ""
     ? <><DynamicForm 
         schema={eventEditSchema}
+        resolverSchema={eventEditSchemaWithBooking}
         {...(activeOrg ? {orgSlug: activeOrg} : {})} 
         metadata={formMetadata} 
         onSubmit={handleSubmit}  

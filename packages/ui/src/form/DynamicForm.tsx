@@ -40,7 +40,9 @@ const isDynamicFieldOptions = (value: DynamicFieldOptions | MetaData | undefined
     "info" in value ||
     "onceOnly" in value ||
     "selectField" in value ||
-    "currencyField" in value
+    "currencyField" in value ||
+    "showWhen" in value ||
+    "customField" in value
   );
 };
 
@@ -130,7 +132,7 @@ function transformFormDataForSubmit(
 }
 
 
-const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schema, metadata, onSubmit, onValuesChange, MapComponent, data, persistKey, orgSlug}) => {
+const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schema, resolverSchema, metadata, onSubmit, onValuesChange, MapComponent, data, persistKey, orgSlug}) => {
   const {
     register,
     control,
@@ -142,7 +144,7 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
     formState: { errors, isDirty, dirtyFields},
   } = useForm<FieldValues>({ 
     defaultValues: data,
-    resolver: zodResolver(schema) 
+    resolver: zodResolver(resolverSchema ?? schema) 
   });
 
   const presignedUrlEndpoint = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/{org}/generate-presigned-url`.replace('/{org}',`/${orgSlug}`)
@@ -209,11 +211,29 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
         const isCurrency = fieldMetadata?.currencyField; // Get metadata for the field
         const isSelect = fieldMetadata?.selectField;
         const selectOptions = fieldMetadata?.selectOptions ?? [];
+        const customField = fieldMetadata?.customField;
+
+        if (fieldMetadata?.showWhen && !fieldMetadata.showWhen(watchedValues)) return null;
 
         return (
           <div key={field} className={`flex flex-col ${isDisplayInfo ? "mb-1" : null}`}>
             { isHidden ? (
               <HiddenInput name={field} register={register} />
+            ) : customField ? (
+              <Controller
+                control={control}
+                name={field}
+                render={({ field: fieldController }) => (
+                  <>{customField({
+                    name: field,
+                    label: field,
+                    value: fieldController.value,
+                    onChange: fieldController.onChange,
+                    error: errors[field]?.message as string,
+                    fieldSchema,
+                  })}</>
+                )}
+              />
             ) : dateField ? (
               <>
                 {/* <TextInput label={field} name={field} register={register} error={errors[field]?.message as string} fieldSchema={fieldSchema}  validate={() => {trigger(field)}} /> */}

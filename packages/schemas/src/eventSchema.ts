@@ -16,6 +16,15 @@ export const eventThemeSchema = z.object({
 
 export type EventThemeType = z.infer<typeof eventThemeSchema>;
 
+const isHttpsUrl = (val: string) => {
+  try {
+    const url = new URL(val);
+    return url.protocol === "https:" && Boolean(url.hostname);
+  } catch {
+    return false;
+  }
+};
+
 // Define the event schema
 export const eventSchema = z.object({
   entity_type: z.literal("EVENT").describe("Entity type").optional(),
@@ -24,6 +33,14 @@ export const eventSchema = z.object({
   name: z.string().min(2, "Name must be at least 2 characters").describe("The name of the event."),
   banner: z.string().optional().describe('Appears at the top of your page'),
   logo: z.string().optional().describe('Event-specific logo displayed over the event banner'),
+  booking_mode: z.enum(["hosted", "listing", "external_tickets"]).optional().describe("How people book. Missing means hosted."),
+  // Kept a plain (refined) string rather than a union with "", because DynamicForm can only draw unwrapped types.
+  // Empty is allowed here; refineEventBooking requires it for external events.
+  external_url: z.string().trim().refine(
+    (val) => val === "" || isHttpsUrl(val),
+    { message: "Enter a full link starting with https://" },
+  ).optional().describe("Link to the organiser's booking page or event site."),
+  external_cta_label: z.string().max(40, "Keep the button text under 40 characters").optional().describe("Button text, e.g. 'Book on Fatsoma'."),
   theme: eventThemeSchema.optional().describe('Optional event-specific theme'),
   starts_at: z.string().refine((val) => { return val !== undefined || !isNaN(Date.parse(val))}, {
     message: "Invalid date or time",
@@ -31,11 +48,14 @@ export const eventSchema = z.object({
   ends_at: z.string().refine((val) => { return val !== undefined || !isNaN(Date.parse(val))}, {
     message: "Invalid date or time",
   }).describe("Select the event end."),
-  description: z.string().min(10, "Description must be at least 10 characters").describe("A brief description of the event."), //TODO This should deal with the fact it's a JSON  
+  // Required for hosted and external_tickets events, not for listings: see refineEventBooking.
+  description: z.string().optional().describe("A brief description of the event."), //TODO This should deal with the fact it's a JSON  
   category: z.enum(["congress", "workshop", "party", "class", "lecture"]).array().min(1,"Must have at least one category").describe("Category"),
   // venue: z.enum(["Indoor", "Outdoor", "Virtual"]).describe("Select the type of venue."),
-  location: locationSchema.describe("The event location"),
-  capacity: z.coerce.number().min(1,"Capacity must be at least 1 if set").describe("Maximum number of attendees."),
+  // Required unless the event redirects to the organiser's site: see refineEventBooking.
+  location: locationSchema.optional().describe("The event location"),
+  // Required for hosted events only: see refineEventBooking.
+  capacity: z.coerce.number().min(1,"Capacity must be at least 1 if set").optional().describe("Maximum number of attendees."),
   status: z.enum(["draft","live","archived", "outdated"]).default("draft").describe("Status of the organisation"),
   meta: z.record(z.union([z.string(), z.number(), z.boolean()])).optional(),
   created_at: z.string().refine((val) => { return val !== undefined || !isNaN(Date.parse(val))}, {
@@ -47,8 +67,43 @@ export const eventSchema = z.object({
   version: z.coerce.number().optional().describe("Version Number")
 });
 
+export type BookingMode = "hosted" | "listing" | "external_tickets";
+
+// Events created before external events existed have no booking_mode: they are hosted.
+export const isHostedEvent = (event: { booking_mode?: BookingMode | null }) =>
+  !event.booking_mode || event.booking_mode === "hosted";
+
+// A listing ("Redirect to Event Site") sends people to the organiser's site, so it has no page of its own here.
+const hasOwnPage = (event: { booking_mode?: BookingMode }) => event.booking_mode !== "listing";
+
+// Cross-field rules, kept outside eventSchema because DynamicForm needs a plain z.object (it reads .shape).
+// They mirror EventModel.validate_live on the API.
+export const refineEventBooking = (
+  event: { booking_mode?: BookingMode; external_url?: string; description?: string; capacity?: number; location?: unknown },
+  ctx: z.RefinementCtx,
+) => {
+  const hosted = isHostedEvent(event);
+  if (!hosted && !event.external_url) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["external_url"], message: "Add the link to their booking page" });
+  }
+  // Without a page of its own, a listing needs no description or location.
+  if (hasOwnPage(event) && (event.description ?? "").length < 10) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["description"], message: "Description must be at least 10 characters" });
+  }
+  if (hasOwnPage(event) && !event.location) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["location"], message: "Choose a location" });
+  }
+  // Capacity only matters when we sell the tickets.
+  if (hosted && !(typeof event.capacity === "number" && event.capacity >= 1)) {
+    ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["capacity"], message: "Capacity must be at least 1" });
+  }
+};
+
+export const eventSchemaWithBooking = eventSchema.superRefine(refineEventBooking);
+
 // The main event details form leaves the nested theme to its dedicated editor page.
 export const eventEditSchema = eventSchema.omit({ theme: true });
+export const eventEditSchemaWithBooking = eventEditSchema.superRefine(refineEventBooking);
 
 // Generate TypeScript type from the schema
 export type EventType = z.infer<typeof eventSchema>;
@@ -72,13 +127,20 @@ export const eventMetadata = {
   ksuid: { hidden: true },
   previous_event_ksuid: { selectField: true },
   banner: { fileUploadField: 'single' },
-  logo: { fileUploadField: 'single' },
-  description: { richText: true },
   // description: { multiLine: true },
   starts_at: { dateField: true },
   ends_at: { dateField: true },
   category: { checkboxesField: true },
+  // booking_mode is drawn by the edit page (BookingModePicker); these only show when they apply.
+  // A listing ("Redirect to Event Site") has no page on our site, so it skips the page-only fields.
+  // The logo stays for every event: cards and other listings may show it.
+  logo: { fileUploadField: 'single' },
+  description: { richText: true, showWhen: hasOwnPage },
+  capacity: { showWhen: (values: { booking_mode?: BookingMode }) => isHostedEvent(values) },
+  external_url: { showWhen: (values: { booking_mode?: BookingMode }) => !isHostedEvent(values) },
+  external_cta_label: { showWhen: (values: { booking_mode?: BookingMode }) => values.booking_mode === "external_tickets" },
   location: {
+    showWhen: hasOwnPage,
     lat: { hidden: true},
     lng: { hidden: true }
   },

@@ -33,6 +33,12 @@ class CategoryEnum(Enum):
     lecture = 'lecture'
 
 
+class BookingMode(Enum):
+    hosted = 'hosted'
+    listing = 'listing'
+    external_tickets = 'external_tickets'
+
+
 class EventThemeObject(BaseModel):
     inherit_organisation_theme: Optional[bool] = True
     css_vars: Optional[str] = None
@@ -55,6 +61,16 @@ class EventObject(BaseModel):
     )
     logo: Optional[str] = Field(
         None, description='Event-specific logo displayed over the event banner'
+    )
+    booking_mode: Optional[BookingMode] = Field(
+        None,
+        description='How people book: hosted (our checkout), listing (card links straight to external_url) or external_tickets (our page, tickets bought at external_url). Missing means hosted.',
+    )
+    external_url: Optional[str] = Field(
+        None, description='Where listing and external_tickets events send people. Must be https.'
+    )
+    external_cta_label: Optional[str] = Field(
+        None, description="Button text for external_tickets events, e.g. 'Book on Fatsoma'."
     )
     theme: Optional[EventThemeObject] = None
     name: str = Field(..., description='The name of the event.', min_length=2)
@@ -86,6 +102,16 @@ class EventObjectPublic(BaseModel):
     )
     logo: Optional[str] = Field(
         None, description='Event-specific logo displayed over the event banner'
+    )
+    booking_mode: Optional[BookingMode] = Field(
+        None,
+        description='How people book: hosted (our checkout), listing (card links straight to external_url) or external_tickets (our page, tickets bought at external_url). Missing means hosted.',
+    )
+    external_url: Optional[str] = Field(
+        None, description='Where listing and external_tickets events send people. Must be https.'
+    )
+    external_cta_label: Optional[str] = Field(
+        None, description="Button text for external_tickets events, e.g. 'Book on Fatsoma'."
     )
     theme: Optional[EventThemeObject] = None
     entity_type: Optional[str] = None

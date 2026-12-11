@@ -59,6 +59,23 @@
             "type": "string",
             "description": "Event-specific logo displayed over the event banner"
           },
+          "booking_mode": {
+            "type": "string",
+            "enum": [
+              "hosted",
+              "listing",
+              "external_tickets"
+            ],
+            "description": "How people book: hosted (our checkout), listing (card links straight to external_url) or external_tickets (our page, tickets bought at external_url). Missing means hosted."
+          },
+          "external_url": {
+            "type": "string",
+            "description": "Where listing and external_tickets events send people. Must be https."
+          },
+          "external_cta_label": {
+            "type": "string",
+            "description": "Button text for external_tickets events, e.g. 'Book on Fatsoma'."
+          },
           "name": {
             "type": "string",
             "minLength": 2,
@@ -175,6 +192,23 @@
           "logo": {
             "type": "string",
             "description": "Event-specific logo displayed over the event banner"
+          },
+          "booking_mode": {
+            "type": "string",
+            "enum": [
+              "hosted",
+              "listing",
+              "external_tickets"
+            ],
+            "description": "How people book: hosted (our checkout), listing (card links straight to external_url) or external_tickets (our page, tickets bought at external_url). Missing means hosted."
+          },
+          "external_url": {
+            "type": "string",
+            "description": "Where listing and external_tickets events send people. Must be https."
+          },
+          "external_cta_label": {
+            "type": "string",
+            "description": "Button text for external_tickets events, e.g. 'Book on Fatsoma'."
           },
           "entity_type": {
             "type": "string"

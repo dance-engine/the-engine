@@ -3,11 +3,12 @@ from _pydantic.models.customers_models import CustomerObject as CustomerBase
 from _pydantic.models.bundles_models import BundleObject as BundleBase, BundleObjectPublic
 from _pydantic.models.items_models import ItemObject as ItemBase, ItemObjectPublic
 from _pydantic.models.organisation_models import OrganisationObject as OrganisationBase, OrganisationThemeObject as OrganisationThemeBase, Status as OrganisationStatus, OrganisationObjectPublic
-from _pydantic.models.events_models import EventObject as EventBase, LocationObject as LocationBase, Status as EventStatus, EventObjectPublic
+from _pydantic.models.events_models import EventObject as EventBase, LocationObject as LocationBase, Status as EventStatus, EventObjectPublic, BookingMode
 from _pydantic.dynamodb import DynamoModel, HistoryModel
 from datetime import datetime, timezone
 from pydantic import model_validator, field_validator, Field
 from typing import Optional, Literal
+from urllib.parse import urlparse
 
 class BundleModel(BundleBase, DynamoModel):
     organisation: str
@@ -143,10 +144,37 @@ class EventModel(EventBase, DynamoModel):
             return v
         raise ValueError('Invalid category format')
 
+    @field_validator('external_url', mode='before')
+    @classmethod
+    def validate_external_url(cls, v):
+        # The URL ends up in an href on client sites, so only allow real https links (no javascript: etc).
+        if v is None:
+            return None
+        if not isinstance(v, str):
+            raise ValueError('external_url must be a string')
+        v = v.strip()
+        if v == "":
+            return None
+        parsed = urlparse(v)
+        if parsed.scheme != "https" or not parsed.netloc:
+            raise ValueError('external_url must be a full https:// link')
+        return v
+
+    @property
+    def is_hosted(self) -> bool:
+        """Events without a booking_mode were created before external events existed, so they are hosted."""
+        return self.booking_mode in (None, BookingMode.hosted)
+
     @model_validator(mode="after")
     def validate_live(self) -> 'EventModel':
         if self.status == EventStatus.live:
-            REQUIRED_FIELDS_FOR_LIVE = ["name", "description", "starts_at", "ends_at", "capacity"]
+            if self.booking_mode == BookingMode.listing:
+                # A listing is a card that links away, so there's no page to describe and no capacity to sell.
+                REQUIRED_FIELDS_FOR_LIVE = ["name", "starts_at", "ends_at", "external_url"]
+            elif self.booking_mode == BookingMode.external_tickets:
+                REQUIRED_FIELDS_FOR_LIVE = ["name", "description", "starts_at", "ends_at", "external_url"]
+            else:
+                REQUIRED_FIELDS_FOR_LIVE = ["name", "description", "starts_at", "ends_at", "capacity"]
             missing = []
 
             for field in REQUIRED_FIELDS_FOR_LIVE:

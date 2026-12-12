@@ -54,6 +54,10 @@ CheckoutObjectPublic:
             type: boolean
             description: "Whether to collect customer information on stripe during checkout"
             default: false
+          embedded:
+            type: boolean
+            description: "Whether to create an embedded Stripe Checkout session"
+            default: false
           coupon_code:
             type: string
             description: "The coupon code to apply to the checkout"

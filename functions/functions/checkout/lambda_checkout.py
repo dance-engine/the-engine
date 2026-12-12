@@ -290,13 +290,20 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             payment_method_types=["card"],
             line_items=stripe_line_items,
             payment_intent_data=payment_intent_data,
-            success_url=checkout.success_url,
-            cancel_url=checkout.cancel_url,
             expires_at=expires_at,
             stripe_account = account_id,
             metadata={"organisation": organisation_slug, **({"event_ksuid": event_ksuid} if event_ksuid else {}), **extra_metadata},
             **stripe_customer_fields
         )
+        if checkout.embedded:
+            session_params["ui_mode"] = "embedded"
+            session_params["return_url"] = (
+                f"{checkout.success_url}"
+                f"{'&' if '?' in checkout.success_url else '?'}session_id={{CHECKOUT_SESSION_ID}}"
+            )
+        else:
+            session_params["success_url"] = checkout.success_url
+            session_params["cancel_url"] = checkout.cancel_url
         discount_params = _resolve_discount(checkout.coupon_code, account_id)
 
         try:
@@ -315,6 +322,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             "checkout": {
                 "stripe_session_id": session.get("id"),
                 "stripe_checkout_url": session.get("url"),
+                "stripe_client_secret": session.get("client_secret"),
                 "expires_at": expires_at,
             },
             "ignored_checkouts": ignored_checkouts if ignored_checkouts else None

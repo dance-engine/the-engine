@@ -45,6 +45,9 @@ class CheckoutObjectPublic(BaseModel):
         False,
         description='Whether to collect customer information on stripe during checkout',
     )
+    embedded: Optional[bool] = Field(
+        False, description='Whether to create an embedded Stripe Checkout session'
+    )
     coupon_code: Optional[str] = Field(
         None, description='The coupon code to apply to the checkout'
     )

@@ -57,7 +57,7 @@ const sanitizeDiscountCode = (value: unknown) =>
 
 export async function POST(req: Request) {
   try {
-    const { couponCode, accountId, priceId, lineItems, cartValue, org } = await req.json();
+    const { couponCode, accountId, priceId, lineItems, cartValue, org, embedded = false } = await req.json();
     const soloEdgeConfig = await getSoloEdgeConfig();
     const accountUrls = soloEdgeConfig?.accountUrls || fallbackAccountUrls;
     const isAndreas = accountId == 'acct_1RnpiyD1ZofqWwLa' ? true : false
@@ -72,6 +72,8 @@ export async function POST(req: Request) {
         price: priceId, // This must be a price from the connected account
         quantity: 1,
       }];
+      const successUrl = isAndreas ? "https://iamrebel.co.uk/checkout/success" : `${getUrlOfAccount(accountId, accountUrls)}/checkout/success`;
+      const cancelUrl = isAndreas ? "https://iamrebel.co.uk/" : `${getUrlOfAccount(accountId, accountUrls)}/`;
       const baseSessionObject = {
         mode: "payment",
         payment_method_types: ["card"],
@@ -81,8 +83,12 @@ export async function POST(req: Request) {
           //   destination: accountId ,
           // },
         },
-        success_url: isAndreas ? "https://iamrebel.co.uk/checkout/success" : `${getUrlOfAccount(accountId, accountUrls)}/checkout/success`,
-        cancel_url: isAndreas ? "https://iamrebel.co.uk/" : `${getUrlOfAccount(accountId, accountUrls)}/`,
+        ...(embedded
+          ? {
+              ui_mode: "embedded",
+              return_url: `${successUrl}?session_id={CHECKOUT_SESSION_ID}`,
+            }
+          : { success_url: successUrl, cancel_url: cancelUrl }),
       } as Stripe.Checkout.SessionCreateParams;
       const sessionObject = couponCode ? {...baseSessionObject, discounts: [{ coupon: couponCode }]} : {...baseSessionObject, allow_promotion_codes: true };
         const session = await stripe.checkout.sessions.create(sessionObject,
@@ -90,7 +96,9 @@ export async function POST(req: Request) {
         stripeAccount: accountId, // 🔹 act on behalf of the connected account
       });
 
-      return NextResponse.json({ url: session.url });
+      return embedded
+        ? NextResponse.json({ clientSecret: session.client_secret })
+        : NextResponse.json({ url: session.url });
     } 
     else { 
       // console.log("Creating checkout session with line items:", lineItems);
@@ -149,6 +157,7 @@ export async function POST(req: Request) {
         "checkout": [
           {
             "collect_customer_on_stripe": true,
+            "embedded": Boolean(embedded),
             "coupon_code": discountCode,
             "success_url": successUrl,
             // Keep the code on the way back from Stripe, otherwise landing on the
@@ -183,6 +192,17 @@ export async function POST(req: Request) {
 
       const data = await response.json();
       console.log("Data from checkout session API:", data);
+
+      if (embedded) {
+        if (data.checkout?.stripe_client_secret) {
+          return NextResponse.json({ clientSecret: data.checkout.stripe_client_secret });
+        }
+        console.error("No client secret in embedded checkout response:", data);
+        return NextResponse.json(
+          { message: "Failed to create embedded checkout session." },
+          { status: 500 },
+        );
+      }
 
       if (data.checkout && data.checkout.stripe_checkout_url) {
         return NextResponse.json({ url: data.checkout.stripe_checkout_url });

@@ -12,13 +12,19 @@ from pydantic import BaseModel, Field
 
 class EposLineItemObject(BaseModel):
     ksuid: str = Field(..., description='The ksuid of the item or bundle')
-    entity_type: str = Field(..., description='ITEM or BUNDLE')
+    entity_type: str = Field(
+        ...,
+        description="ITEM or BUNDLE (the event's, making a ticket), or ORG_ITEM (an organisation item such as a class pass, sold without a ticket)",
+    )
 
 
 class EposCustomerObject(BaseModel):
-    name: str = Field(..., description='Name to put on the ticket')
-    email: str = Field(
-        ..., description='Email the ticket and Stripe receipt are sent to'
+    name: Optional[str] = Field(
+        None, description='Name to put on the ticket. Required when the sale makes a ticket.'
+    )
+    email: Optional[str] = Field(
+        None,
+        description='Email the ticket and Stripe receipt are sent to. Required when the sale makes a ticket.',
     )
     phone: Optional[str] = Field(
         None, description='Optional phone number, stored on the customer record'
@@ -31,7 +37,10 @@ class PricingTier(Enum):
 
 
 class EposQuoteRequest(BaseModel):
-    event_ksuid: str = Field(..., description='The event being sold')
+    event_ksuid: Optional[str] = Field(
+        None,
+        description="The event being sold. Needed for the event's items and bundles; leave out for organisation items alone.",
+    )
     pricing_tier: Optional[PricingTier] = Field(
         'standard',
         description="Student uses each line's secondary price when it is named Student",
@@ -44,7 +53,10 @@ class EposQuoteRequest(BaseModel):
 
 
 class StartEposSaleRequest(BaseModel):
-    event_ksuid: str = Field(..., description='The event being sold')
+    event_ksuid: Optional[str] = Field(
+        None,
+        description="The event being sold. Needed for the event's items and bundles; leave out for organisation items alone.",
+    )
     pricing_tier: Optional[PricingTier] = Field(
         'standard',
         description="Student uses each line's secondary price when it is named Student",
@@ -54,7 +66,7 @@ class StartEposSaleRequest(BaseModel):
     reader_id: str = Field(
         ..., description='The Stripe Terminal reader (till) to take the payment on'
     )
-    customer: EposCustomerObject
+    customer: Optional[EposCustomerObject] = None
 
 
 class Outcome(Enum):

@@ -1,6 +1,7 @@
 "use client";
 
 import { SignInButton, SignOutButton, useAuth, useUser } from "@clerk/nextjs";
+import type { ItemType } from "@dance-engine/schemas/bundle";
 import { createEvent, type EventModelType } from "@dance-engine/schemas/events";
 import useClerkSWR from "@dance-engine/utils/clerkSWR";
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -19,6 +20,12 @@ import type { EposEventSummary, EventsApiEvent, OrgPermissions, PublicOrganisati
 export const dynamic = "force-dynamic";
 
 const hasClerkKey = Boolean(process.env.NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY);
+
+/** Stands in for an event ksuid when selling the organisation's own items with no event. */
+const SHOP = "shop";
+
+/** Organisation items the till can show: on sale, or sold out (shown greyed out). */
+const isShownOrgItem = (item: ItemType) => item.status === "live" || item.status === "sold_out";
 
 /** Live events whose tickets we sell. Listings and external events have nothing to sell here. */
 const isSellableEvent = (event: EventsApiEvent) =>
@@ -93,8 +100,19 @@ function EposWorkspace({ authAction }: { authAction: ReactNode }) {
       .sort((a, b) => (a.startsAt ?? "9999").localeCompare(b.startsAt ?? "9999"));
   }, [eventsResponse]);
 
+  // The organisation's own items (class passes, vouchers, t-shirts): sold in the shop, or with an event's tickets.
+  const { data: orgItemsResponse, isLoading: loadingOrgItems } = useClerkSWR(
+    selectedOrg && apiBaseUrl ? `${apiBaseUrl}/public/${selectedOrg}/catalogue/items` : null,
+    { suspense: false },
+  );
+  const shopItems = useMemo<ItemType[]>(
+    () => ((orgItemsResponse as { items?: ItemType[] } | undefined)?.items ?? []).filter(isShownOrgItem),
+    [orgItemsResponse],
+  );
+
+  const isShop = selectedEvent === SHOP;
   const { data: eventResponse, error: eventError, isLoading: loadingEvent } = useClerkSWR(
-    selectedOrg && selectedEvent && apiBaseUrl ? `${apiBaseUrl}/public/${selectedOrg}/events/${selectedEvent}` : null,
+    selectedOrg && selectedEvent && !isShop && apiBaseUrl ? `${apiBaseUrl}/public/${selectedOrg}/events/${selectedEvent}` : null,
     { suspense: false, revalidateOnFocus: false },
   );
   const event = useMemo<EventModelType | null>(() => {
@@ -120,7 +138,7 @@ function EposWorkspace({ authAction }: { authAction: ReactNode }) {
         <TillManager
           org={selectedOrg}
           orgLabel={orgLabel}
-          event={selectedEvent && event ? { ksuid: selectedEvent, name: event.name } : undefined}
+          event={selectedEvent && !isShop && event ? { ksuid: selectedEvent, name: event.name } : undefined}
           selectedReader={till.reader}
           onSelect={till.choose}
           onClose={() => setShowTills(false)}
@@ -164,10 +182,29 @@ function EposWorkspace({ authAction }: { authAction: ReactNode }) {
           title="Choose event"
           subtitle={orgLabel}
           onBack={() => choose("")}
-          items={events.map((e) => ({ id: e.id, label: e.name, description: formatEventDate(e.startsAt) }))}
-          loading={loadingEvents}
+          items={[
+            ...(shopItems.length > 0
+              ? [{ id: SHOP, label: "Shop", description: `${orgLabel}'s own items, without an event` }]
+              : []),
+            ...events.map((e) => ({ id: e.id, label: e.name, description: formatEventDate(e.startsAt) })),
+          ]}
+          loading={loadingEvents || loadingOrgItems}
           emptyLabel="No live events to sell for"
           onSelect={(eventId) => choose(selectedOrg, eventId)}
+        />
+      );
+    }
+
+    if (isShop) {
+      return (
+        <TillScreen
+          org={selectedOrg}
+          orgLabel={orgLabel}
+          event={null}
+          orgItems={shopItems}
+          reader={till.reader}
+          onNeedTill={() => setShowTills(true)}
+          onBack={() => choose(selectedOrg)}
         />
       );
     }
@@ -194,6 +231,7 @@ function EposWorkspace({ authAction }: { authAction: ReactNode }) {
         org={selectedOrg}
         orgLabel={orgLabel}
         event={event}
+        orgItems={shopItems}
         reader={till.reader}
         onNeedTill={() => setShowTills(true)}
         onBack={() => choose(selectedOrg)}

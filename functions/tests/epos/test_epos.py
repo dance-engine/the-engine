@@ -23,6 +23,10 @@ PASS = {"PK": "BUNDLE#b1", "SK": f"EVENT#{EVENT}", "entity_type": "BUNDLE", "nam
         "includes": ["i1", "i2"]}
 PARTY = {"PK": "ITEM#i3", "SK": f"EVENT#{EVENT}", "entity_type": "ITEM", "name": "Saturday party",
          "primary_price": Decimal(2000), "secondary_price": Decimal(1800), "secondary_price_name": "Early bird"}
+TSHIRT = {"PK": "ITEM#t1", "SK": "ORG#demo", "entity_type": "ITEM", "name": "T-shirt", "status": "live",
+          "primary_price": Decimal(1500), "secondary_price": Decimal(1200), "secondary_price_name": "Student"}
+DRAFT_PASS = {"PK": "ITEM#t2", "SK": "ORG#demo", "entity_type": "ITEM", "name": "Class pass", "status": "draft",
+              "primary_price": Decimal(5000)}
 
 
 class FakeTable:
@@ -175,7 +179,7 @@ def _sale_request(**overrides):
 @pytest.fixture
 def sale_mocks():
     with mock.patch.object(lambda_epos, "_account_id", return_value="acct_x"), \
-         mock.patch.object(lambda_epos, "_table", return_value=FakeTable(PASS, PARTY)), \
+         mock.patch.object(lambda_epos, "_table", return_value=FakeTable(PASS, PARTY, TSHIRT, DRAFT_PASS)), \
          mock.patch.object(lambda_epos, "event_capacity_mutation", return_value=SimpleNamespace(failed=False)) as capacity, \
          mock.patch.object(lambda_epos.stripe.PaymentIntent, "create", return_value=SimpleNamespace(id="pi_1")) as create, \
          mock.patch.object(lambda_epos.stripe.PaymentIntent, "cancel") as cancel, \
@@ -234,6 +238,79 @@ def test_sold_out_event_is_refused(sale_mocks):
         lambda_epos.start_sale(_sale_request(), "demo", "user_1")
     assert e.value.message == "Event is at capacity."
     sale_mocks.create.assert_not_called()
+
+
+# ---------- organisation items
+
+def test_organisation_items_are_priced_from_the_organisation():
+    lines = lambda_epos.price_basket(FakeTable(TSHIRT), None, [line("t1", "ORG_ITEM")], "student", "demo")
+    assert lines[0]["amount"] == 1200 and lines[0]["entity_type"] == "ORG_ITEM"
+
+
+def test_organisation_items_must_be_live():
+    with pytest.raises(EposError) as e:
+        lambda_epos.price_basket(FakeTable(DRAFT_PASS), None, [line("t2", "ORG_ITEM")], "standard", "demo")
+    assert e.value.status == 409
+
+
+def test_event_lines_need_an_event():
+    with pytest.raises(EposError):
+        lambda_epos.price_basket(FakeTable(PASS), None, [line("b1", "BUNDLE")], "standard", "demo")
+
+
+def test_shop_sale_needs_no_customer_or_place(sale_mocks):
+    request = _sale_request(event_ksuid=None, line_items=[{"ksuid": "t1", "entity_type": "ORG_ITEM"}], customer=None)
+    response = lambda_epos.start_sale(request, "demo", "user_1")
+    assert response["statusCode"] == 201
+    assert json.loads(response["body"])["sale"]["has_ticket"] is False
+    sale_mocks.capacity.assert_not_called()
+    params = sale_mocks.create.call_args.kwargs
+    assert params["amount"] == 1500 and params["receipt_email"] is None
+    assert params["metadata"]["items"] == "ORG_ITEM:t1"
+    assert "event_ksuid" not in params["metadata"] and "customer_email" not in params["metadata"]
+
+
+def test_shop_sale_at_an_event_keeps_the_event_for_reporting(sale_mocks):
+    request = _sale_request(line_items=[{"ksuid": "t1", "entity_type": "ORG_ITEM"}], customer={"email": "sam@example.com"})
+    lambda_epos.start_sale(request, "demo", "user_1")
+    metadata = sale_mocks.create.call_args.kwargs["metadata"]
+    assert metadata["sold_at_event"] == EVENT and "event_ksuid" not in metadata
+    assert sale_mocks.create.call_args.kwargs["receipt_email"] == "sam@example.com"
+    sale_mocks.capacity.assert_not_called()
+
+
+def test_shop_sale_email_must_be_valid_if_given(sale_mocks):
+    request = _sale_request(event_ksuid=None, line_items=[{"ksuid": "t1", "entity_type": "ORG_ITEM"}], customer={"email": "nope"})
+    with pytest.raises(EposError):
+        lambda_epos.start_sale(request, "demo", "user_1")
+
+
+def test_mixed_sale_makes_a_ticket_and_needs_the_customer(sale_mocks):
+    items = [{"ksuid": "b1", "entity_type": "BUNDLE"}, {"ksuid": "t1", "entity_type": "ORG_ITEM"}]
+    with pytest.raises(EposError):
+        lambda_epos.start_sale(_sale_request(line_items=items, customer={"email": "sam@example.com"}), "demo", "user_1")
+    lambda_epos.start_sale(_sale_request(line_items=items), "demo", "user_1")
+    params = sale_mocks.create.call_args.kwargs
+    assert params["amount"] == 11500
+    assert params["metadata"]["event_ksuid"] == EVENT
+    assert sale_mocks.capacity.call_args.kwargs["reserved_delta"] == 1
+
+
+def test_paid_shop_sale_has_nothing_to_fulfil():
+    metadata = {"source": "dance-engine-epos", "organisation": "demo", "items": "ORG_ITEM:t1"}
+    payment_intent = SimpleNamespace(get=lambda k, d=None: {"metadata": metadata}.get(k, d))
+    with mock.patch.object(lambda_epos.stripe.PaymentIntent, "retrieve", return_value=payment_intent), \
+         mock.patch.object(lambda_epos, "event_capacity_mutation") as capacity, \
+         mock.patch.object(lambda_epos, "trigger_eventbridge_event") as trigger:
+        lambda_epos.eventbridge_handler(_payment_intent_event("payment_intent.succeeded", metadata), None)
+        lambda_epos.eventbridge_handler(_payment_intent_event("payment_intent.canceled", metadata), None)
+    capacity.assert_not_called()
+    trigger.assert_not_called()
+
+
+def test_ticket_leaves_out_organisation_items():
+    lines = lambda_epos._line_items_from_metadata(FakeTable(PASS, TSHIRT), EVENT, "BUNDLE:b1,ORG_ITEM:t1")
+    assert [l["ksuid"] for l in lines] == ["b1"]
 
 
 # ---------- Stripe events

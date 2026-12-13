@@ -61,6 +61,12 @@ SPLASHSCREEN_CONFIGURATION_NAME = "Dance Engine EPOS"
 SPLASHSCREEN_MAX_BYTES = 2 * 1024 * 1024
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
 # Test card numbers for simulated tills.
+# Line types: an event's items and bundles (they make a ticket), or an organisation item that is
+# sold on its own, such as a class pass or a t-shirt (recorded in Stripe only, like online sales).
+EVENT_LINE_TYPES = {"ITEM", "BUNDLE"}
+ORG_ITEM = "ORG_ITEM"
+SELLABLE_ITEM_STATUSES = {"live"}
+
 SIMULATED_CARDS = {"approve": "4242424242424242", "decline": "4000000000000002"}
 
 
@@ -142,18 +148,34 @@ def _has_student_price(entity: dict) -> bool:
     return price is not None and price >= 0 and name == "student"
 
 
-def _load_entity(table, entity_type: str, ksuid: str, event_ksuid: str) -> dict | None:
+def _line_type(entity_type: str) -> str:
     kind = (entity_type or "").strip().upper()
-    if kind not in ("ITEM", "BUNDLE"):
+    if kind not in EVENT_LINE_TYPES and kind != ORG_ITEM:
         raise EposError(400, f"Unknown line item type {entity_type}.")
-    result = table.get_item(Key={"PK": f"{kind}#{ksuid}", "SK": f"EVENT#{event_ksuid}"})
-    item = result.get("Item")
+    return kind
+
+
+def _load_entity(table, entity_type: str, ksuid: str, event_ksuid: str | None, organisation_slug: str | None = None) -> dict | None:
+    kind = _line_type(entity_type)
+    if kind == ORG_ITEM:
+        # Organisation items live under the organisation, not an event (see ItemModel.SK).
+        key = {"PK": f"ITEM#{ksuid}", "SK": f"ORG#{organisation_slug}"}
+    else:
+        if not event_ksuid:
+            raise EposError(400, "Choose the event these tickets are for.")
+        key = {"PK": f"{kind}#{ksuid}", "SK": f"EVENT#{event_ksuid}"}
+    item = table.get_item(Key=key).get("Item")
     if item is not None:
-        item.setdefault("entity_type", kind)
+        item["entity_type"] = kind
     return item
 
 
-def price_basket(table, event_ksuid: str, line_items: list, pricing_tier: str) -> list[dict]:
+def has_ticket(lines) -> bool:
+    """A sale with any of an event's items or bundles makes a ticket; one of only organisation items doesn't."""
+    return any(_line_type(line["entity_type"] if isinstance(line, dict) else line.entity_type) in EVENT_LINE_TYPES for line in lines)
+
+
+def price_basket(table, event_ksuid: str | None, line_items: list, pricing_tier: str, organisation_slug: str | None = None) -> list[dict]:
     """
     Price each line from the database, never from the till. Student pricing falls back to the
     standard price for lines without a Student price, the same as the website.
@@ -168,9 +190,11 @@ def price_basket(table, event_ksuid: str, line_items: list, pricing_tier: str) -
             raise EposError(400, "Each item or bundle can only be in the basket once.")
         seen.add(line.ksuid)
 
-        entity = _load_entity(table, line.entity_type, line.ksuid, event_ksuid)
+        entity = _load_entity(table, line.entity_type, line.ksuid, event_ksuid, organisation_slug)
         if entity is None:
-            raise EposError(404, "Something in the basket isn't on sale for this event any more. Reload the event.")
+            raise EposError(404, "Something in the basket isn't on sale any more. Reload the till.")
+        if entity["entity_type"] == ORG_ITEM and str(getattr(entity.get("status"), "value", entity.get("status"))) not in SELLABLE_ITEM_STATUSES:
+            raise EposError(409, f"{entity.get('name', 'An item')} isn't on sale.")
 
         use_student = pricing_tier == "student" and _has_student_price(entity)
         price = entity.get("secondary_price") if use_student else entity.get("primary_price")
@@ -296,7 +320,7 @@ def _pricing_tier(request) -> str:
 def _quote_for(request, organisation_slug: str, account_id: str, discount_errors_are_fatal: bool):
     table = _table(organisation_slug)
     tier = _pricing_tier(request)
-    lines = price_basket(table, request.event_ksuid, request.line_items, tier)
+    lines = price_basket(table, request.event_ksuid, request.line_items, tier, organisation_slug)
 
     discount_error = None
     try:
@@ -326,32 +350,47 @@ def _sale_metadata(request: StartEposSaleRequest, organisation_slug: str, lines:
     if len(items) > METADATA_VALUE_LIMIT:
         raise EposError(400, "Too many things in one sale. Split it into two.")
 
-    customer = request.customer
+    name, email, phone = _customer_fields(request)
     metadata = {
         "source": EPOS_SOURCE,
         "organisation": organisation_slug,
-        "event_ksuid": request.event_ksuid,
         "pricing_tier": _pricing_tier(request),
         "items": items,
-        "customer_name": customer.name.strip()[:METADATA_VALUE_LIMIT],
-        "customer_email": customer.email.strip()[:METADATA_VALUE_LIMIT],
         "reader_id": request.reader_id,
         "sold_by": actor[:METADATA_VALUE_LIMIT],
     }
-    if customer.phone and customer.phone.strip():
-        metadata["customer_phone"] = customer.phone.strip()[:METADATA_VALUE_LIMIT]
+    # event_ksuid marks a sale that reserved a place and makes a ticket. A sale of only organisation
+    # items at an event keeps the event as sold_at_event, for reporting, without touching its places.
+    if has_ticket(lines):
+        metadata["event_ksuid"] = request.event_ksuid
+    elif request.event_ksuid:
+        metadata["sold_at_event"] = request.event_ksuid
+    for key, value in (("customer_name", name), ("customer_email", email), ("customer_phone", phone)):
+        if value:
+            metadata[key] = value[:METADATA_VALUE_LIMIT]
     if discount:
         metadata["coupon_code"] = discount["code"][:METADATA_VALUE_LIMIT]
         metadata["coupon_id"] = discount["coupon_id"]
     return metadata
 
 
-def _validate_customer(request: StartEposSaleRequest):
-    name = (request.customer.name or "").strip()
-    email = (request.customer.email or "").strip()
-    if not name:
+def _customer_fields(request: StartEposSaleRequest) -> tuple[str, str, str]:
+    customer = request.customer
+    if customer is None:
+        return "", "", ""
+    return (customer.name or "").strip(), (customer.email or "").strip(), (customer.phone or "").strip()
+
+
+def _valid_email(email: str) -> bool:
+    return "@" in email and "." in email.split("@")[-1]
+
+
+def _validate_customer(request: StartEposSaleRequest, ticket: bool):
+    """A ticket needs a name and email to send it to. Organisation items alone need neither, but an email given must work."""
+    name, email, _ = _customer_fields(request)
+    if ticket and not name:
         raise EposError(400, "Add the customer's name.")
-    if "@" not in email or "." not in email.split("@")[-1]:
+    if (ticket or email) and not _valid_email(email):
         raise EposError(400, "Add a valid email address for the customer.")
 
 
@@ -361,7 +400,8 @@ def start_sale(request: StartEposSaleRequest, organisation_slug: str, actor: str
     send it to the till. From then on the Stripe events finish the sale:
     payment_intent.succeeded makes the ticket and payment_intent.canceled releases the place.
     """
-    _validate_customer(request)
+    ticket = has_ticket(request.line_items)
+    _validate_customer(request, ticket)
     account_id = _account_id(organisation_slug)
     lines, discount, sale_quote = _quote_for(request, organisation_slug, account_id, discount_errors_are_fatal=True)
 
@@ -370,9 +410,9 @@ def start_sale(request: StartEposSaleRequest, organisation_slug: str, actor: str
 
     metadata = _sale_metadata(request, organisation_slug, lines, discount, actor)
 
-    table = _table(organisation_slug)
+    # Only a ticket takes one of the event's places; organisation items have no capacity to reserve.
     result = event_capacity_mutation(
-        table,
+        _table(organisation_slug),
         organisation_slug=organisation_slug,
         event_ksuid=request.event_ksuid,
         reserved_delta=1,
@@ -380,7 +420,7 @@ def start_sale(request: StartEposSaleRequest, organisation_slug: str, actor: str
         current_time=_now(),
         require_remaining_at_least=1,
         require_hosted=True,
-    )
+    ) if ticket else None
     if result and result.failed:
         f = result.failures[0]
         if is_external_event(f.old_item):
@@ -399,7 +439,8 @@ def start_sale(request: StartEposSaleRequest, organisation_slug: str, actor: str
             payment_method_types=["card_present"],
             capture_method="automatic",
             application_fee_amount=sale_quote["application_fee_amount"],
-            receipt_email=request.customer.email.strip(),
+            # Stripe emails its receipt here; a sale without an email gets none.
+            receipt_email=_customer_fields(request)[1] or None,
             description=f"EPOS: {', '.join(line['name'] or line['ksuid'] for line in lines)}"[:1000],
             metadata=metadata,
             stripe_account=account_id,
@@ -407,7 +448,8 @@ def start_sale(request: StartEposSaleRequest, organisation_slug: str, actor: str
     except Exception as e:
         # No PaymentIntent, so no Stripe event will release the place: release it here.
         logger.error("PaymentIntent create failed: %s\n%s", str(e), traceback.format_exc())
-        _release_place(organisation_slug, request.event_ksuid)
+        if ticket:
+            _release_place(organisation_slug, request.event_ksuid)
         raise EposError(502, _stripe_message(e, "Stripe couldn't start the payment."))
 
     try:
@@ -428,6 +470,7 @@ def start_sale(request: StartEposSaleRequest, organisation_slug: str, actor: str
             "payment_intent_id": payment_intent.id,
             "reader_id": request.reader_id,
             "status": "waiting",
+            "has_ticket": ticket,
             **sale_quote,
         },
     })
@@ -520,6 +563,7 @@ def sale_status(payment_intent_id: str, organisation_slug: str):
         "reader_id": metadata.get("reader_id"),
         "customer_name": metadata.get("customer_name"),
         "customer_email": metadata.get("customer_email"),
+        "has_ticket": bool(metadata.get("event_ksuid")),
     }})
 
 
@@ -769,9 +813,12 @@ def release_reader(reader_id: str, organisation_slug: str):
 #######################
 
 def _line_items_from_metadata(table, event_ksuid: str, items: str) -> list[dict]:
+    """The ticket's lines: the event's items and bundles. Organisation items in the same sale aren't on the ticket."""
     line_items = []
     for entry in filter(None, (items or "").split(",")):
         entity_type, _, ksuid = entry.partition(":")
+        if entity_type not in EVENT_LINE_TYPES:
+            continue
         entity = None
         try:
             entity = _load_entity(table, entity_type, ksuid, event_ksuid)
@@ -800,6 +847,10 @@ def completed(stripe_event: dict):
 
     organisation_slug = metadata.get("organisation")
     event_ksuid = metadata.get("event_ksuid")
+    if not event_ksuid:
+        # Only organisation items: no place was reserved and there's no ticket. The sale is recorded in Stripe.
+        logger.info("EPOS sale %s was organisation items only; nothing to fulfil.", payment_intent_id)
+        return make_response(200, {"message": "EPOS sale of organisation items completed."})
     table = _table(organisation_slug)
     current_time = _now()
 
@@ -849,6 +900,8 @@ def canceled(stripe_event: dict):
     metadata = payment_intent.get("metadata") or {}
     if metadata.get("source") != EPOS_SOURCE:
         return make_response(200, {"message": "Not an EPOS payment."})
+    if not metadata.get("event_ksuid"):
+        return make_response(200, {"message": "Organisation items only; no place to release."})
     _release_place(metadata.get("organisation"), metadata.get("event_ksuid"))
     return make_response(200, {"message": "Released the reserved place."})
 

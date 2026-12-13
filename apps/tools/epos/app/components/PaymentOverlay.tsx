@@ -93,7 +93,9 @@ export default function PaymentOverlay({ org, sale, tillName, simulated, onPaid,
             <p className="text-5xl" aria-hidden="true">✓</p>
             <p className="mt-2 text-2xl font-semibold text-keppel-logo">Paid</p>
             {sale.customer_email ? (
-              <p className="mt-2 text-sm text-slate-300">The ticket is on its way to {sale.customer_email}.</p>
+              <p className="mt-2 text-sm text-slate-300">
+                {sale.has_ticket === false ? `Stripe will email a receipt to ${sale.customer_email}.` : `The ticket is on its way to ${sale.customer_email}.`}
+              </p>
             ) : null}
             <button type="button" onClick={onPaid} className={`${buttonClass} mt-8 w-full bg-cerise-on-light text-white hover:bg-cerise-logo`}>
               Next customer

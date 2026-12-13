@@ -1,7 +1,7 @@
 "use client";
 
 import type { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
-import type { EventModelType } from "@dance-engine/schemas/events";
+import { createEvent, type EventModelType } from "@dance-engine/schemas/events";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import {
   PassSelectorProvider,
@@ -20,7 +20,10 @@ import TopActionBar from "./TopActionBar";
 type TillScreenProps = {
   org: string;
   orgLabel: string;
-  event: EventModelType;
+  /** The event being sold, or null for the shop: the organisation's own items, with no event or ticket. */
+  event: EventModelType | null;
+  /** Organisation items (class passes, vouchers, t-shirts), sold on their own or alongside an event's tickets. */
+  orgItems: ItemType[];
   /** This device's till, chosen from the header. */
   reader: Reader | null;
   onNeedTill: () => void;
@@ -29,10 +32,13 @@ type TillScreenProps = {
 
 const emptyCustomer: EposCustomer = { name: "", email: "", phone: "" };
 
+// The basket's pass selector needs an event; the shop has none, so it gets an empty one.
+const SHOP_EVENT = createEvent({ ksuid: "", name: "Shop", items: {}, bundles: [] } as unknown as Parameters<typeof createEvent>[0]);
+
 const inputClass =
   "w-full rounded-lg border border-dark-outline bg-uberdark-background px-3 py-2.5 text-base text-primary-text-highlight placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cerise-logo";
 
-export default function TillScreen({ org, orgLabel, event, reader, onNeedTill, onBack }: TillScreenProps) {
+export default function TillScreen({ org, orgLabel, event, orgItems, reader, onNeedTill, onBack }: TillScreenProps) {
   const [sale, setSale] = useState<Sale | null>(() => getSavedSale<Sale>(org));
   // Changing the key remounts the basket, which is how it is emptied between customers.
   const [basketKey, setBasketKey] = useState(0);
@@ -60,12 +66,14 @@ export default function TillScreen({ org, orgLabel, event, reader, onNeedTill, o
 
   return (
     <section className="flex min-h-0 flex-1 flex-col">
-      <TopActionBar title={event.name} subtitle={orgLabel} onBack={onBack} />
+      <TopActionBar title={event ? event.name : "Shop"} subtitle={orgLabel} onBack={onBack} />
 
-      <PassSelectorProvider key={basketKey} event={event} org={pseudoOrg}>
+      <PassSelectorProvider key={basketKey} event={event ?? SHOP_EVENT} org={pseudoOrg}>
         <Basket
           org={org}
+          orgLabel={orgLabel}
           event={event}
+          orgItems={orgItems}
           reader={reader}
           customer={customer}
           onCustomerChange={setCustomer}
@@ -94,7 +102,9 @@ export default function TillScreen({ org, orgLabel, event, reader, onNeedTill, o
 
 type BasketProps = {
   org: string;
-  event: EventModelType;
+  orgLabel: string;
+  event: EventModelType | null;
+  orgItems: ItemType[];
   reader: Reader | null;
   customer: EposCustomer;
   onCustomerChange: (customer: EposCustomer) => void;
@@ -107,7 +117,7 @@ type BasketProps = {
 
 type Product = (ItemType | BundleTypeExtended) & { kind: "bundle" | "item" };
 
-function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeChange, onNeedTill, onSaleStarted, saleInProgress }: BasketProps) {
+function Basket({ org, orgLabel, event, orgItems, reader, customer, onCustomerChange, code, onCodeChange, onNeedTill, onSaleStarted, saleInProgress }: BasketProps) {
   const api = useEposApi(org);
   const { selected, selectedTypes, included, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier } = usePassSelectorActions();
@@ -118,13 +128,16 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
   const [quoting, setQuoting] = useState(false);
   const [charging, setCharging] = useState(false);
   const [error, setError] = useState("");
+  // Organisation items are simple toggles: no passes include them.
+  const [orgSelected, setOrgSelected] = useState<string[]>([]);
 
-  const items = useMemo(() => event.items || {}, [event.items]);
+  const items = useMemo(() => event?.items || {}, [event?.items]);
   const bundles = useMemo(() => {
-    const all = event.bundles || [];
-    const highlight = typeof event.meta?.highlight_bundle_ksuid === "string" ? event.meta.highlight_bundle_ksuid : undefined;
+    const all = event?.bundles || [];
+    const highlight = typeof event?.meta?.highlight_bundle_ksuid === "string" ? event.meta.highlight_bundle_ksuid : undefined;
     return highlight ? [...all.filter((b) => b.ksuid === highlight), ...all.filter((b) => b.ksuid !== highlight)] : all;
-  }, [event.bundles, event.meta]);
+  }, [event?.bundles, event?.meta]);
+  const orgItemsById = useMemo(() => Object.fromEntries(orgItems.map((item) => [item.ksuid, item])), [orgItems]);
 
   const products: Product[] = useMemo(
     () => [
@@ -133,19 +146,26 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
     ],
     [bundles, items],
   );
-  const showStudentToggle = products.some((product) => hasStudentPricing(product));
+  const showStudentToggle = [...products, ...orgItems].some((product) => hasStudentPricing(product));
 
   const findEntity = useCallback(
-    (ksuid: string, type: string) => (type === "bundle" ? bundles.find((b) => b.ksuid === ksuid) : items[ksuid]),
-    [bundles, items],
+    (ksuid: string, type: EposLineItem["entity_type"]) =>
+      type === "BUNDLE" ? bundles.find((b) => b.ksuid === ksuid) : type === "ORG_ITEM" ? orgItemsById[ksuid] : items[ksuid],
+    [bundles, items, orgItemsById],
   );
 
-  const lineItems: EposLineItem[] = useMemo(
-    () => selected.map((ksuid, i) => ({ ksuid, entity_type: selectedTypes[i] === "bundle" ? "BUNDLE" : "ITEM" })),
-    [selected, selectedTypes],
+  const ticketLines: EposLineItem[] = useMemo(
+    () => (event ? selected.map((ksuid, i) => ({ ksuid, entity_type: selectedTypes[i] === "bundle" ? "BUNDLE" : "ITEM" })) : []),
+    [event, selected, selectedTypes],
   );
+  const lineItems: EposLineItem[] = useMemo(
+    () => [...ticketLines, ...orgSelected.map((ksuid) => ({ ksuid, entity_type: "ORG_ITEM" as const }))],
+    [ticketLines, orgSelected],
+  );
+  // Only an event's tickets need the customer's name and email; organisation items alone don't.
+  const makesTicket = ticketLines.length > 0;
   const basketLines = lineItems.map((line) => {
-    const entity = findEntity(line.ksuid, line.entity_type === "BUNDLE" ? "bundle" : "item");
+    const entity = findEntity(line.ksuid, line.entity_type);
     return {
       ...line,
       name: entity?.name ?? "Unknown",
@@ -164,7 +184,7 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
     setQuoting(true);
     api<{ quote: Quote }>("/quote", {
       method: "POST",
-      body: { event_ksuid: event.ksuid, pricing_tier: pricingTier, coupon_code: code, line_items: lineItems },
+      body: { event_ksuid: event?.ksuid, pricing_tier: pricingTier, coupon_code: code, line_items: lineItems },
     })
       .then((result) => !cancelled && setQuote({ key: quoteKey, quote: result.quote }))
       .catch((e) => !cancelled && setError(errorMessage(e, "Couldn't check the code.")))
@@ -174,7 +194,7 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
     };
     // quoteKey covers lineItems, pricingTier and code.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [api, quoteKey, event.ksuid]);
+  }, [api, quoteKey, event?.ksuid]);
 
   const currentQuote = code && quote?.key === quoteKey ? quote.quote : null;
   const total = currentQuote ? currentQuote.total : subtotal;
@@ -190,7 +210,9 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
     setShowCode(false);
   };
 
-  const customerReady = customer.name.trim().length > 0 && isValidEmail(customer.email);
+  const customerReady = makesTicket
+    ? customer.name.trim().length > 0 && isValidEmail(customer.email)
+    : !customer.email.trim() || isValidEmail(customer.email);
   const canCharge =
     lineItems.length > 0 && customerReady && !charging && !saleInProgress && !quoting && !codeError && (!code || Boolean(currentQuote));
 
@@ -205,14 +227,14 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
       const { sale } = await api<{ sale: Sale }>("/sales", {
         method: "POST",
         body: {
-          event_ksuid: event.ksuid,
+          event_ksuid: event?.ksuid,
           pricing_tier: pricingTier,
           coupon_code: code || undefined,
           line_items: lineItems,
           reader_id: reader.id,
           customer: {
-            name: customer.name.trim(),
-            email: customer.email.trim(),
+            name: customer.name.trim() || undefined,
+            email: customer.email.trim() || undefined,
             phone: customer.phone?.trim() || undefined,
           },
         },
@@ -228,9 +250,9 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
   return (
     <div className="grid min-h-0 flex-1 gap-4 p-4 lg:grid-cols-[1fr_400px]">
       {/* Products */}
-      <div className="min-h-0">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-300">Tickets</h3>
+      <div className="min-h-0 space-y-6">
+        <div className="flex items-center justify-between gap-3">
+          <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-300">{event ? "Tickets" : "Shop"}</h3>
           {showStudentToggle ? (
             <div className="inline-flex rounded-full bg-uberdark-background p-1 text-sm font-semibold" role="group" aria-label="Pricing">
               {(["standard", "student"] as const).map((tier) => (
@@ -248,45 +270,64 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
           ) : null}
         </div>
 
-        {products.length === 0 ? (
-          <p className="rounded-xl bg-uberdark-background p-6 text-center text-slate-300">Nothing is on sale for this event yet.</p>
+        {products.length === 0 && orgItems.length === 0 ? (
+          <p className="rounded-xl bg-uberdark-background p-6 text-center text-slate-300">
+            {event ? "Nothing is on sale for this event yet." : `${orgLabel} has nothing on sale.`}
+          </p>
         ) : null}
 
-        <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
-          {products.map((product) => {
-            const isSelected = selected.includes(product.ksuid);
-            const isIncluded = !isSelected && product.kind === "item" && includedIds.has(product.ksuid);
-            const unavailable = product.status !== "live";
-            const price = getPriceInCents(product, pricingTier);
-            return (
-              <button
-                key={`${product.kind}-${product.ksuid}`}
-                type="button"
-                disabled={unavailable || saleInProgress}
-                onClick={() =>
-                  product.kind === "bundle"
-                    ? toggleBundle(product as BundleTypeExtended, items)
-                    : toggleItem(product as ItemType)
-                }
-                className={`flex min-h-28 flex-col justify-between rounded-xl border p-3 text-left transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
-                  isSelected
-                    ? "border-cerise-logo bg-cerise-on-light text-white"
-                    : isIncluded
-                      ? "border-keppel-logo/60 bg-keppel-logo/10 text-primary-text"
-                      : "border-dark-outline bg-dark-highlight/40 text-primary-text hover:bg-dark-highlight"
-                }`}
-              >
-                <span className="text-base font-semibold leading-tight">{product.name}</span>
-                <span className="mt-2 flex items-end justify-between gap-2">
-                  <span className="text-xs opacity-80">
-                    {unavailable ? "Sold out" : isIncluded ? "In a pass" : product.kind === "bundle" ? "Pass" : ""}
-                  </span>
-                  <span className="text-lg font-bold">{formatPounds(price)}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {products.length > 0 ? (
+          <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+            {products.map((product) => {
+              const isSelected = selected.includes(product.ksuid);
+              const isIncluded = !isSelected && product.kind === "item" && includedIds.has(product.ksuid);
+              const unavailable = product.status !== "live";
+              return (
+                <ProductButton
+                  key={`${product.kind}-${product.ksuid}`}
+                  name={product.name}
+                  price={getPriceInCents(product, pricingTier)}
+                  note={unavailable ? "Sold out" : isIncluded ? "In a pass" : product.kind === "bundle" ? "Pass" : ""}
+                  selected={isSelected}
+                  included={isIncluded}
+                  disabled={unavailable || saleInProgress}
+                  onClick={() =>
+                    product.kind === "bundle" ? toggleBundle(product as BundleTypeExtended, items) : toggleItem(product as ItemType)
+                  }
+                />
+              );
+            })}
+          </div>
+        ) : null}
+
+        {orgItems.length > 0 ? (
+          <div>
+            {event ? (
+              <h3 className="mb-3 text-sm font-semibold uppercase tracking-widest text-slate-300">From {orgLabel}</h3>
+            ) : null}
+            <div className="grid grid-cols-2 gap-3 md:grid-cols-3">
+              {orgItems.map((item) => {
+                const isSelected = orgSelected.includes(item.ksuid);
+                const unavailable = item.status !== "live";
+                return (
+                  <ProductButton
+                    key={`org-${item.ksuid}`}
+                    name={item.name}
+                    price={getPriceInCents(item, pricingTier)}
+                    note={unavailable ? "Sold out" : ""}
+                    selected={isSelected}
+                    disabled={unavailable || saleInProgress}
+                    onClick={() =>
+                      setOrgSelected((current) =>
+                        current.includes(item.ksuid) ? current.filter((k) => k !== item.ksuid) : [...current, item.ksuid],
+                      )
+                    }
+                  />
+                );
+              })}
+            </div>
+          </div>
+        ) : null}
       </div>
 
       {/* Basket and customer */}
@@ -294,7 +335,7 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
         <div>
           <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-300">Basket</h3>
           {basketLines.length === 0 ? (
-            <p className="mt-3 text-sm text-slate-400">Tap tickets to add them.</p>
+            <p className="mt-3 text-sm text-slate-400">Tap {event ? "tickets" : "items"} to add them.</p>
           ) : (
             <ul className="mt-3 divide-y divide-dark-outline">
               {basketLines.map((line) => (
@@ -366,14 +407,14 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
           <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-300">Customer</h3>
           <input
             className={inputClass}
-            placeholder="Name on ticket"
+            placeholder={makesTicket ? "Name on ticket" : "Name (optional)"}
             value={customer.name}
             onChange={(e) => onCustomerChange({ ...customer, name: e.target.value })}
             autoComplete="off"
           />
           <input
             className={inputClass}
-            placeholder="Email (ticket is sent here)"
+            placeholder={makesTicket ? "Email (ticket is sent here)" : "Email for a receipt (optional)"}
             type="email"
             inputMode="email"
             value={customer.email}
@@ -404,5 +445,38 @@ function Basket({ org, event, reader, customer, onCustomerChange, code, onCodeCh
         </button>
       </aside>
     </div>
+  );
+}
+
+type ProductButtonProps = {
+  name: string;
+  price: number;
+  note: string;
+  selected: boolean;
+  included?: boolean;
+  disabled: boolean;
+  onClick: () => void;
+};
+
+function ProductButton({ name, price, note, selected, included = false, disabled, onClick }: ProductButtonProps) {
+  return (
+    <button
+      type="button"
+      disabled={disabled}
+      onClick={onClick}
+      className={`flex min-h-28 w-full flex-col justify-between rounded-xl border p-3 text-left transition active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-40 ${
+        selected
+          ? "border-cerise-logo bg-cerise-on-light text-white"
+          : included
+            ? "border-keppel-logo/60 bg-keppel-logo/10 text-primary-text"
+            : "border-dark-outline bg-dark-highlight/40 text-primary-text hover:bg-dark-highlight"
+      }`}
+    >
+      <span className="text-base font-semibold leading-tight">{name}</span>
+      <span className="mt-2 flex items-end justify-between gap-2">
+        <span className="text-xs opacity-80">{note}</span>
+        <span className="text-lg font-bold">{formatPounds(price)}</span>
+      </span>
+    </button>
   );
 }

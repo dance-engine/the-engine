@@ -1,6 +1,6 @@
 EposLineItemObject:
   name: "EposLineItemObject"
-  description: "An item or bundle being sold on the till. Prices are looked up on the server, never sent by the till."
+  description: "An item or bundle being sold on the till, or an organisation item. Prices are looked up on the server, never sent by the till."
   x-internal-group: "epos"
   x-internal-path: "_pydantic/models"
   content:
@@ -14,24 +14,23 @@ EposLineItemObject:
             description: "The ksuid of the item or bundle"
           entity_type:
             type: string
-            description: "ITEM or BUNDLE"
+            description: "ITEM or BUNDLE (the event's, making a ticket), or ORG_ITEM (an organisation item such as a class pass, sold without a ticket)"
 EposCustomerObject:
   name: "EposCustomerObject"
-  description: "The person buying at the till. The ticket is emailed to them."
+  description: "The person buying at the till. The ticket is emailed to them. Name and email are required when the sale makes a ticket."
   x-internal-group: "epos"
   x-internal-path: "_pydantic/models"
   content:
     application/json:
       schema:
         type: object
-        required: ["name", "email"]
         properties:
           name:
             type: string
-            description: "Name to put on the ticket"
+            description: "Name to put on the ticket. Required when the sale makes a ticket."
           email:
             type: string
-            description: "Email the ticket and Stripe receipt are sent to"
+            description: "Email the ticket and Stripe receipt are sent to. Required when the sale makes a ticket."
           phone:
             type: string
             description: "Optional phone number, stored on the customer record"
@@ -44,11 +43,11 @@ EposQuoteRequest:
     application/json:
       schema:
         type: object
-        required: ["event_ksuid", "line_items"]
+        required: ["line_items"]
         properties:
           event_ksuid:
             type: string
-            description: "The event being sold"
+            description: "The event being sold. Needed for the event's items and bundles; leave out for organisation items alone."
           pricing_tier:
             type: string
             enum: ["standard", "student"]
@@ -70,11 +69,11 @@ StartEposSaleRequest:
     application/json:
       schema:
         type: object
-        required: ["event_ksuid", "line_items", "reader_id", "customer"]
+        required: ["line_items", "reader_id"]
         properties:
           event_ksuid:
             type: string
-            description: "The event being sold"
+            description: "The event being sold. Needed for the event's items and bundles; leave out for organisation items alone."
           pricing_tier:
             type: string
             enum: ["standard", "student"]

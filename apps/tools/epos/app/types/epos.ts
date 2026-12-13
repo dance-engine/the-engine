@@ -24,7 +24,8 @@ export type PricingTier = "standard" | "student";
 
 export type EposLineItem = {
   ksuid: string;
-  entity_type: "ITEM" | "BUNDLE";
+  /** ITEM and BUNDLE are the event's and make a ticket; ORG_ITEM is an organisation item, sold without one. */
+  entity_type: "ITEM" | "BUNDLE" | "ORG_ITEM";
 };
 
 export type EposCustomer = {
@@ -78,4 +79,6 @@ export type Sale = {
   failure_message?: string | null;
   customer_name?: string | null;
   customer_email?: string | null;
+  /** False for a sale of only organisation items: no ticket is sent. */
+  has_ticket?: boolean;
 };

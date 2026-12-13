@@ -1,0 +1,286 @@
+endpoints:
+  Epos:
+    ListReaders:
+      summary: "List tills"
+      description: "Tills (Stripe Terminal readers) and venues on the organisation's Stripe account."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: Conflict, see message
+    RegisterReader:
+      summary: "Pair a till"
+      description: "Pair a till to the organisation using the pairing code shown on it."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+      requestModels:
+        application/json: "RegisterReaderRequest"
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: Conflict, see message
+    ReleaseReader:
+      summary: "Release a till"
+      description: "Unpair a till from the organisation so it can be paired to another."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: reader
+          description: Stripe Terminal reader ID of the till
+          schema:
+            type: string
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: Conflict, see message
+    SetReaderScreen:
+      summary: "Set till screen"
+      description: "Put the branded idle screen on the tills at this till's venue, replacing any screen already there."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: reader
+          description: Stripe Terminal reader ID of the till
+          schema:
+            type: string
+      requestModels:
+        application/json: "SetReaderScreenRequest"
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 404
+          responseBody:
+            description: Till not found
+    Quote:
+      summary: "Price a basket"
+      description: "Price a basket from the database, including a discount code if given."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+      requestModels:
+        application/json: "EposQuoteRequest"
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: Conflict, see message
+    StartSale:
+      summary: "Start a sale"
+      description: "Reserve a place and send the payment to a till."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+      requestModels:
+        application/json: "StartEposSaleRequest"
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: Conflict, see message
+    SaleStatus:
+      summary: "Sale status"
+      description: "Whether the customer has paid on the till yet."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: payment_intent
+          description: Stripe PaymentIntent ID of the sale
+          schema:
+            type: string
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: Conflict, see message
+    RetrySale:
+      summary: "Retry a sale"
+      description: "Send a failed payment back to the till."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: payment_intent
+          description: Stripe PaymentIntent ID of the sale
+          schema:
+            type: string
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: Conflict, see message
+    CancelSale:
+      summary: "Cancel a sale"
+      description: "Cancel an unpaid sale and clear the till."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: payment_intent
+          description: Stripe PaymentIntent ID of the sale
+          schema:
+            type: string
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: Conflict, see message
+    SimulateCard:
+      summary: "Simulate a card"
+      description: "Test mode only: tap a test card on a simulated till."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: payment_intent
+          description: Stripe PaymentIntent ID of the sale
+          schema:
+            type: string
+      requestModels:
+        application/json: "EposSimulateRequest"
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Invalid input
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: Conflict, see message

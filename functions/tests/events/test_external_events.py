@@ -183,7 +183,7 @@ def _checkout_request():
 
 
 def test_reservation_only_applies_to_hosted_events():
-    with mock.patch.object(lambda_checkout, "transact_upsert") as upsert:
+    with mock.patch("functions.checkout.capacity.transact_upsert") as upsert:
         lambda_checkout._event_capacity_mutation(
             mock.MagicMock(), organisation_slug="demo", event_ksuid="e1",
             reserved_delta=1, remaining_capacity_delta=-1, current_time="2027-01-01T00:00:00Z",
@@ -196,7 +196,7 @@ def test_reservation_only_applies_to_hosted_events():
 
 
 def test_unreserving_does_not_check_booking_mode():
-    with mock.patch.object(lambda_checkout, "transact_upsert") as upsert:
+    with mock.patch("functions.checkout.capacity.transact_upsert") as upsert:
         lambda_checkout._event_capacity_mutation(
             mock.MagicMock(), organisation_slug="demo", event_ksuid="e1",
             reserved_delta=-1, remaining_capacity_delta=1, current_time="2027-01-01T00:00:00Z",

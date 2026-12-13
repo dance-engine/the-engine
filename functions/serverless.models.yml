@@ -51,6 +51,15 @@ models:
   - ${file(functions/checkout/sls.checkout.models.yml):CheckoutObjectPublic}
   - ${file(functions/checkout/sls.checkout.models.yml):CreateCheckoutRequest}
 
+  - ${file(functions/epos/sls.epos.models.yml):EposLineItemObject}
+  - ${file(functions/epos/sls.epos.models.yml):EposCustomerObject}
+  - ${file(functions/epos/sls.epos.models.yml):EposQuoteRequest}
+  - ${file(functions/epos/sls.epos.models.yml):StartEposSaleRequest}
+  - ${file(functions/epos/sls.epos.models.yml):EposSimulateRequest}
+  - ${file(functions/epos/sls.epos.models.yml):EposLocationObject}
+  - ${file(functions/epos/sls.epos.models.yml):RegisterReaderRequest}
+  - ${file(functions/epos/sls.epos.models.yml):SetReaderScreenRequest}
+
   - ${file(functions/customers/sls.customers.models.yml):CustomerObject}
   - ${file(functions/customers/sls.customers.models.yml):CreateCustomerRequest}
   - ${file(functions/customers/sls.customers.models.yml):UpdateCustomerRequest}

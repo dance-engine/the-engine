@@ -1,0 +1,171 @@
+EposLineItemObject:
+  name: "EposLineItemObject"
+  description: "An item or bundle being sold on the till. Prices are looked up on the server, never sent by the till."
+  x-internal-group: "epos"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["ksuid", "entity_type"]
+        properties:
+          ksuid:
+            type: string
+            description: "The ksuid of the item or bundle"
+          entity_type:
+            type: string
+            description: "ITEM or BUNDLE"
+EposCustomerObject:
+  name: "EposCustomerObject"
+  description: "The person buying at the till. The ticket is emailed to them."
+  x-internal-group: "epos"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["name", "email"]
+        properties:
+          name:
+            type: string
+            description: "Name to put on the ticket"
+          email:
+            type: string
+            description: "Email the ticket and Stripe receipt are sent to"
+          phone:
+            type: string
+            description: "Optional phone number, stored on the customer record"
+EposQuoteRequest:
+  name: "EposQuoteRequest"
+  description: "Price a basket on the till, including any discount code"
+  x-internal-group: "epos"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["event_ksuid", "line_items"]
+        properties:
+          event_ksuid:
+            type: string
+            description: "The event being sold"
+          pricing_tier:
+            type: string
+            enum: ["standard", "student"]
+            default: "standard"
+            description: "Student uses each line's secondary price when it is named Student"
+          coupon_code:
+            type: string
+            description: "Promotion code or coupon ID. Only plain percent or amount off codes without limits work on the till."
+          line_items:
+            type: array
+            items:
+              $ref: "#/components/schemas/EposLineItemObject"
+StartEposSaleRequest:
+  name: "StartEposSaleRequest"
+  description: "Charge a basket on a till"
+  x-internal-group: "epos"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["event_ksuid", "line_items", "reader_id", "customer"]
+        properties:
+          event_ksuid:
+            type: string
+            description: "The event being sold"
+          pricing_tier:
+            type: string
+            enum: ["standard", "student"]
+            default: "standard"
+            description: "Student uses each line's secondary price when it is named Student"
+          coupon_code:
+            type: string
+            description: "Promotion code or coupon ID"
+          line_items:
+            type: array
+            items:
+              $ref: "#/components/schemas/EposLineItemObject"
+          reader_id:
+            type: string
+            description: "The Stripe Terminal reader (till) to take the payment on"
+          customer:
+            $ref: "#/components/schemas/EposCustomerObject"
+EposSimulateRequest:
+  name: "EposSimulateRequest"
+  description: "Test mode only: present a test card on a simulated till"
+  x-internal-group: "epos"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          outcome:
+            type: string
+            enum: ["approve", "decline"]
+            default: "approve"
+EposLocationObject:
+  name: "EposLocationObject"
+  description: "A Stripe Terminal location (venue) that tills are paired to"
+  x-internal-group: "epos"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["display_name", "line1", "city", "postal_code"]
+        properties:
+          display_name:
+            type: string
+          line1:
+            type: string
+          line2:
+            type: string
+          city:
+            type: string
+          postal_code:
+            type: string
+          country:
+            type: string
+            default: "GB"
+RegisterReaderRequest:
+  name: "RegisterReaderRequest"
+  description: "Pair a till to this organisation's Stripe account using the code shown on the till"
+  x-internal-group: "epos"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["registration_code"]
+        properties:
+          registration_code:
+            type: string
+            description: "Pairing code from the till (Settings > Generate pairing code). Use simulated-wpe for a test till."
+          label:
+            type: string
+            description: "Friendly name, e.g. Front desk"
+          location_id:
+            type: string
+            description: "Existing Stripe Terminal location to pair the till to"
+          location:
+            $ref: "#/components/schemas/EposLocationObject"
+          splashscreen:
+            type: string
+            description: "Base64 PNG (720x1280) to show on the venue's tills when idle. Kept out if the venue or account already has a screen."
+SetReaderScreenRequest:
+  name: "SetReaderScreenRequest"
+  description: "Set the branded idle screen for the tills at a till's venue"
+  x-internal-group: "epos"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["splashscreen"]
+        properties:
+          splashscreen:
+            type: string
+            description: "Base64 PNG (720x1280) to show on the tills at this till's venue when idle. Replaces any screen already there."

@@ -30,11 +30,12 @@ export default function Header({ links, org }: HeaderProps) {
   return (
     <header
       style={modeColours}
-      className="w-full bg-(--mlf-menu-bg) text-(--mlf-menu-fg) [--mlf-menu-bg:var(--mlf-menu-bg-light)] [--mlf-menu-fg:var(--mlf-menu-fg-light)] dark:[--mlf-menu-bg:var(--mlf-menu-bg-dark)] dark:[--mlf-menu-fg:var(--mlf-menu-fg-dark)]"
+      className="w-full px-6 sm:px-10 bg-(--mlf-menu-bg) text-(--mlf-menu-fg) [--mlf-menu-bg:var(--mlf-menu-bg-light)] [--mlf-menu-fg:var(--mlf-menu-fg-light)] dark:[--mlf-menu-bg:var(--mlf-menu-bg-dark)] dark:[--mlf-menu-fg:var(--mlf-menu-fg-dark)]"
     >
-      {/* One bar, the same width as the page content: small logo on the left, links on the right.
-          relative + h-12 so the mobile menu button (absolute, top right, 48px square) sits inside the bar. */}
-      <div className="relative mx-auto flex h-20 max-w-4xl items-center gap-6 px-4 lg:px-0">
+      {/* One bar, lined up with the widest page content (the grid section: max-w-7xl inside px-6 sm:px-10 on
+          <header>): small logo on the left, links on the right.
+          relative so the mobile menu button (absolute, top right, 48px square) sits inside the bar. */}
+      <div className="relative mx-auto flex h-20 max-w-7xl items-center gap-6">
         {/* Icon logo (core app → Settings → Logo icon) if set, else the main logo, else nothing. */}
         {logoSrc && (
           <Link href="/" className="shrink-0">

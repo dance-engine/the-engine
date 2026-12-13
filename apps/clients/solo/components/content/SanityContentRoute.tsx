@@ -55,6 +55,17 @@ export function organisationColourVariables(org: OrganisationType): CSSPropertie
   } as CSSProperties;
 }
 
+/**
+ * The site owner's own CSS (core app → Theme → Custom CSS), for overriding a specific part of a theme.
+ * It goes in a <style> after the theme's styles and outside any CSS layer, so it beats the theme's
+ * Tailwind classes (all in layers) whatever their specificity. It's the owner's to write; the only
+ * change here is that a closing style tag in it can't end the <style> early and add HTML to the page.
+ */
+export function organisationCustomCss(org: OrganisationType): string {
+  const theme = (org as { theme?: { css_vars?: string } }).theme;
+  return (theme?.css_vars ?? "").trim().replace(/<\/(style)/gi, "<\\/$1");
+}
+
 export async function SanityContentRoute({
   organisation,
   slug,
@@ -89,9 +100,11 @@ export async function SanityContentRoute({
   const theme = (await headers()).get("x-site-theme");
 
   const orgColourVariables = organisationColourVariables(org);
+  const customCss = organisationCustomCss(org);
 
   return (
     <div className="flex min-h-screen flex-col" style={orgColourVariables}>
+      {customCss && <style id="org-custom-css" dangerouslySetInnerHTML={{ __html: customCss }} />}
       <Header org={org} />
       <div className="flex-1"><SanityPage page={page} project={project} organisation={organisation} theme={theme} /></div>
       <DanceEngineFooter org={organisation} mode="dark" />

@@ -32,7 +32,7 @@ const fieldLabels: Record<ThemeColourField | "css_vars", string> = {
   colour_background_dark: "Dark background",
   colour_surface_light: "Light surface",
   colour_surface_dark: "Dark surface",
-  css_vars: "CSS variables",
+  css_vars: "Custom CSS",
 };
 
 const fieldDescriptions: Record<ThemeColourField | "css_vars", string> = {
@@ -42,7 +42,7 @@ const fieldDescriptions: Record<ThemeColourField | "css_vars", string> = {
   colour_background_dark: "Primary darker page background colour.",
   colour_surface_light: "Light panel and content surface colour.",
   colour_surface_dark: "Dark panel and content surface colour.",
-  css_vars: "Optional raw CSS variables for advanced theme overrides.",
+  css_vars: "Optional CSS added to every page of your site after the theme's own styles, to change a specific part of the theme, e.g. header { display: none; }. Use full rules with selectors.",
 };
 
 export const normalizeThemeHex = (value?: string) => {

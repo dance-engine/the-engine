@@ -244,8 +244,7 @@ const headerButtonClass =
   "rounded-md border border-dark-outline bg-white/10 px-3 py-1.5 text-xs font-semibold text-primary-text transition hover:bg-white/20";
 
 export default function Home() {
-  const { isSignedIn } = useAuth();
-
+  // Without a Clerk key the layout has no ClerkProvider, so Clerk's hooks can't run: say what's missing instead.
   if (!hasClerkKey) {
     return (
       <main className="mx-auto max-w-3xl p-8">
@@ -256,6 +255,12 @@ export default function Home() {
       </main>
     );
   }
+
+  return <SignedInHome />;
+}
+
+function SignedInHome() {
+  const { isSignedIn } = useAuth();
 
   return (
     <main className="flex min-h-screen w-full flex-col">

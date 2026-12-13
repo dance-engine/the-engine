@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { nameFromHypenated } from "@dance-engine/utils/textHelpers";
 
 type UserOrganisations = Record<string, string[]>;
-type UserPermission = "superadmin" | "scanning";
+type UserPermission = "superadmin" | "scanning" | "epos";
 
 type ClerkEmailAddress = {
   id: string;
@@ -60,6 +60,11 @@ const permissionOptions: Array<{
     label: "Scanning",
     description: "Access to the scanner workspace for this organisation.",
   },
+  {
+    key: "epos",
+    label: "EPOS",
+    description: "Take in-person card payments and pair/release tills for this organisation.",
+  },
 ];
 
 const getDisplayName = (user: ClerkUser) => {
@@ -103,6 +108,10 @@ const normalizePermissionArray = (permissions: string[] | undefined) => {
 
   if (source.includes("scanning")) {
     resolved.add("scanning");
+  }
+
+  if (source.includes("epos")) {
+    resolved.add("epos");
   }
 
   return Array.from(resolved);

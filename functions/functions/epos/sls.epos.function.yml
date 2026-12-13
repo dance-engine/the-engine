@@ -1,0 +1,121 @@
+# In-person card sales on Stripe Terminal tills (server-driven integration).
+# Tills are paired to each organisation's connected Stripe account, so every Stripe call uses stripe_account.
+Epos:
+  handler: functions/epos/lambda_epos.lambda_handler
+  name: "${sls:stage}-${self:service}-epos"
+  runtime: python3.11
+  timeout: 29
+  package:
+    patterns:
+      - '!**/**'
+      - "_shared/**"
+      - "functions/epos/**"
+      - "functions/checkout/capacity.py"
+      - "_pydantic/**" # this requires the pydantic layer also
+  environment:
+      STAGE_NAME: ${sls:stage}
+      ORG_TABLE_NAME_TEMPLATE: ${self:custom.dynamodb_table_format}
+      STRIPE_API_KEY: ${ssm:/danceengine/${sls:stage}/stripe/api_key}
+      EPOS_STRIPE_ACCOUNT_OVERRIDE: ${param:epos_stripe_account_override}
+  layers:
+      - !Ref UtilsLambdaLayer
+      - !Ref PydanticLambdaLayer
+      - !Ref StripeLambdaLayer
+  events:
+      - httpApi:
+          path: /{organisation}/epos/readers
+          method: get
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.ListReaders}
+      - httpApi:
+          path: /{organisation}/epos/readers
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.RegisterReader}
+      - httpApi:
+          path: /{organisation}/epos/readers/{reader}
+          method: delete
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.ReleaseReader}
+      - httpApi:
+          path: /{organisation}/epos/readers/{reader}/screen
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.SetReaderScreen}
+      - httpApi:
+          path: /{organisation}/epos/quote
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.Quote}
+      - httpApi:
+          path: /{organisation}/epos/sales
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.StartSale}
+      - httpApi:
+          path: /{organisation}/epos/sales/{payment_intent}
+          method: get
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.SaleStatus}
+      - httpApi:
+          path: /{organisation}/epos/sales/{payment_intent}/retry
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.RetrySale}
+      - httpApi:
+          path: /{organisation}/epos/sales/{payment_intent}/cancel
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.CancelSale}
+      - httpApi:
+          path: /{organisation}/epos/sales/{payment_intent}/simulate
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.SimulateCard}
+
+# Finishes EPOS sales from Stripe's events. Only PaymentIntents the Epos function made are sent here.
+# The Stripe event destination for connected accounts must include payment_intent.succeeded and payment_intent.canceled.
+EventbridgeEpos:
+  handler: functions/epos/lambda_epos.eventbridge_handler
+  name: "${sls:stage}-${self:service}-eventbridge-epos"
+  runtime: python3.11
+  timeout: 29
+  package:
+    patterns:
+      - '!**/**'
+      - "_shared/**"
+      - "functions/epos/**"
+      - "functions/checkout/capacity.py"
+      - "_pydantic/**" # this requires the pydantic layer also
+  environment:
+      STAGE_NAME: ${sls:stage}
+      ORG_TABLE_NAME_TEMPLATE: ${self:custom.dynamodb_table_format}
+      STRIPE_API_KEY: ${ssm:/danceengine/${sls:stage}/stripe/api_key}
+      EPOS_STRIPE_ACCOUNT_OVERRIDE: ${param:epos_stripe_account_override}
+  layers:
+      - !Ref UtilsLambdaLayer
+      - !Ref PydanticLambdaLayer
+      - !Ref StripeLambdaLayer
+  events:
+    - eventBridge:
+        eventBus: ${param:stripe_event_bus}
+        pattern:
+          detail-type:
+            - "payment_intent.succeeded"
+            - "payment_intent.canceled"
+          detail:
+            data:
+              object:
+                metadata:
+                  source:
+                    - "dance-engine-epos"

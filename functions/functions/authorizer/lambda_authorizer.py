@@ -93,10 +93,12 @@ def auth_handler(event, context):
   if claims.get("metadata", {}).get("admin"):
     logger.info("Allowed to use API")
     admin_on = [*claims['metadata']['organisations']]  # Unpack keys of organisations which means you have some role
+    # Pass the Clerk user on too, so lambdas can record who did something (e.g. who sold on a till).
+    context_metadata = {**claims['metadata'], "user_id": claims['sub']}
     if not organisation or organisation == 'public':
-      return generatePolicy(claims['metadata'], claims['sub'], 'Allow', event['routeArn'])
+      return generatePolicy(context_metadata, claims['sub'], 'Allow', event['routeArn'])
     elif organisation in admin_on or "*" in admin_on:
-      return generatePolicy(claims['metadata'], claims['sub'], 'Allow', event['routeArn'])
+      return generatePolicy(context_metadata, claims['sub'], 'Allow', event['routeArn'])
     else:
       return generatePolicy(None, "*", 'Deny', event['routeArn'])
 

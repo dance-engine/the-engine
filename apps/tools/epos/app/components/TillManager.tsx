@@ -17,8 +17,9 @@ type TillManagerProps = {
 
 const NEW_LOCATION = "__new__";
 
+// The time makes each request a new URL, so a copy cached before the screen stopped being cacheable isn't reused.
 const tillScreenUrl = (org: string, eventKsuid?: string) =>
-  `/api/till-screen?org=${encodeURIComponent(org)}${eventKsuid ? `&event=${encodeURIComponent(eventKsuid)}` : ""}`;
+  `/api/till-screen?org=${encodeURIComponent(org)}${eventKsuid ? `&event=${encodeURIComponent(eventKsuid)}` : ""}&t=${Date.now()}`;
 
 /**
  * The branded idle screen for the till, as base64 PNG, or undefined if it can't be made.

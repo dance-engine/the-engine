@@ -201,6 +201,13 @@ export async function GET(request: Request) {
         </div>
       </div>
     ),
-    { width: WIDTH, height: HEIGHT, fonts },
+    {
+      width: WIDTH,
+      height: HEIGHT,
+      fonts,
+      // next/og marks images immutable for a year by default, so the CDN and browsers kept serving a screen made
+      // before an organisation changed its logo. The screen must follow the current settings, so never cache it.
+      headers: { "Cache-Control": "no-store, max-age=0" },
+    },
   );
 }

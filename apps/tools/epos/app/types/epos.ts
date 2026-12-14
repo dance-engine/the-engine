@@ -82,3 +82,13 @@ export type Sale = {
   /** False for a sale of only organisation items: no ticket is sent. */
   has_ticket?: boolean;
 };
+
+/** What the customer typed on the till (GET /readers/{reader}/details). */
+export type CustomerDetails = {
+  reader_id: string;
+  status: "waiting" | "succeeded" | "failed" | "gone" | "canceled";
+  name?: string | null;
+  email?: string | null;
+  phone?: string | null;
+  failure_message?: string | null;
+};

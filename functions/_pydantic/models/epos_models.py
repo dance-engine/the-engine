@@ -108,3 +108,10 @@ class SetReaderScreenRequest(BaseModel):
         ...,
         description="Base64 PNG (720x1280) to show on the tills at this till's venue when idle. Replaces any screen already there.",
     )
+
+
+class CollectCustomerDetailsRequest(BaseModel):
+    ticket: Optional[bool] = Field(
+        True,
+        description='Whether the sale makes a ticket: then the name and email are required on the till. Phone is always optional.',
+    )

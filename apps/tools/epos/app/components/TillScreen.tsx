@@ -13,7 +13,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { errorMessage, useEposApi } from "../lib/eposApi";
 import { formatPounds, isValidEmail } from "../lib/format";
 import { getSavedSale, saveSale } from "../lib/storage";
-import type { EposCustomer, EposLineItem, Quote, Reader, Sale } from "../types/epos";
+import type { CustomerDetails, EposCustomer, EposLineItem, Quote, Reader, Sale } from "../types/epos";
+import CustomerDetailsPrompt from "./CustomerDetailsPrompt";
 import PaymentOverlay from "./PaymentOverlay";
 import TopActionBar from "./TopActionBar";
 
@@ -130,6 +131,8 @@ function Basket({ org, orgLabel, event, orgItems, reader, customer, onCustomerCh
   const [error, setError] = useState("");
   // Organisation items are simple toggles: no passes include them.
   const [orgSelected, setOrgSelected] = useState<string[]>([]);
+  // The customer typing their own details on the till.
+  const [askingCustomer, setAskingCustomer] = useState(false);
 
   const items = useMemo(() => event?.items || {}, [event?.items]);
   const bundles = useMemo(() => {
@@ -209,6 +212,21 @@ function Basket({ org, orgLabel, event, orgItems, reader, customer, onCustomerCh
     setCodeDraft("");
     setShowCode(false);
   };
+
+  // Answers from the till fill the fields; anything the customer skipped keeps what staff typed.
+  const fillFromTill = useCallback(
+    (details: CustomerDetails) => {
+      onCustomerChange({
+        name: details.name || customer.name,
+        email: details.email || customer.email,
+        phone: details.phone || customer.phone || "",
+      });
+      setAskingCustomer(false);
+    },
+    [customer, onCustomerChange],
+  );
+
+  const hasCustomerDetails = Boolean(customer.name.trim() || customer.email.trim() || customer.phone?.trim());
 
   const customerReady = makesTicket
     ? customer.name.trim().length > 0 && isValidEmail(customer.email)
@@ -404,7 +422,31 @@ function Basket({ org, orgLabel, event, orgItems, reader, customer, onCustomerCh
         </div>
 
         <div className="grid gap-2">
-          <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-300">Customer</h3>
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-1">
+              <h3 className="text-sm font-semibold uppercase tracking-widest text-slate-300">Customer</h3>
+              {/* Small to look at, but a full finger-sized target, and on the opposite side from Ask so they can't be confused. */}
+              {hasCustomerDetails ? (
+                <button
+                  type="button"
+                  onClick={() => onCustomerChange(emptyCustomer)}
+                  disabled={saleInProgress || charging}
+                  aria-label="Clear the customer's name, email and phone"
+                  className="-my-3 ml-1 inline-flex min-h-11 min-w-11 items-center justify-center rounded-full px-2 text-xs font-semibold text-slate-400 underline-offset-2 hover:text-primary-text-highlight hover:underline disabled:opacity-40"
+                >
+                  Clear
+                </button>
+              ) : null}
+            </div>
+            <button
+              type="button"
+              onClick={() => (reader ? setAskingCustomer(true) : onNeedTill())}
+              disabled={saleInProgress || charging}
+              className="rounded-full border border-dark-outline bg-white/10 px-3 py-1 text-xs font-semibold text-primary-text-highlight hover:bg-white/20 disabled:opacity-40"
+            >
+              Ask customer on till
+            </button>
+          </div>
           <input
             className={inputClass}
             placeholder={makesTicket ? "Name on ticket" : "Name (optional)"}
@@ -444,6 +486,16 @@ function Basket({ org, orgLabel, event, orgItems, reader, customer, onCustomerCh
           {charging ? "Sending to till…" : reader ? `Charge ${formatPounds(total)}` : "Choose a till"}
         </button>
       </aside>
+
+      {askingCustomer && reader ? (
+        <CustomerDetailsPrompt
+          org={org}
+          reader={reader}
+          ticket={makesTicket}
+          onFilled={fillFromTill}
+          onClose={() => setAskingCustomer(false)}
+        />
+      ) : null}
     </div>
   );
 }

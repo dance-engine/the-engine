@@ -2,6 +2,7 @@
 import os
 import io
 import json
+import time
 import math
 import base64
 import boto3 # not a python library but is included in lambda without need to install it
@@ -19,7 +20,7 @@ sys.path.append(os.path.dirname(__file__))
 from _shared.parser import parse_event
 from _shared.DecimalEncoder import DecimalEncoder
 from _shared.helpers import make_response, get_organisation_settings
-from _pydantic.models.epos_models import EposQuoteRequest, StartEposSaleRequest, RegisterReaderRequest, EposSimulateRequest, SetReaderScreenRequest
+from _pydantic.models.epos_models import EposQuoteRequest, StartEposSaleRequest, RegisterReaderRequest, EposSimulateRequest, SetReaderScreenRequest, CollectCustomerDetailsRequest
 from _pydantic.models.models_extended import OrganisationModel
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
 from functions.checkout.capacity import event_capacity_mutation, is_external_event
@@ -624,6 +625,140 @@ def simulate_card(payment_intent_id: str, request: EposSimulateRequest, organisa
 
 
 #######################
+# Customer details typed on the till
+#######################
+
+def _details_inputs(ticket: bool) -> list[dict]:
+    """The form the customer fills in on the till. A ticket needs a name and email; phone is always optional."""
+    purpose = "We'll email your ticket here." if ticket else "Optional, for your receipt."
+    return [
+        {"type": "text", "required": ticket,
+         "custom_text": {"title": "Your name", "description": "As it should appear on the ticket." if ticket else "Optional.",
+                         "submit_button": "Next", **({} if ticket else {"skip_button": "Skip"})}},
+        {"type": "email", "required": ticket,
+         "custom_text": {"title": "Your email", "description": purpose,
+                         "submit_button": "Next", **({} if ticket else {"skip_button": "Skip"})}},
+        {"type": "phone", "required": False,
+         "custom_text": {"title": "Your phone number", "description": "Optional.", "submit_button": "Done", "skip_button": "Skip"}},
+    ]
+
+
+# Things on the till the details form may replace: an earlier form, or a basket display. Never a payment.
+REPLACEABLE_ACTIONS = {"collect_inputs", "set_reader_display"}
+BUSY_RETRY_SECONDS = 1.5
+
+
+def _clear_for_form(reader_id: str, account_id: str):
+    """Make room for the details form: refuse during a payment, clear an old form or display."""
+    reader = stripe.terminal.Reader.retrieve(reader_id, stripe_account=account_id)
+    action = reader.get("action") or {}
+    if action.get("status") != "in_progress":
+        return
+    if action.get("type") not in REPLACEABLE_ACTIONS:
+        raise EposError(409, "The till is taking a payment. Finish or cancel it first.")
+    try:
+        stripe.terminal.Reader.cancel_action(reader_id, stripe_account=account_id)
+    except stripe.StripeError as e:
+        logger.warning("Couldn't clear %s on %s: %s", action.get("type"), reader_id, str(e))
+
+
+def _is_busy_error(e: Exception) -> bool:
+    return getattr(e, "code", None) == "terminal_reader_busy" or "busy" in str(e).lower()
+
+
+def ask_customer_details(reader_id: str, request: CollectCustomerDetailsRequest, organisation_slug: str):
+    """Show a form on the till for the customer to type their own name, email and phone, before payment."""
+    account_id = _account_id(organisation_slug)
+    _clear_for_form(reader_id, account_id)
+
+    def collect():
+        stripe.terminal.Reader.collect_inputs(
+            reader_id,
+            inputs=_details_inputs(bool(request.ticket)),
+            metadata={"source": EPOS_SOURCE},
+            stripe_account=account_id,
+        )
+
+    try:
+        try:
+            collect()
+        except stripe.StripeError as e:
+            # A till that has just been cleared can still report busy for a moment: try once more.
+            if not _is_busy_error(e):
+                raise
+            time.sleep(BUSY_RETRY_SECONDS)
+            collect()
+    except stripe.StripeError as e:
+        raise EposError(409, "The till is busy. Wait a moment and try again." if _is_busy_error(e)
+                        else _stripe_message(e, "The till couldn't show the form. Check it is on."))
+    return make_response(201, {"details": {"reader_id": reader_id, "status": "waiting"}})
+
+
+def _input_value(entry) -> str | None:
+    kind = entry.get("type")
+    answer = entry.get(kind) or {}
+    value = answer.get("value") if hasattr(answer, "get") else None
+    return value.strip() if isinstance(value, str) and value.strip() else None
+
+
+def customer_details_status(reader_id: str, organisation_slug: str):
+    """
+    What the customer has typed: waiting (still on the till), succeeded with name/email/phone,
+    failed (with a reason), or gone (the till is doing something else now).
+    """
+    account_id = _account_id(organisation_slug)
+    try:
+        reader = stripe.terminal.Reader.retrieve(reader_id, stripe_account=account_id)
+    except stripe.InvalidRequestError:
+        raise EposError(404, "Till not found.")
+
+    action = reader.get("action") or {}
+    if action.get("type") != "collect_inputs":
+        return make_response(200, {"details": {"reader_id": reader_id, "status": "gone"}})
+
+    status = action.get("status")
+    if status == "in_progress":
+        return make_response(200, {"details": {"reader_id": reader_id, "status": "waiting"}})
+    if status == "failed":
+        return make_response(200, {"details": {"reader_id": reader_id, "status": "failed",
+                                               "failure_message": action.get("failure_message") or "The customer didn't finish the form."}})
+
+    answers = {entry.get("type"): _input_value(entry) for entry in ((action.get("collect_inputs") or {}).get("inputs") or [])}
+    return make_response(200, {"details": {
+        "reader_id": reader_id,
+        "status": "succeeded",
+        "name": answers.get("text"),
+        "email": answers.get("email"),
+        "phone": answers.get("phone"),
+    }})
+
+
+def cancel_customer_details(reader_id: str, organisation_slug: str):
+    """Take the form off the till, if it is still showing. Never cancels a payment."""
+    account_id = _account_id(organisation_slug)
+    try:
+        reader = stripe.terminal.Reader.retrieve(reader_id, stripe_account=account_id)
+        action = reader.get("action") or {}
+        if action.get("type") == "collect_inputs" and action.get("status") == "in_progress":
+            stripe.terminal.Reader.cancel_action(reader_id, stripe_account=account_id)
+    except stripe.StripeError as e:
+        logger.warning("Couldn't cancel the details form on %s: %s", reader_id, str(e))
+    return make_response(200, {"details": {"reader_id": reader_id, "status": "canceled"}})
+
+
+def simulate_customer_details(reader_id: str, organisation_slug: str):
+    """Test mode only: fill in the form on a simulated till."""
+    if STAGE_NAME == "prod":
+        raise EposError(404, "Not available.")
+    account_id = _account_id(organisation_slug)
+    try:
+        stripe.terminal.Reader.TestHelpers.succeed_input_collection(reader_id, stripe_account=account_id)
+    except Exception as e:
+        raise EposError(400, _stripe_message(e, "Only simulated tills can do this."))
+    return make_response(200, {"message": "Filled in the form with test answers."})
+
+
+#######################
 # Tills (Stripe Terminal readers)
 #######################
 
@@ -931,6 +1066,17 @@ def lambda_handler(event, context):
                 return list_readers(organisation_slug)
             if http_method == "POST":
                 return register_reader(RegisterReaderRequest(**parsed_event), organisation_slug, actor)
+        # Customer details form: checked before releasing, which is also a DELETE on the till.
+        elif reader_id and "/details" in raw_path:
+            if raw_path.endswith("/details/simulate") and http_method == "POST":
+                return simulate_customer_details(reader_id, organisation_slug)
+            if raw_path.endswith("/details"):
+                if http_method == "POST":
+                    return ask_customer_details(reader_id, CollectCustomerDetailsRequest(**(parsed_event or {})), organisation_slug)
+                if http_method == "GET":
+                    return customer_details_status(reader_id, organisation_slug)
+                if http_method == "DELETE":
+                    return cancel_customer_details(reader_id, organisation_slug)
         elif reader_id and http_method == "DELETE":
             return release_reader(reader_id, organisation_slug)
         elif reader_id and raw_path.endswith("/screen") and http_method == "POST":

@@ -14,7 +14,7 @@ export default async function EventListSection({ section, organisation }: Sectio
   return (
     <section
       className={`px-6 py-16 sm:px-10 ${onDark}`}
-      style={{ "--highlight-color": "var(--org-color-primary)" } as CSSProperties}
+      style={{ "--highlight-color": "var(--org-color-primary)", "--highlight-text": "var(--org-color-primary-text)" } as CSSProperties}
     >
       {(section.heading || section.body) && (
         <div className="mx-auto mb-10 max-w-4xl text-center">

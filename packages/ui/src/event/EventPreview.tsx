@@ -11,6 +11,7 @@ import EventFooter from "./EventFooter";
 import EventHeroBanner from "./EventHeroBanner";
 import EventTicketing from "./EventTicketing";
 import { getOrganisationTheme } from "./lib/organisationTheme";
+import type { ThemeFields } from "../theme/palette";
 
 const PREVIEW_SCOPE = ".event-preview-root";
 
@@ -133,7 +134,7 @@ const sampleEvent = {
 const getScopedThemeCss = (cssText: string) =>
   cssText.replaceAll(":root", PREVIEW_SCOPE);
 
-const getPreviewOrg = (theme: Record<string, string>) =>
+const getPreviewOrg = (theme: ThemeFields) =>
   ({
     ...sampleOrg,
     theme,
@@ -155,7 +156,7 @@ export default function EventPreview({
   theme,
   mode,
 }: {
-  theme: Record<string, string>;
+  theme: ThemeFields;
   mode: "light" | "dark";
 }) {
   const org = getPreviewOrg(theme);
@@ -187,8 +188,8 @@ export default function EventPreview({
           <div
             className="pointer-events-none min-h-screen"
             style={{
-              backgroundColor: "var(--scheme-page-bg-start)",
-              color: "var(--scheme-page-text)",
+              backgroundColor: "var(--area-page)",
+              color: "var(--area-page-text)",
             }}
           >
             <EventHeroBanner
@@ -212,11 +213,11 @@ export default function EventPreview({
               <section className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
                 <div
                   className="p-6"
-                  style={{ color: "var(--scheme-surface-text)" }}
+                  style={{ color: "var(--area-page-text)" }}
                 >
                   <p
                     className="text-xs font-semibold uppercase tracking-[0.28em]"
-                    style={{ color: "var(--scheme-surface-muted)" }}
+                    style={{ color: "var(--area-page-muted)" }}
                   >
                     About this event
                   </p>
@@ -224,16 +225,16 @@ export default function EventPreview({
                     What you&apos;re booking
                   </h2>
                   <div
-                    className="prose mt-6 max-w-none prose-headings:font-black [&_mark]:bg-[var(--highlight-color)] [&_mark]:text-[var(--scheme-page-bg-start)]"
+                    className="prose mt-6 max-w-none prose-headings:font-black [&_mark]:bg-[var(--brand-accent)] [&_mark]:text-[var(--brand-accent-text)]"
                     style={
                       {
-                        color: "var(--scheme-surface-text)",
-                        "--tw-prose-body": "var(--scheme-surface-text)",
-                        "--tw-prose-headings": "var(--scheme-prose-strong)",
-                        "--tw-prose-links": "var(--scheme-prose-links)",
-                        "--tw-prose-bold": "var(--scheme-prose-strong)",
-                        "--tw-prose-bullets": "var(--highlight-color)",
-                        "--tw-prose-counters": "var(--scheme-surface-muted)",
+                        color: "var(--area-page-text)",
+                        "--tw-prose-body": "var(--area-page-text)",
+                        "--tw-prose-headings": "var(--area-page-text)",
+                        "--tw-prose-links": "var(--brand-primary-on-page)",
+                        "--tw-prose-bold": "var(--area-page-text)",
+                        "--tw-prose-bullets": "var(--brand-accent-on-page)",
+                        "--tw-prose-counters": "var(--area-page-muted)",
                       } as CSSProperties
                     }
                     dangerouslySetInnerHTML={{ __html: eventDescription }}
@@ -241,7 +242,7 @@ export default function EventPreview({
                   <div className="mt-8 px-5 py-4">
                     <p
                       className="text-xs font-semibold uppercase tracking-[0.24em]"
-                      style={{ color: "var(--scheme-surface-muted)" }}
+                      style={{ color: "var(--area-page-muted)" }}
                     >
                       Schedule
                     </p>
@@ -253,7 +254,7 @@ export default function EventPreview({
                     {endDate ? (
                       <p
                         className="text-sm"
-                        style={{ color: "var(--scheme-surface-muted)" }}
+                        style={{ color: "var(--area-page-muted)" }}
                       >
                         Ends {format(endDate, "h:mmaaa")}
                       </p>
@@ -263,12 +264,12 @@ export default function EventPreview({
 
                 <div
                   className="p-3"
-                  style={{ color: "var(--scheme-surface-text)" }}
+                  style={{ color: "var(--area-page-text)" }}
                 >
                   <div className="px-3 pb-5">
                     <p
                       className="text-xs font-semibold uppercase tracking-[0.24em]"
-                      style={{ color: "var(--scheme-surface-muted)" }}
+                      style={{ color: "var(--area-page-muted)" }}
                     >
                       Venue
                     </p>
@@ -278,7 +279,7 @@ export default function EventPreview({
                     {event.location?.address ? (
                       <p
                         className="mt-2 whitespace-pre-line text-sm leading-6"
-                        style={{ color: "var(--scheme-surface-muted)" }}
+                        style={{ color: "var(--area-page-muted)" }}
                       >
                         {event.location.address}
                       </p>
@@ -288,8 +289,8 @@ export default function EventPreview({
                   <div
                     className="flex h-[320px] items-center justify-center rounded-xl border"
                     style={{
-                      color: "var(--scheme-surface-muted)",
-                      borderColor: "var(--scheme-surface-border)",
+                      color: "var(--area-page-muted)",
+                      borderColor: "var(--area-page-border)",
                     }}
                   >
                     Map preview
@@ -298,7 +299,7 @@ export default function EventPreview({
                   <div className="px-3 pt-5">
                     <p
                       className="text-sm font-semibold underline underline-offset-4"
-                      style={{ color: "var(--highlight-color)" }}
+                      style={{ color: "var(--brand-primary-on-page)" }}
                     >
                       Get directions
                     </p>

@@ -12,6 +12,7 @@ const shellClasses = [
   // (see sectionBackgroundClasses in ../shared).
   "[--theme-fallback-primary:var(--cc-action)] [--theme-fallback-primary-text:var(--cc-action-text)]",
   "[--theme-fallback-secondary:var(--cc-wine)] [--theme-fallback-secondary-text:var(--cc-wine-text)]",
+  "[--theme-fallback-accent:var(--cc-gold)] [--theme-fallback-accent-text:var(--color-slate-900)]",
   "[--theme-fallback-background-light:var(--cc-light)] [--theme-fallback-background-light-text:var(--cc-light-text)]",
   "[--theme-fallback-background-dark:var(--cc-dark)] [--theme-fallback-background-dark-text:var(--cc-dark-text)]",
   "[--theme-fallback-surface-light:var(--cc-surface-light)] [--theme-fallback-surface-light-text:var(--cc-surface-light-text)]",

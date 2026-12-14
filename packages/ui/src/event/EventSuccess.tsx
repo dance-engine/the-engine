@@ -36,12 +36,12 @@ export default function EventSuccessExperience({
 
   return (
     <div className="w-full">
-      <style dangerouslySetInnerHTML={{ __html: theme.cssText }} />
+      <style data-theme-preview-event={theme.previewEventTheme} dangerouslySetInnerHTML={{ __html: theme.cssText }} />
       <div
         className="min-h-screen"
         style={{
-          backgroundColor: "var(--scheme-page-bg-start)",
-          color: "var(--scheme-page-text)",
+          backgroundColor: "var(--area-page)",
+          color: "var(--area-page-text)",
         }}
       >
         {process.env.NODE_ENV === "development" ? (
@@ -55,11 +55,11 @@ export default function EventSuccessExperience({
           <section className="grid gap-10 lg:grid-cols-[1.15fr_0.85fr]">
             <div
               className="p-6"
-              style={{ color: "var(--scheme-surface-text)" }}
+              style={{ color: "var(--area-page-text)" }}
             >
               <p
                 className="text-xs font-semibold uppercase tracking-[0.28em]"
-                style={{ color: "var(--highlight-color)" }}
+                style={{ color: "var(--brand-accent-on-page)" }}
               >
                 Purchase complete
               </p>
@@ -68,7 +68,7 @@ export default function EventSuccessExperience({
               </h1>
               <p
                 className="mt-6 max-w-2xl text-lg leading-8"
-                style={{ color: "var(--scheme-surface-text)" }}
+                style={{ color: "var(--area-page-text)" }}
               >
                 Thanks for booking with {org.name}. Your transaction was
                 successful and your ticket details will be sent to the email
@@ -76,7 +76,7 @@ export default function EventSuccessExperience({
               </p>
               <p
                 className="mt-4 max-w-2xl text-base leading-7"
-                style={{ color: "var(--scheme-surface-muted)" }}
+                style={{ color: "var(--area-page-muted)" }}
               >
                 If the email does not arrive shortly, check your spam folder
                 first. You can also keep this page handy as a reminder of the
@@ -88,8 +88,8 @@ export default function EventSuccessExperience({
                   href={`/events/${eventKsuid}?layout=v2`}
                   className="inline-flex items-center justify-center rounded-2xl px-5 py-3 text-sm font-semibold transition"
                   style={{
-                    backgroundColor: "var(--highlight-color)",
-                    color: "var(--scheme-action-text)",
+                    backgroundColor: "var(--brand-primary)",
+                    color: "var(--brand-primary-text)",
                   }}
                 >
                   Back to event
@@ -98,9 +98,9 @@ export default function EventSuccessExperience({
                   href="/"
                   className="inline-flex items-center justify-center rounded-2xl px-5 py-3 text-sm font-semibold transition"
                   style={{
-                    color: "var(--scheme-surface-text)",
+                    color: "var(--area-page-text)",
                     outline:
-                      "1px solid color-mix(in srgb, var(--scheme-surface-text) 16%, transparent)",
+                      "1px solid var(--area-page-border)",
                   }}
                 >
                   Continue browsing
@@ -110,11 +110,11 @@ export default function EventSuccessExperience({
 
             <aside
               className="p-6"
-              style={{ color: "var(--scheme-surface-text)" }}
+              style={{ color: "var(--area-page-text)" }}
             >
               <p
                 className="text-xs font-semibold uppercase tracking-[0.28em]"
-                style={{ color: "var(--scheme-surface-muted)" }}
+                style={{ color: "var(--area-page-muted)" }}
               >
                 Event details
               </p>
@@ -122,7 +122,7 @@ export default function EventSuccessExperience({
                 <div>
                   <p
                     className="text-xs font-semibold uppercase tracking-[0.22em]"
-                    style={{ color: "var(--scheme-surface-muted)" }}
+                    style={{ color: "var(--area-page-muted)" }}
                   >
                     Event
                   </p>
@@ -134,7 +134,7 @@ export default function EventSuccessExperience({
                 <div>
                   <p
                     className="text-xs font-semibold uppercase tracking-[0.22em]"
-                    style={{ color: "var(--scheme-surface-muted)" }}
+                    style={{ color: "var(--area-page-muted)" }}
                   >
                     Date and time
                   </p>
@@ -145,7 +145,7 @@ export default function EventSuccessExperience({
                   </p>
                   <p
                     className="mt-1 text-sm"
-                    style={{ color: "var(--scheme-surface-muted)" }}
+                    style={{ color: "var(--area-page-muted)" }}
                   >
                     {startDate && endDate
                       ? `${format(startDate, "h:mmaaa")} to ${format(endDate, "h:mmaaa")}`
@@ -158,7 +158,7 @@ export default function EventSuccessExperience({
                 <div>
                   <p
                     className="text-xs font-semibold uppercase tracking-[0.22em]"
-                    style={{ color: "var(--scheme-surface-muted)" }}
+                    style={{ color: "var(--area-page-muted)" }}
                   >
                     Venue
                   </p>
@@ -168,7 +168,7 @@ export default function EventSuccessExperience({
                   {event?.location?.address ? (
                     <p
                       className="mt-1 whitespace-pre-line text-sm"
-                      style={{ color: "var(--scheme-surface-muted)" }}
+                      style={{ color: "var(--area-page-muted)" }}
                     >
                       {event.location.address}
                     </p>

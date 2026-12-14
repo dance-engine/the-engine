@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { ImageResponse } from "next/og";
+import { mergePalettes, type ThemeFields } from "@dance-engine/ui/theme/palette";
 import { formatOrgLabel } from "../../lib/format";
 
 export const dynamic = "force-dynamic";
@@ -19,17 +20,12 @@ type OrganisationSettings = {
   name?: string | null;
   logo?: string | null;
   logo_secondary_url?: string | null;
-  theme?: {
-    colour_background_dark?: string | null;
-  } | null;
+  theme?: ThemeFields | null;
 };
 
 type EventDetails = {
   logo?: string | null;
-  theme?: {
-    inherit_organisation_theme?: boolean | null;
-    colour_background_dark?: string | null;
-  } | null;
+  theme?: ThemeFields | null;
 };
 
 const fetchJson = async <T,>(url: string): Promise<T | null> => {
@@ -126,11 +122,11 @@ export async function GET(request: Request) {
   const settings = settingsResponse?.organisation ?? {};
   const event = eventResponse?.event ?? {};
 
-  const inheritOrgTheme = event.theme?.inherit_organisation_theme ?? true;
-  const background = pickBackground(
-    nonEmpty(event.theme?.colour_background_dark) ??
-      (inheritOrgTheme ? settings.theme?.colour_background_dark : undefined),
-  );
+  // The main section colour (the sites' dark bands), its dark-mode value first since the screen is dark.
+  // mergePalettes puts the event's theme over the organisation's, and reads themes saved before the
+  // palette, where this was "background dark".
+  const palette = mergePalettes(settings.theme, event.theme);
+  const background = pickBackground(palette.colour_section_main_dark ?? palette.colour_section_main);
   const name = settings.name?.trim() || formatOrgLabel(org);
 
   // Logos are made for the dark headers on the sites, so they go straight onto the dark colour.

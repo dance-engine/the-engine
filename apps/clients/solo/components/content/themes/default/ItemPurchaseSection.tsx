@@ -6,7 +6,7 @@ import type { SectionProps } from "../types";
 import PlainOrRichText from "../PlainOrRichText";
 import { HeadingText } from "../HeadingText";
 import { Eyebrow } from "../Eyebrow";
-import { defaultEyebrow, defaultPrimaryButton } from "./styles";
+import { defaultEyebrow, defaultPrimaryButton, cardArea } from "./styles";
 
 // One of the org's items as a purchase card, beside the section's own text (label, heading, body) selling it.
 // The card is the item as Dance Engine has it (name, description, prices), loaded on the server.
@@ -53,9 +53,9 @@ export async function ItemPurchaseLayout(
   ) : titles;
 
   const card = (
-    <div className={`w-full max-w-md rounded-2xl bg-white p-8 text-center text-slate-900 shadow-lg ring-1 ring-slate-900/5 ${cardDecoration ? "relative" : ""}`}>
+    <div className={`w-full max-w-md rounded-2xl bg-[var(--org-custom-surface-light,var(--color-white))] ${cardArea} text-(--area-text,var(--color-slate-900)) p-8 text-center shadow-lg ring-1 ring-(--area-border,rgb(15_23_42/0.05)) ${cardDecoration ? "relative" : ""}`}>
       <h3 className="text-2xl font-bold">{item.name}</h3>
-      {item.description && <p className="mt-3 whitespace-pre-line text-slate-600">{item.description}</p>}
+      {item.description && <p className="mt-3 whitespace-pre-line text-(--area-muted,var(--color-slate-600))">{item.description}</p>}
       <div className="mt-6">
         <ItemPurchaseCard item={item} org={org} buttonLabel={section.buttonLabel || "Buy now"} buttonClassName={defaultPrimaryButton} />
       </div>

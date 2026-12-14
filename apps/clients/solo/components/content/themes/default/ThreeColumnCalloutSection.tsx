@@ -4,11 +4,11 @@ import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
 import { HeadingText } from "../HeadingText";
 import { Eyebrow } from "../Eyebrow";
-import { defaultEyebrow } from "./styles";
+import { defaultEyebrow, mainSectionProse, mainSectionText } from "./styles";
 
 export default function ThreeColumnCalloutSection({ section }: SectionProps<"threeColumnCalloutSection">) {
   return (
-    <section className="bg-[var(--org-custom-background-dark,#1d1719)] px-6 py-10 text-white sm:px-10">
+    <section className={`bg-[var(--org-custom-background-dark,#1d1719)] ${mainSectionText} px-6 py-10 sm:px-10`}>
       <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[minmax(min-content,1fr)_minmax(0,2.4fr)_minmax(9rem,0.8fr)] md:gap-12">
         <div>
           <Eyebrow section={section} className={defaultEyebrow} />
@@ -19,7 +19,7 @@ export default function ThreeColumnCalloutSection({ section }: SectionProps<"thr
           )}
         </div>
         {section.body && (
-          <div className="prose prose-invert max-w-none text-white/85 prose-p:my-2 prose-p:leading-relaxed">
+          <div className={`${mainSectionProse} max-w-none prose-p:my-2 prose-p:leading-relaxed`}>
             <PortableText value={section.body} />
           </div>
         )}

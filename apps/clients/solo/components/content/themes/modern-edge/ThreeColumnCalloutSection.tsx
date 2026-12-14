@@ -5,7 +5,7 @@ import { stegaClean } from "next-sanity";
 import type { SectionProps } from "../types";
 import { HeadingText } from "../HeadingText";
 import { Eyebrow } from "../Eyebrow";
-import { defaultEyebrow } from "../default/styles";
+import { altSectionBackground, altSectionProse, altSectionText, defaultEyebrow } from "../default/styles";
 
 // Same layout as the default callout, with its fixed cerise and lime swapped for the org's colours:
 // the heading highlight in secondary and the button in primary (primary is kept for clickable things).
@@ -13,7 +13,7 @@ import { defaultEyebrow } from "../default/styles";
 // the body in the middle takes the remaining space. Below md the three stack.
 export default function ThreeColumnCalloutSection({ section }: SectionProps<"threeColumnCalloutSection">) {
   return (
-    <section data-slope-fill="" className="bg-black px-6 pt-[calc(2.5rem+var(--slope-extend-top,0px))] pb-[calc(2.5rem+var(--slope-extend-bottom,0px))] text-white sm:px-10">
+    <section data-slope-fill="" className={`${altSectionBackground} ${altSectionText} px-6 pt-[calc(2.5rem+var(--slope-extend-top,0px))] pb-[calc(2.5rem+var(--slope-extend-bottom,0px))] sm:px-10`}>
       <div className="mx-auto grid max-w-6xl items-center gap-8 md:grid-cols-[auto_minmax(0,1fr)_auto] md:gap-12">
         <div>
           <Eyebrow section={section} className={defaultEyebrow} />
@@ -24,7 +24,7 @@ export default function ThreeColumnCalloutSection({ section }: SectionProps<"thr
           )}
         </div>
         {section.body && (
-          <div className="prose prose-invert max-w-none text-white/85 prose-p:my-2 prose-p:leading-relaxed">
+          <div className={`${altSectionProse} max-w-none prose-p:my-2 prose-p:leading-relaxed`}>
             <PortableText value={section.body} />
           </div>
         )}

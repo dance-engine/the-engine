@@ -72,13 +72,13 @@ export default function EventTicketOptionsSection({
         <div>
           <p
             className="text-xs font-semibold uppercase tracking-[0.28em]"
-            style={{ color: "var(--scheme-surface-muted)" }}
+            style={{ color: "var(--area-page-muted)" }}
           >
             Ticket options
           </p>
           <h2
             className="mt-2 text-3xl font-black tracking-tight"
-            style={{ color: "var(--scheme-surface-text)" }}
+            style={{ color: "var(--area-page-text)" }}
           >
             Choose the best way to attend
           </h2>
@@ -87,17 +87,17 @@ export default function EventTicketOptionsSection({
         {showStudentToggle ? (
           <label
             className="inline-flex items-center gap-3 px-4 py-3 text-sm font-semibold"
-            style={{ color: "var(--scheme-surface-text)" }}
+            style={{ color: "var(--area-page-text)" }}
           >
             <span>Student pricing</span>
             <button
               type="button"
               aria-pressed={pricingTier === "student"}
               onClick={onTogglePricingTier}
-              className={`relative h-7 w-12 cursor-pointer rounded-full transition ${pricingTier === "student" ? "" : "bg-slate-300"}`}
+              className={`relative h-7 w-12 cursor-pointer rounded-full transition ${pricingTier === "student" ? "" : "bg-(--area-page-border)"}`}
               style={
                 pricingTier === "student"
-                  ? { backgroundColor: "var(--highlight-color)" }
+                  ? { backgroundColor: "var(--brand-primary)" }
                   : undefined
               }
             >
@@ -113,13 +113,13 @@ export default function EventTicketOptionsSection({
         <div className="mb-4 flex items-center justify-between gap-4">
           <h3
             className="text-xl font-black tracking-tight"
-            style={{ color: "var(--scheme-surface-text)" }}
+            style={{ color: "var(--area-page-text)" }}
           >
             {bundleFallbackAsCards ? "Tickets" : "Bundles"}
           </h3>
           <Link
             href="#checkout"
-            className="text-sm font-semibold text-[var(--highlight-color)]"
+            className="text-sm font-semibold text-[var(--brand-primary-on-page)]"
           >
             Jump to checkout
           </Link>
@@ -190,7 +190,7 @@ export default function EventTicketOptionsSection({
                     {bundleSavings > 0 ? (
                       <p
                         className="px-2 text-sm font-semibold"
-                        style={{ color: "var(--scheme-surface-muted)" }}
+                        style={{ color: "var(--area-page-muted)" }}
                       >
                         Saves {formatPounds(bundleSavings)} compared with buying
                         separately
@@ -206,13 +206,13 @@ export default function EventTicketOptionsSection({
         <div className="mt-12">
           <h3
             className="text-xl font-black tracking-tight"
-            style={{ color: "var(--scheme-surface-text)" }}
+            style={{ color: "var(--area-page-text)" }}
           >
             Single items
           </h3>
           <p
             className="mt-2 text-sm"
-            style={{ color: "var(--scheme-surface-muted)" }}
+            style={{ color: "var(--area-page-muted)" }}
           >
             Prefer to build your own? Add individual items below.
           </p>

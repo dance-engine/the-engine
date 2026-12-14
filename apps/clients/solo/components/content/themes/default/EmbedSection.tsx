@@ -5,7 +5,7 @@ import EmbedCode from "../EmbedCode";
 import type { SectionProps } from "../types";
 import { HeadingText } from "../HeadingText";
 import { Eyebrow } from "../Eyebrow";
-import { defaultEyebrow } from "./styles";
+import { defaultEyebrow, areaProse } from "./styles";
 
 // Something from another service, e.g. a Fillout form: pasted embed code, or a web address shown in a frame.
 // Optional label, heading and introduction above it, centred. "Narrow" suits forms; "Wide" uses the full content width.
@@ -37,7 +37,7 @@ export default async function EmbedSection({ section, compact = false }: Section
     <section className={compact ? "h-full p-6" : "px-6 py-14 sm:px-10"}>
       <div className={`mx-auto ${wide ? "max-w-6xl" : "max-w-3xl"}`}>
         {hasIntro && (
-          <div className="prose prose-slate mx-auto mb-8 max-w-3xl text-center">
+          <div className={`${areaProse} mx-auto mb-8 max-w-3xl text-center`}>
             <Eyebrow section={section} className={defaultEyebrow} />
             {section.heading && <h2 className="!mt-0"><HeadingText section={section} /></h2>}
             {section.body && <PortableText value={section.body} />}

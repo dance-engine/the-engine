@@ -15,6 +15,7 @@
     "./EventSuccess": "./src/event/EventSuccess.tsx",
     "./event/EventHeroBanner": "./src/event/EventHeroBanner.tsx",
     "./event/lib/organisationTheme": "./src/event/lib/organisationTheme.ts",
+    "./theme/palette": "./src/theme/palette.ts",
     "./event/lib/discount": "./src/event/lib/discount.ts",
     "./event/lib/eventPricing": "./src/event/lib/eventPricing.ts",
     "./LocationPicker": "./src/LocationPicker.tsx",
@@ -34,7 +35,7 @@
     "check-types": "tsc --noEmit",
     "dev": "tailwindcss -i ./src/styles.css -o ./dist/index.css --watch",
     "lint": "eslint src --max-warnings 0",
-    "test": "vitest run --config vitest.config.ts src/richText.test.ts"
+    "test": "vitest run --config vitest.config.ts src/richText.test.ts src/theme/palette.test.ts"
   },
   "peerDependencies": {
     "@clerk/nextjs": "^6.14.0",

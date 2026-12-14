@@ -29,6 +29,8 @@ export const coolNightsColourVariables = [
   "[--cn-surface-light-text:var(--org-custom-surface-light-text,var(--color-cool-nights-ink))]",
   "[--cn-surface-dark:var(--org-custom-surface-dark,var(--color-cool-nights-midnight))]",
   "[--cn-surface-dark-text:var(--org-custom-surface-dark-text,var(--color-white))]",
+  "[--cn-header:var(--org-custom-header,var(--cn-dark))]",
+  "[--cn-header-text:var(--org-custom-header-text,var(--cn-dark-text))]",
   "[--cn-navy:var(--org-custom-secondary,var(--color-cool-nights-navy))]",
   "[--cn-navy-text:var(--org-custom-secondary-text,var(--color-white))]",
   "[--cn-action:var(--org-custom-primary,var(--color-cool-nights-red))]",
@@ -43,6 +45,9 @@ export const onLight =
   "bg-(--cn-light) text-(--cn-light-text) [--section-bg:var(--cn-light)] [--section-fg:var(--cn-light-text)] [--section-muted:color-mix(in_srgb,var(--cn-light-text)_70%,transparent)] [--cn-heading:var(--cn-dark)] [--cn-kicker:var(--cn-action)]";
 export const onDark =
   "bg-(--cn-dark) text-(--cn-dark-text) [--section-bg:var(--cn-dark)] [--section-fg:var(--cn-dark-text)] [--section-muted:color-mix(in_srgb,var(--cn-dark-text)_76%,transparent)] [--cn-heading:var(--cn-dark-text)] [--cn-kicker:color-mix(in_oklab,var(--cn-action)_55%,var(--cn-dark-text))]";
+/** The header bar: the org's header colour, the dark area when it has none. */
+export const onHeader =
+  "bg-(--cn-header) text-(--cn-header-text) [--section-bg:var(--cn-header)] [--section-fg:var(--cn-header-text)] [--section-muted:color-mix(in_srgb,var(--cn-header-text)_76%,transparent)] [--cn-heading:var(--cn-header-text)] [--cn-kicker:color-mix(in_oklab,var(--cn-action)_55%,var(--cn-header-text))]";
 export const onAction =
   "bg-(--cn-action) text-(--cn-action-text) [--section-bg:var(--cn-action)] [--section-fg:var(--cn-action-text)] [--section-muted:color-mix(in_srgb,var(--cn-action-text)_84%,transparent)] [--cn-heading:var(--cn-action-text)] [--cn-kicker:color-mix(in_oklab,var(--cn-action)_15%,var(--cn-action-text))]";
 /** Surface light, without the background (cards that paint their own, e.g. see-through feature cards). */

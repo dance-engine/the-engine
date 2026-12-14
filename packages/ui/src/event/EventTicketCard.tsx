@@ -45,25 +45,17 @@ export default function EventTicketCard({
         disabled ? "cursor-not-allowed opacity-85" : "cursor-pointer hover:-translate-y-0.5"
       }`}
       style={{
-        backgroundColor: disabled
-          ? "color-mix(in srgb, var(--scheme-panel-bg) 90%, grey)"
-          : selected
-            ? "color-mix(in srgb, var(--scheme-panel-bg) 88%, black)"
-            : "color-mix(in srgb, var(--scheme-panel-bg) 100%, black)",
-        color: disabled
-          ? "color-mix(in srgb, var(--scheme-panel-text) 90%, grey)"
-          : "var(--scheme-panel-text)",
-        outline: disabled
-          ? "1px solid color-mix(in srgb, grey 50%, transparent)"
-          : selected
-            ? "2px solid var(--highlight-color)"
-            : "1px solid color-mix(in srgb, var(--scheme-panel-text) 8%, transparent)",
+        backgroundColor: "var(--area-card)",
+        color: "var(--area-card-text)",
+        outline: selected
+          ? "2px solid var(--brand-primary)"
+          : "1px solid var(--area-card-border)",
         outlineOffset: "-1px",
       }}
     >
       { disabled ? <div className="w-full h-full bg-black/50 absolute -mx-6 -my-5 flex justify-center items-center text-3xl font-bold">{included ? "Included" : "Sold Out"}</div> : null}
       {highlighted ? (
-        <div className="absolute right-4 top-4 inline-flex items-center gap-2 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--highlight-color)]">
+        <div className="absolute right-4 top-4 inline-flex items-center gap-2 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-accent-on-card)]">
           <SparklesIcon className="h-4 w-4" />
           Highlighted pass
         </div>
@@ -71,15 +63,13 @@ export default function EventTicketCard({
       <div className="flex flex-1 flex-col gap-5">
         <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-start">
           <div>
-            <p className="text-xl font-black uppercase text-[var(--highlight-color)]">
+            <p className="text-xl font-black uppercase text-[var(--brand-accent-on-card)]">
               {title}
             </p>
             <p
               className="mt-3 text-sm leading-6"
               style={{
-                color: selected
-                  ? "var(--scheme-panel-text)"
-                  : "color-mix(in srgb, var(--scheme-panel-text) 88%, transparent)",
+                color: "var(--area-card-muted)",
               }}
             >
               {description || " "}
@@ -87,7 +77,7 @@ export default function EventTicketCard({
           </div>
           <div className="shrink-0 md:min-w-[96px]">
             {priceName !== "Default" && (
-              <p className="text-right text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--highlight-color)]">
+              <p className="text-right text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--brand-accent-on-card)]">
                 {priceName}
               </p>
             )}
@@ -98,7 +88,7 @@ export default function EventTicketCard({
             ) : null}
             <p className="text-4xl font-black tracking-tight">{price}</p>
             {savingsLabel ? (
-              <p className="mt-1 whitespace-pre-line text-right text-sm font-black text-[var(--highlight-color)]">
+              <p className="mt-1 whitespace-pre-line text-right text-sm font-black text-[var(--brand-accent-on-card)]">
                 {savingsLabel}
               </p>
             ) : null}
@@ -106,11 +96,11 @@ export default function EventTicketCard({
               <div className="mt-2 text-right">
                 <p
                   className="text-[11px] font-semibold uppercase tracking-[0.22em]"
-                  style={{ color: "var(--scheme-panel-muted)" }}
+                  style={{ color: "var(--area-card-muted)" }}
                 >
                   Code Savings
                 </p>
-                <p className="max-w-[14rem] text-sm font-black text-[var(--highlight-color)]">
+                <p className="max-w-[14rem] text-sm font-black text-[var(--brand-accent-on-card)]">
                   {discountLabel}
                 </p>
               </div>
@@ -120,21 +110,20 @@ export default function EventTicketCard({
 
         {includes && includes.length > 0 ? (
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--highlight-color)]">
+            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--brand-accent-on-card)]">
               Includes
             </p>
             <ul
               className="mt-3 grid gap-2 text-sm"
               style={{
-                color:
-                  "color-mix(in srgb, var(--scheme-panel-text) 92%, transparent)",
+                color: "var(--area-card-text)",
               }}
             >
               {includes.map((item) => (
                 <li key={item} className="flex items-center gap-2">
                   <span
                     className="h-1.5 w-1.5 rounded-md"
-                    style={{ backgroundColor: "var(--highlight-color)" }}
+                    style={{ backgroundColor: "var(--brand-accent-on-card)" }}
                   />
                   {item}
                 </li>
@@ -149,7 +138,7 @@ export default function EventTicketCard({
             style={{
               color:
                 included && !selected
-                  ? "var(--scheme-panel-muted)"
+                  ? "var(--area-card-muted)"
                   : "transparent",
             }}
           >
@@ -159,12 +148,12 @@ export default function EventTicketCard({
             className="inline-flex rounded-md px-4 py-2 text-sm font-semibold"
             style={{
               backgroundColor: selected
-                ? "var(--highlight-color)"
+                ? "var(--brand-primary)"
                 : "transparent",
               color: selected
-                ? "var(--scheme-action-text)"
-                : "var(--scheme-panel-text)",
-              outline: `1px solid ${selected ? "var(--highlight-color)" : "color-mix(in srgb, var(--scheme-panel-text) 22%, transparent)"}`,
+                ? "var(--brand-primary-text)"
+                : "var(--area-card-text)",
+              outline: `1px solid ${selected ? "var(--brand-primary)" : "var(--area-card-border)"}`,
             }}
           >
             {included && !selected ? "Included" : actionLabel}

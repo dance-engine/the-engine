@@ -27,7 +27,7 @@ export default function SectionGrid({ section, renderSection }: SectionProps<"se
     // page blue (#18378e), with a faint light line along the top and a dark one along the bottom, so the
     // grid looks like a raised panel. --section-bg is cleared for the cards inside so the gradient shows
     // through them instead of each card being a flat block of page blue.
-    <section className="border-t border-b border-t-white/15 border-b-black/40 bg-linear-to-b from-[#1d40a2] to-[#112c7b] px-6 py-14 [--section-bg:transparent] sm:px-10">
+    <section className="border-t border-b border-t-white/15 border-b-black/40 bg-linear-to-b from-[var(--org-custom-secondary,#1d40a2)] to-[var(--org-custom-secondary,#112c7b)] text-[var(--org-custom-secondary-text,currentColor)] px-6 py-14 [--section-bg:transparent] sm:px-10">
       <div className="mx-auto max-w-7xl">
         {(section.eyebrow || section.heading || section.body) && (
           <div className="mx-auto mb-10 max-w-3xl text-center">

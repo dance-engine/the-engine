@@ -1,27 +1,27 @@
 import Link from "next/link";
 import TopLevelNavigation from "@/components/header/TopLevelNavigation";
 import type { NavigationColours } from "@/components/header/TopLevelNavigation";
-import { readableText } from "@dance-engine/ui/event/lib/organisationTheme";
-import { orgCustomColours } from "../shared";
 import type { HeaderProps } from "../types";
+import { headerBackground, headerText } from "./styles";
 
 // Uses the org's theme colours when it has set them: secondary for the menu bar, primary for the
 // hover block and mobile menu button. Anything not set keeps TopLevelNavigation's own colours.
-export function menuColours(org: HeaderProps["org"]): NavigationColours {
-  const { primary, secondary } = orgCustomColours(org);
+// They're CSS variables (from the org-colours element around the header), not values, so the core
+// theme editor's preview can change them as colours are picked.
+export function menuColours(): NavigationColours {
   return {
-    background: secondary,
-    text: secondary && readableText(secondary),
-    hoverBackground: primary,
-    hoverText: primary && readableText(primary),
-    buttonBackground: primary,
-    buttonText: primary && readableText(primary),
+    background: "var(--org-custom-secondary, var(--color-keppel-logo))",
+    text: "var(--org-custom-secondary-text, var(--color-white))",
+    hoverBackground: "var(--org-custom-primary, var(--color-cerise-logo))",
+    hoverText: "var(--org-custom-primary-text, var(--color-slate-950))",
+    buttonBackground: "var(--org-custom-primary, var(--menu-bg))",
+    buttonText: "var(--org-custom-primary-text, var(--menu-fg))",
   };
 }
 
 export default function Header({ org, links }: HeaderProps) {
   return (
-    <header className='relative w-full bg-black text-white'>
+    <header className={`relative w-full ${headerBackground} ${headerText}`}>
       <div className="flex justify-center">
         <div className='max-w-4xl w-4xl px-4 uppercase font-black lg:px-0 py-3 '>
           {
@@ -31,7 +31,7 @@ export default function Header({ org, links }: HeaderProps) {
           }
         </div>
       </div>
-      {links.length > 0 && <TopLevelNavigation links={links} colours={menuColours(org)} />}
+      {links.length > 0 && <TopLevelNavigation links={links} colours={menuColours()} />}
     </header>
   );
 }

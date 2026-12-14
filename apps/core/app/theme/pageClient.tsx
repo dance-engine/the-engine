@@ -1,11 +1,14 @@
 "use client";
 
 import SiteThemeSwitcher from "./SiteThemeSwitcher";
-import ThemeEditor, {
-  colourFields,
-  normalizeThemeHex,
-  type ThemeEditorValues,
-} from "./ThemeEditor";
+import ThemeEditor, { type ThemeEditorValues } from "./ThemeEditor";
+import {
+  PALETTE_VERSION,
+  normalizeHex,
+  paletteColourFields,
+  upgradeTheme,
+  type ThemeFields,
+} from "@dance-engine/ui/theme/palette";
 import { useAuth } from "@clerk/nextjs";
 import { useOrgContext } from "@dance-engine/utils/OrgContext";
 import useClerkSWR from "@dance-engine/utils/clerkSWR";
@@ -34,34 +37,18 @@ const baseOrganisationFields = [
   "version",
 ] as const;
 
-const blankTheme: ThemeEditorValues = {
-  colour_primary: "",
-  colour_secondary: "",
-  colour_background_light: "",
-  colour_background_dark: "",
-  colour_surface_light: "",
-  colour_surface_dark: "",
-  css_vars: "",
-};
-
-const normalizeIncomingTheme = (theme: Record<string, unknown>) => {
-  const normalized = { ...theme };
-
-  if (
-    normalized.colour_background_light === undefined &&
-    normalized.colour_background_alt !== undefined
-  ) {
-    normalized.colour_background_light = normalized.colour_background_alt;
-  }
-
-  if (
-    normalized.colour_background_dark === undefined &&
-    normalized.colour_background !== undefined
-  ) {
-    normalized.colour_background_dark = normalized.colour_background;
-  }
-
-  return normalized;
+/**
+ * The saved theme as the editor shows it. A theme saved before the palette is shown in the palette's terms
+ * (light background → page, dark background → main section, light surface → card, dark surface → alternate
+ * section); saving it then stores it in the new format.
+ */
+const toEditorValues = (theme: ThemeFields | undefined): ThemeEditorValues => {
+  const upgraded = upgradeTheme(theme);
+  const values: ThemeEditorValues = { css_vars: typeof upgraded.css_vars === "string" ? upgraded.css_vars : "" };
+  paletteColourFields.forEach((field) => {
+    values[field] = typeof upgraded[field] === "string" ? upgraded[field] : "";
+  });
+  return values;
 };
 
 const getBaseOrganisationPayload = (entity: OrgEntity) =>
@@ -73,23 +60,22 @@ const getBaseOrganisationPayload = (entity: OrgEntity) =>
     return payload;
   }, {});
 
+/**
+ * Every palette colour, with null for the blank ones: the API removes a field sent as null, so clearing a colour
+ * (or a dark-mode value) sticks. palette_version marks the theme as using these fields; the older ones are
+ * left in the record (so the previous code still works if rolled back) and ignored from then on.
+ */
 const buildThemePayload = (values: ThemeEditorValues) => {
-  const payload: Record<string, string> = {};
-
-  colourFields.forEach((field) => {
-    const normalized = normalizeThemeHex(values[field]);
-    if (normalized) {
-      payload[field] = normalized;
-    }
+  const payload: Record<string, string | number | null> = { palette_version: PALETTE_VERSION };
+  paletteColourFields.forEach((field) => {
+    payload[field] = normalizeHex(values[field]) ?? null;
   });
-
-  const cssVars = values.css_vars?.trim() ?? "";
-  if (cssVars) {
-    payload.css_vars = cssVars;
-  }
-
+  payload.css_vars = values.css_vars?.trim() || null;
   return payload;
 };
+
+const invalidColours = (values: ThemeEditorValues) =>
+  paletteColourFields.filter((field) => values[field]?.trim() && !normalizeHex(values[field]));
 
 const ThemePageClient = () => {
   const router = useRouter();
@@ -108,12 +94,19 @@ const ThemePageClient = () => {
   const { data, error, isLoading } = useClerkSWR(baseUrlEndpoint);
 
   const [entity, setEntity] = useState<OrgEntity>({ ksuid: "" } as OrgEntity);
-  const [themeData, setThemeData] = useState<ThemeEditorValues>(blankTheme);
+  const [themeData, setThemeData] = useState<ThemeEditorValues>(() => toEditorValues(undefined));
   const [isSaving, setIsSaving] = useState(false);
+  const [saveMessage, setSaveMessage] = useState("");
 
   const handleSubmit = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
+    const invalid = invalidColours(themeData);
+    if (invalid.length) {
+      setSaveMessage("Some colours aren't valid: use #rgb or #rrggbb, or leave them blank.");
+      return;
+    }
     setIsSaving(true);
+    setSaveMessage("");
 
     const storageKey = `${activeOrg}:ORGANISATION#${activeOrg}`;
     const organisationPayload = {
@@ -147,7 +140,9 @@ const ThemePageClient = () => {
         throw new Error(result.message || "Something went wrong");
       }
 
-      const savedTheme = organisationPayload.theme as ThemeEditorValues;
+      const savedTheme = Object.fromEntries(
+        Object.entries(organisationPayload.theme).filter(([, value]) => value !== null),
+      ) as ThemeFields;
       const savedData = {
         ...entity,
         theme: savedTheme,
@@ -157,13 +152,12 @@ const ThemePageClient = () => {
 
       localStorage.setItem(storageKey, JSON.stringify(savedData));
       setEntity(savedData);
-      setThemeData({
-        ...blankTheme,
-        ...savedTheme,
-      });
+      setThemeData(toEditorValues(savedTheme));
+      setSaveMessage("Theme saved. Your site shows the new colours within a minute.");
       router.refresh();
     } catch (err) {
       console.error("Error updating organisation theme", err);
+      setSaveMessage(err instanceof Error ? err.message : "Unable to save the theme.");
     } finally {
       setIsSaving(false);
     }
@@ -172,17 +166,8 @@ const ThemePageClient = () => {
   useEffect(() => {
     const remoteEntity = data || defaultEntity;
     const initEntity = { ...remoteEntity.organisation } as OrgEntity;
-    const nextTheme = normalizeIncomingTheme(
-      (remoteEntity.organisation?.theme || {}) as Record<string, unknown>,
-    );
-
     setEntity(initEntity);
-    setThemeData({
-      ...blankTheme,
-      ...Object.fromEntries(
-        Object.entries(nextTheme).map(([key, value]) => [key, String(value)]),
-      ),
-    });
+    setThemeData(toEditorValues(remoteEntity.organisation?.theme as ThemeFields | undefined));
   }, [data, defaultEntity]);
 
   if (error) {
@@ -216,6 +201,8 @@ const ThemePageClient = () => {
         onChange={setThemeData}
         onSubmit={handleSubmit}
         isSaving={isSaving}
+        saveMessage={saveMessage}
+        siteOrg={activeOrg}
       />
     </div>
   );

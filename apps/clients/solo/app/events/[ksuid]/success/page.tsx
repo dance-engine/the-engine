@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import EventSuccess from "@dance-engine/ui/event/EventSuccess";
+import { withThemePreview } from "@/lib/themePreview";
 
 export default async function EventSuccessPage({ params }: { params: Promise<{ ksuid: string }> }) {
   const { ksuid } = await params;
@@ -14,12 +15,12 @@ export default async function EventSuccessPage({ params }: { params: Promise<{ k
   ]);
   const eventData = await eventResponse.json();
   const orgData = (await orgResponse.json()) as { organisation?: OrganisationType };
-  const org = orgData.organisation || {
+  const org = await withThemePreview(orgData.organisation || {
     name: "Unknown Organisation",
     organisation: "unknown-org",
     status: "setup" as const,
     description: '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"No organisation found for this domain"}]}]}',
-  };
+  });
 
   return <EventSuccess eventData={eventData} org={org} eventKsuid={ksuid} />;
 }

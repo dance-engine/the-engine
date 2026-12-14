@@ -47,6 +47,30 @@ Epos:
             adminAuthorizer
           documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.SetReaderScreen}
       - httpApi:
+          path: /{organisation}/epos/readers/{reader}/details
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.AskCustomerDetails}
+      - httpApi:
+          path: /{organisation}/epos/readers/{reader}/details
+          method: get
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.CustomerDetailsStatus}
+      - httpApi:
+          path: /{organisation}/epos/readers/{reader}/details
+          method: delete
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.CancelCustomerDetails}
+      - httpApi:
+          path: /{organisation}/epos/readers/{reader}/details/simulate
+          method: post
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/epos/sls.epos.doc.yml):endpoints.Epos.SimulateCustomerDetails}
+      - httpApi:
           path: /{organisation}/epos/quote
           method: post
           authorizer:

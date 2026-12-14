@@ -112,6 +112,112 @@ endpoints:
         - statusCode: 404
           responseBody:
             description: Till not found
+    AskCustomerDetails:
+      summary: "Ask customer for details"
+      description: "Show a form on the till for the customer to type their name, email and optional phone before paying."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: reader
+          description: Stripe Terminal reader ID of the till
+          schema:
+            type: string
+      requestModels:
+        application/json: "CollectCustomerDetailsRequest"
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 201
+          responseBody:
+            description: Form shown on the till
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 409
+          responseBody:
+            description: The till is busy or offline
+    CustomerDetailsStatus:
+      summary: "Customer details status"
+      description: "What the customer has typed on the till: waiting, succeeded (with name, email and phone), failed, or gone."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: reader
+          description: Stripe Terminal reader ID of the till
+          schema:
+            type: string
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+        - statusCode: 404
+          responseBody:
+            description: Till not found
+    CancelCustomerDetails:
+      summary: "Cancel customer details"
+      description: "Take the details form off the till if it is still showing. Never cancels a payment."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: reader
+          description: Stripe Terminal reader ID of the till
+          schema:
+            type: string
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 403
+          responseBody:
+            description: Missing the EPOS role
+    SimulateCustomerDetails:
+      summary: "Simulate customer details"
+      description: "Test mode only: fill in the details form on a simulated till with test answers."
+      tags:
+        - EPOS
+      security:
+        - {}
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: reader
+          description: Stripe Terminal reader ID of the till
+          schema:
+            type: string
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Success
+        - statusCode: 400
+          responseBody:
+            description: Not a simulated till
+        - statusCode: 404
+          responseBody:
+            description: Not available in production
     Quote:
       summary: "Price a basket"
       description: "Price a basket from the database, including a discount code if given."

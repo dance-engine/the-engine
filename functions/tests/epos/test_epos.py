@@ -463,6 +463,109 @@ def test_set_reader_screen_needs_a_venue():
     assert error.value.status == 409
 
 
+# ---------- customer details typed on the till
+
+def _reader_with_action(action):
+    return StripeObject(id="tmr_1", action=action)
+
+
+@pytest.fixture
+def form_mocks():
+    with mock.patch.object(lambda_epos, "_account_id", return_value="acct_x"), \
+         mock.patch.object(lambda_epos.time, "sleep"), \
+         mock.patch.object(lambda_epos.stripe.terminal.Reader, "retrieve", return_value=_reader_with_action(None)) as retrieve, \
+         mock.patch.object(lambda_epos.stripe.terminal.Reader, "cancel_action") as cancel, \
+         mock.patch.object(lambda_epos.stripe.terminal.Reader, "collect_inputs") as collect:
+        yield SimpleNamespace(retrieve=retrieve, cancel=cancel, collect=collect)
+
+
+def test_asking_for_details_puts_a_form_on_the_till(form_mocks):
+    response = lambda_epos.ask_customer_details("tmr_1", lambda_epos.CollectCustomerDetailsRequest(ticket=True), "demo")
+    assert response["statusCode"] == 201
+    inputs = form_mocks.collect.call_args.kwargs["inputs"]
+    assert [(i["type"], i["required"]) for i in inputs] == [("text", True), ("email", True), ("phone", False)]
+    assert form_mocks.collect.call_args.kwargs["stripe_account"] == "acct_x"
+    form_mocks.cancel.assert_not_called()
+
+
+@pytest.mark.parametrize("old_action", ["collect_inputs", "set_reader_display"])
+def test_old_form_or_display_is_cleared_first(form_mocks, old_action):
+    form_mocks.retrieve.return_value = _reader_with_action({"type": old_action, "status": "in_progress"})
+    lambda_epos.ask_customer_details("tmr_1", lambda_epos.CollectCustomerDetailsRequest(), "demo")
+    form_mocks.cancel.assert_called_once()
+    form_mocks.collect.assert_called_once()
+
+
+def test_form_is_refused_during_a_payment(form_mocks):
+    form_mocks.retrieve.return_value = _reader_with_action({"type": "process_payment_intent", "status": "in_progress"})
+    with pytest.raises(EposError) as e:
+        lambda_epos.ask_customer_details("tmr_1", lambda_epos.CollectCustomerDetailsRequest(), "demo")
+    assert "payment" in e.value.message
+    form_mocks.cancel.assert_not_called()
+    form_mocks.collect.assert_not_called()
+
+
+def test_busy_till_is_tried_once_more(form_mocks):
+    busy = lambda_epos.stripe.InvalidRequestError("Reader is currently busy processing another request.", None, code="terminal_reader_busy")
+    form_mocks.collect.side_effect = [busy, None]
+    response = lambda_epos.ask_customer_details("tmr_1", lambda_epos.CollectCustomerDetailsRequest(), "demo")
+    assert response["statusCode"] == 201 and form_mocks.collect.call_count == 2
+
+    form_mocks.collect.side_effect = [busy, busy]
+    with pytest.raises(EposError) as e:
+        lambda_epos.ask_customer_details("tmr_1", lambda_epos.CollectCustomerDetailsRequest(), "demo")
+    assert e.value.message == "The till is busy. Wait a moment and try again."
+
+
+def test_shop_sale_details_are_all_skippable():
+    inputs = lambda_epos._details_inputs(ticket=False)
+    assert not any(i["required"] for i in inputs)
+    assert all("skip_button" in i["custom_text"] for i in inputs)
+
+
+def test_details_answers_come_back():
+    action = {"type": "collect_inputs", "status": "succeeded", "collect_inputs": {"inputs": [
+        {"type": "text", "text": {"value": " Sam Smith "}},
+        {"type": "email", "email": {"value": "sam@example.com"}},
+        {"type": "phone", "skipped": True, "phone": None},
+    ]}}
+    with mock.patch.object(lambda_epos, "_account_id", return_value="acct_x"), \
+         mock.patch.object(lambda_epos.stripe.terminal.Reader, "retrieve", return_value=_reader_with_action(action)):
+        details = json.loads(lambda_epos.customer_details_status("tmr_1", "demo")["body"])["details"]
+    assert details == {"reader_id": "tmr_1", "status": "succeeded", "name": "Sam Smith", "email": "sam@example.com", "phone": None}
+
+
+@pytest.mark.parametrize("action,status", [
+    ({"type": "collect_inputs", "status": "in_progress"}, "waiting"),
+    ({"type": "collect_inputs", "status": "failed", "failure_message": "Timed out"}, "failed"),
+    ({"type": "process_payment_intent", "status": "in_progress"}, "gone"),
+    (None, "gone"),
+])
+def test_details_status(action, status):
+    with mock.patch.object(lambda_epos, "_account_id", return_value="acct_x"), \
+         mock.patch.object(lambda_epos.stripe.terminal.Reader, "retrieve", return_value=_reader_with_action(action)):
+        details = json.loads(lambda_epos.customer_details_status("tmr_1", "demo")["body"])["details"]
+    assert details["status"] == status
+
+
+def test_cancelling_details_never_cancels_a_payment():
+    busy = _reader_with_action({"type": "process_payment_intent", "status": "in_progress"})
+    with mock.patch.object(lambda_epos, "_account_id", return_value="acct_x"), \
+         mock.patch.object(lambda_epos.stripe.terminal.Reader, "retrieve", return_value=busy), \
+         mock.patch.object(lambda_epos.stripe.terminal.Reader, "cancel_action") as cancel:
+        lambda_epos.cancel_customer_details("tmr_1", "demo")
+    cancel.assert_not_called()
+
+
+def test_details_delete_route_does_not_release_the_till():
+    event = http_event({"demo": ["epos"]}, method="DELETE", path="/demo/epos/readers/tmr_1/details", path_parameters={"reader": "tmr_1"})
+    with mock.patch.object(lambda_epos, "cancel_customer_details", return_value={"statusCode": 200}) as cancel, \
+         mock.patch.object(lambda_epos, "release_reader") as release:
+        lambda_epos.lambda_handler(event, None)
+    cancel.assert_called_once()
+    release.assert_not_called()
+
+
 # ---------- preview account override
 
 def test_override_account_is_used_outside_prod():

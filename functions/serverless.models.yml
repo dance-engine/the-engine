@@ -59,6 +59,7 @@ models:
   - ${file(functions/epos/sls.epos.models.yml):EposLocationObject}
   - ${file(functions/epos/sls.epos.models.yml):RegisterReaderRequest}
   - ${file(functions/epos/sls.epos.models.yml):SetReaderScreenRequest}
+  - ${file(functions/epos/sls.epos.models.yml):CollectCustomerDetailsRequest}
 
   - ${file(functions/customers/sls.customers.models.yml):CustomerObject}
   - ${file(functions/customers/sls.customers.models.yml):CreateCustomerRequest}

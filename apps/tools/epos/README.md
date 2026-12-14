@@ -19,6 +19,13 @@ Needs the same env as the scanner: `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_S
   `checkout.completed` with `source_sale_type: "epos"`, so the ticket is made and emailed by the
   normal fulfilment queue. `payment_intent.canceled` gives the place back.
 
+### Customer details on the till
+
+**Ask customer on till** (next to the customer fields) shows a form on the till for the customer to type their
+name, email and optional phone before paying; the answers fill the EPOS fields. Name and email are required when
+the basket has a ticket, and skippable for organisation items alone. Staff can still type the details instead.
+Simulated tills get a "Fill test answers" button.
+
 ## Tills
 
 A till belongs to one organisation's Stripe account at a time. To move it:

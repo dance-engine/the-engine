@@ -168,3 +168,17 @@ SetReaderScreenRequest:
           splashscreen:
             type: string
             description: "Base64 PNG (720x1280) to show on the tills at this till's venue when idle. Replaces any screen already there."
+CollectCustomerDetailsRequest:
+  name: "CollectCustomerDetailsRequest"
+  description: "Ask the customer to type their name, email and phone on the till"
+  x-internal-group: "epos"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          ticket:
+            type: boolean
+            default: true
+            description: "Whether the sale makes a ticket: then the name and email are required on the till. Phone is always optional."

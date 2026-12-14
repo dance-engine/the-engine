@@ -78,5 +78,13 @@ class Ksuid(Organisation):
     pass
 
 
+class Reader(Organisation):
+    pass
+
+
+class PaymentIntent(Organisation):
+    pass
+
+
 class OrganisationId(Organisation):
     pass

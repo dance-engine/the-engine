@@ -14,18 +14,18 @@ export default function SectionGrid({ section, renderSection }: SectionProps<"se
   }[columns];
 
   // "Show as cards" in Sanity: each item gets rounded corners, a thin outline and a soft shadow.
-  const cardClass = section.cards ? "overflow-hidden rounded-2xl shadow-sm ring-1 ring-(--section-border,var(--color-slate-200))" : "";
+  const cardClass = section.cards ? "overflow-hidden rounded-2xl shadow-sm ring-1 ring-(--section-border,var(--area-border,var(--color-slate-200)))" : "";
 
   if (!section.items?.length) return null;
 
   return (
-    <section className="bg-(--section-bg,var(--color-white)) px-6 py-14 sm:px-10">
+    <section className="bg-(--section-bg,var(--org-custom-background-light,var(--color-white))) px-6 py-14 sm:px-10">
       <div className="mx-auto max-w-7xl">
         {(section.eyebrow || section.heading || section.body) && (
           <div className="mx-auto mb-10 max-w-3xl text-center">
             <Eyebrow section={section} className={defaultEyebrow} />
             {section.heading && <h2 className="text-3xl font-bold tracking-tight sm:text-4xl"><HeadingText section={section} /></h2>}
-            {section.body && <p className="mt-4 text-(--section-muted,var(--color-slate-600))">{section.body}</p>}
+            {section.body && <p className="mt-4 text-(--section-muted,var(--area-muted,var(--color-slate-600)))">{section.body}</p>}
           </div>
         )}
         <div className={`grid grid-cols-1 gap-6 ${gridColumns}`}>

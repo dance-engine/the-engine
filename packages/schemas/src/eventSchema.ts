@@ -12,6 +12,23 @@ export const eventThemeSchema = z.object({
   colour_background_light: z.string().optional(),
   colour_surface_light: z.string().optional(),
   colour_surface_dark: z.string().optional(),
+  // The palette (core → Theme). palette_version 2 means these are used and the colour_* fields above
+  // (from before the palette) are ignored; see packages/ui/src/theme/palette.ts.
+  palette_version: z.number().optional(),
+  colour_accent: z.string().optional(),
+  colour_page: z.string().optional(),
+  colour_card: z.string().optional(),
+  colour_section_main: z.string().optional(),
+  colour_section_alt: z.string().optional(),
+  colour_header: z.string().optional(),
+  colour_primary_dark: z.string().optional(),
+  colour_secondary_dark: z.string().optional(),
+  colour_accent_dark: z.string().optional(),
+  colour_page_dark: z.string().optional(),
+  colour_card_dark: z.string().optional(),
+  colour_section_main_dark: z.string().optional(),
+  colour_section_alt_dark: z.string().optional(),
+  colour_header_dark: z.string().optional(),
 });
 
 export type EventThemeType = z.infer<typeof eventThemeSchema>;

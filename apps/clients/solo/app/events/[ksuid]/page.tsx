@@ -7,6 +7,7 @@ import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import Header from "@/components/header/Header";
 import DanceEngineFooter from "@/components/footer/DanceEngine";
 import { getDiscountPreview } from "@/lib/stripeDiscount";
+import { withThemePreview } from "@/lib/themePreview";
 
 export default async function EventPage({
   params,
@@ -37,12 +38,13 @@ export default async function EventPage({
   const orgData = (await orgResponse.json()) as {
     organisation?: OrganisationType;
   };
-  const org = orgData.organisation || ({
+  // In the core theme editor's preview, the colours being edited stand in for the saved ones.
+  const org = await withThemePreview(orgData.organisation || ({
     name: "Unknown Organisation",
     organisation: "unknown-org",
     description:
       '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"No organisation found for this domain"}]}]}',
-  } as OrganisationType);
+  } as OrganisationType));
 
   // "Redirect to Event Site" events have no page here: send people straight to the organiser's site.
   if (orgSlug !== "default-org") {

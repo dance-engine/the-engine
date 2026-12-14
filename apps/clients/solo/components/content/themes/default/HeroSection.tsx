@@ -19,7 +19,7 @@ export default function HeroSection({ section, project, compact = false }: Secti
   const textCentred = hasFeatureImage ? `w-full [&>*]:mx-auto ${sideBySide ? "md:[&>*]:mx-0" : ""}` : "";
 
   return (
-    <section className="relative isolate flex min-h-80 items-end overflow-hidden bg-[var(--org-custom-background-dark,#01164d)] px-6 py-16 text-white sm:px-10">
+    <section className="relative isolate flex min-h-80 items-end overflow-hidden bg-[var(--org-custom-background-dark,#01164d)] px-6 py-16 text-[var(--org-custom-background-dark-text,var(--color-white))] sm:px-10">
       {/* Full-width wide image on desktop; square crop around the hotspot on mobile, where the hero is
           roughly square. object-cover + the hotspot position handle whatever shape the box ends up.
           It's the main image the page waits on, so load it straight away. */}
@@ -35,7 +35,7 @@ export default function HeroSection({ section, project, compact = false }: Secti
         className="absolute inset-0 -z-20 size-full object-cover"
         style={{ objectPosition }}
       />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[rgb(0_5_34_/_55%)] to-[rgb(0_5_34_/_80%)]" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[color-mix(in_srgb,var(--org-custom-background-dark,rgb(0_5_34))_55%,transparent)] to-[color-mix(in_srgb,var(--org-custom-background-dark,rgb(0_5_34))_80%,transparent)]" />
       <div
         className={`mx-auto flex w-full max-w-4xl flex-col gap-8 ${stackCentred} ${
           sideBySide ? `md:items-center md:gap-10 ${imageOnLeft ? "md:flex-row" : "md:flex-row-reverse"}` : ""
@@ -54,9 +54,9 @@ export default function HeroSection({ section, project, compact = false }: Secti
           />
         )}
         <div className={`min-w-0 flex-1 ${textCentred}`}>
-          <Eyebrow section={section} className={`${defaultEyebrow} text-shadow-[2px_2px_0_rgb(0_0_0/0.6)]`} />
-          {section.heading && <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl text-shadow-[3px_3px_0_rgb(0_0_0/0.6)]"><HeadingText section={section} /></h1>}
-          <PlainOrRichText value={section.body} className="mt-5 max-w-2xl text-lg text-white/85" />
+          <Eyebrow section={section} className={`${defaultEyebrow} text-shadow-[2px_2px_0_color-mix(in_srgb,var(--org-custom-background-dark,black)_60%,transparent)]`} />
+          {section.heading && <h1 className="max-w-3xl text-4xl font-bold tracking-tight sm:text-6xl text-shadow-[3px_3px_0_color-mix(in_srgb,var(--org-custom-background-dark,black)_60%,transparent)]"><HeadingText section={section} /></h1>}
+          <PlainOrRichText value={section.body} className="mt-5 max-w-2xl text-lg text-[var(--org-custom-background-dark-muted,rgb(255_255_255/0.85))]" />
           <SectionButtons
             buttons={section.buttons}
             className={`mt-7 ${hasFeatureImage ? `justify-center ${sideBySide ? "md:justify-start" : ""}` : ""}`}

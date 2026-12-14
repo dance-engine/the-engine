@@ -16,12 +16,15 @@ const backgroundField = () =>
     type: "string",
     options: {
       list: [
+        // Stored values keep their pre-palette names so existing pages don't change: background light is the
+        // page colour, background dark the main section, surface light the card, surface dark the alternate section.
         { title: "Primary", value: "primary" },
         { title: "Secondary", value: "secondary" },
-        { title: "Background light", value: "backgroundLight" },
-        { title: "Background dark", value: "backgroundDark" },
-        { title: "Surface light", value: "surfaceLight" },
-        { title: "Surface dark", value: "surfaceDark" },
+        { title: "Accent", value: "accent" },
+        { title: "Page", value: "backgroundLight" },
+        { title: "Card", value: "surfaceLight" },
+        { title: "Main section", value: "backgroundDark" },
+        { title: "Alternate section", value: "surfaceDark" },
       ],
     },
   });

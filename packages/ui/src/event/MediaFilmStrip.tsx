@@ -136,7 +136,7 @@ const MediaFilmStrip = ({
             <li
               key={`media-filmstrip-skeleton-${index}`}
               className="h-72 w-96 shrink-0 animate-pulse"
-              style={{ backgroundColor: 'var(--scheme-surface-border)' }}
+              style={{ backgroundColor: 'var(--area-page-border)' }}
             />
           ))}
         </ul>
@@ -186,7 +186,7 @@ const MediaFilmStrip = ({
                 <li
                   key={`${entry.file}-${index}`}
                   className="relative h-72 shrink-0"
-                  style={{ backgroundColor: 'var(--scheme-page-bg-start)' }}
+                  style={{ backgroundColor: 'var(--area-page)' }}
                 >
                   <button
                     type="button"

@@ -1,9 +1,7 @@
 import type { CSSProperties } from "react";
 import Link from "next/link";
 import TopLevelNavigation from "@/components/header/TopLevelNavigation";
-import { readableText } from "@dance-engine/ui/event/lib/organisationTheme";
 import { menuColours } from "../default/Header";
-import { orgCustomColours } from "../shared";
 import type { HeaderProps } from "../types";
 
 // mlf header: a single bar with a small logo on the left and the menu links on the right.
@@ -11,8 +9,7 @@ import type { HeaderProps } from "../types";
 // in light mode and its dark background colour in dark mode, each with a readable text colour.
 // A colour the org hasn't set falls back to the default header's menu colour.
 export default function Header({ links, org }: HeaderProps) {
-  const { primary, backgroundLight, backgroundDark } = orgCustomColours(org);
-  const defaults = menuColours(org);
+  const defaults = menuColours();
   const fallbackBackground = defaults.background ?? "var(--color-keppel-logo)";
   const fallbackText = defaults.text ?? "var(--color-white)";
   const logoSrc = org.logo_icon_url || org.logo;
@@ -20,11 +17,12 @@ export default function Header({ links, org }: HeaderProps) {
   // Both modes' colours are set as variables here; the classes on <header> pick one per mode,
   // and the menu reads the picked one through --mlf-menu-bg / --mlf-menu-fg.
   const modeColours = {
-    "--mlf-menu-bg-light": backgroundLight ?? fallbackBackground,
-    "--mlf-menu-fg-light": backgroundLight ? readableText(backgroundLight) : fallbackText,
-    "--mlf-menu-bg-dark": backgroundDark ?? fallbackBackground,
-    "--mlf-menu-fg-dark": backgroundDark ? readableText(backgroundDark) : fallbackText,
-    "--mlf-current": primary ?? "#ed1c24",
+    // Variables rather than values, so the core theme editor's preview can change them as colours are picked.
+    "--mlf-menu-bg-light": `var(--org-custom-header, var(--org-custom-background-light, ${fallbackBackground}))`,
+    "--mlf-menu-fg-light": `var(--org-custom-header-text, var(--org-custom-background-light-text, ${fallbackText}))`,
+    "--mlf-menu-bg-dark": `var(--org-custom-header, var(--org-custom-background-dark, ${fallbackBackground}))`,
+    "--mlf-menu-fg-dark": `var(--org-custom-header-text, var(--org-custom-background-dark-text, ${fallbackText}))`,
+    "--mlf-current": "var(--org-custom-primary, #ed1c24)",
   } as CSSProperties;
 
   return (

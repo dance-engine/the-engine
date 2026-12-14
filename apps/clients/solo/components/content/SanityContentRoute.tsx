@@ -3,13 +3,12 @@ import "server-only";
 import { draftMode, headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { Metadata } from "next";
-import type { CSSProperties } from "react";
-import { getOrganisationTheme, readableText } from "@dance-engine/ui/event/lib/organisationTheme";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import Header from "@/components/header/Header";
 import DanceEngineFooter from "@/components/footer/DanceEngine";
 import SanityPage from "@/components/content/SanityPage";
-import { orgCustomColourVariables } from "@/components/content/themes/shared";
+import { ORG_COLOURS_CLASS, orgColourCss } from "@/lib/orgColourCss";
+import { withThemePreview } from "@/lib/themePreview";
 import { getPreviewContentPage, getPublishedContentPage } from "@/lib/sanity/content";
 import {
   getSanityPreviewToken,
@@ -26,7 +25,8 @@ export async function getOrganisationSettings(organisation: string): Promise<Org
     });
     if (!response.ok) return null;
     const data = (await response.json()) as { organisation?: OrganisationType };
-    return data.organisation || null;
+    // In the core theme editor's preview, the colours being edited stand in for the saved ones.
+    return withThemePreview(data.organisation || null);
   } catch {
     return null;
   }
@@ -37,22 +37,6 @@ export async function getSanityPageMetadata(organisation: string, slug: string):
   if (!project) return {};
   const page = await getPublishedContentPage(project, slug);
   return page ? { title: page.title, description: page.seoDescription } : {};
-}
-
-/**
- * The org's theme colours (core app → Settings → Theme) as CSS variables, so header and section
- * components can use them in classes, e.g. hover:bg-(--org-color-primary). Put on a page's outer element.
- */
-export function organisationColourVariables(org: OrganisationType): CSSProperties {
-  const orgTheme = getOrganisationTheme(org);
-  return {
-    "--org-color-primary": orgTheme.primary,
-    "--org-color-primary-text": readableText(orgTheme.primary),
-    "--org-color-secondary": orgTheme.secondary,
-    "--org-color-secondary-text": readableText(orgTheme.secondary),
-    // Only the colours the org has set, for the default theme to use over its own colours.
-    ...orgCustomColourVariables(org),
-  } as CSSProperties;
 }
 
 /**
@@ -99,11 +83,12 @@ export async function SanityContentRoute({
   // Set by middleware from the org→theme map in Vercel edge config ("default" when none is set).
   const theme = (await headers()).get("x-site-theme");
 
-  const orgColourVariables = organisationColourVariables(org);
+  const colourCss = orgColourCss(org);
   const customCss = organisationCustomCss(org);
 
   return (
-    <div className="flex min-h-screen flex-col" style={orgColourVariables}>
+    <div className={`${ORG_COLOURS_CLASS} flex min-h-screen flex-col`}>
+      <style id="org-colours" dangerouslySetInnerHTML={{ __html: colourCss }} />
       {customCss && <style id="org-custom-css" dangerouslySetInnerHTML={{ __html: customCss }} />}
       <Header org={org} />
       <div className="flex-1"><SanityPage page={page} project={project} organisation={organisation} theme={theme} /></div>

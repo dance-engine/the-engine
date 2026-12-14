@@ -2,18 +2,19 @@ import type { CSSProperties } from "react";
 import Link from "next/link";
 import TopLevelNavigation from "@/components/header/TopLevelNavigation";
 import { menuColours } from "../default/Header";
+import { headerBackground, headerText } from "../default/styles";
 import type { HeaderProps } from "../types";
 
 // The default header, plus the org's banner overlay (core app → Settings → Banner overlay) at the
 // left edge of the main content column, sitting on the logo band's bottom edge so it touches the menu.
 // It's two-thirds of the band's height (set by the logo), and shows at every screen size, behind the logo.
 export default function Header({ org, links }: HeaderProps) {
-  const colours = menuColours(org);
-  // Same fallback TopLevelNavigation uses when the org has no secondary colour.
+  const colours = menuColours();
+  // The menu bar colour: the org's secondary, or the same fallback TopLevelNavigation uses.
   const menuBarColour = colours.background ?? "var(--color-keppel-logo)";
 
   return (
-    <header className="relative w-full bg-black text-white">
+    <header className={`relative w-full ${headerBackground} ${headerText}`}>
       <div className="relative flex justify-center">
         {org.banner_overlay && (
           // Same padding and max width as the page sections, so the overlay lines up with the content's left edge.

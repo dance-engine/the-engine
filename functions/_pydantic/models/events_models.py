@@ -27,6 +27,53 @@ class EventThemeObject(BaseModel):
     colour_background_light: Optional[str] = None
     colour_surface_light: Optional[str] = None
     colour_surface_dark: Optional[str] = None
+    palette_version: Optional[int] = Field(
+        None,
+        description='2 when the theme uses the palette fields; the older colour_background_* and colour_surface_* fields are then ignored',
+    )
+    colour_accent: Optional[str] = Field(
+        None,
+        description='Accent colour: thin lines and small marks (rules, bullets, highlighted text)',
+    )
+    colour_page: Optional[str] = Field(None, description='Page background colour')
+    colour_card: Optional[str] = Field(
+        None, description='Colour of cards and panels on the page'
+    )
+    colour_section_main: Optional[str] = Field(
+        None,
+        description='Colour of the prominent bands: hero, events list, call to action, footer',
+    )
+    colour_section_alt: Optional[str] = Field(
+        None, description='Colour of the other bands: callouts and labels'
+    )
+    colour_header: Optional[str] = Field(
+        None,
+        description='Colour of the band at the top of the site, behind the logo (the alternate section colour if not set)',
+    )
+    colour_primary_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_primary'
+    )
+    colour_secondary_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_secondary'
+    )
+    colour_accent_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_accent'
+    )
+    colour_page_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_page'
+    )
+    colour_card_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_card'
+    )
+    colour_section_main_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_section_main'
+    )
+    colour_section_alt_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_section_alt'
+    )
+    colour_header_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_header'
+    )
 
 
 class Status(Enum):

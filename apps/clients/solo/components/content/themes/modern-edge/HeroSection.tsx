@@ -7,7 +7,7 @@ import { Eyebrow } from "../Eyebrow";
 import SectionButtons from "../SectionButtons";
 import { defaultEyebrow } from "../default/styles";
 
-const highlight = "bg-black/40 box-decoration-clone px-2 py-1";
+const highlight = "bg-[color-mix(in_srgb,var(--org-custom-background-dark,black)_40%,transparent)] box-decoration-clone px-2 py-1";
 
 // Same as the default hero (including the optional feature image), with the body text highlighted
 // line by line like selected text.
@@ -23,7 +23,7 @@ export default function HeroSection({ section, project, compact = false }: Secti
   const textCentred = hasFeatureImage ? `w-full [&>*]:mx-auto ${sideBySide ? "md:[&>*]:mx-0" : ""}` : "";
 
   return (
-    <section data-slope-fill="" className="relative isolate flex min-h-80 items-end overflow-hidden bg-de-background-dark px-6 pt-[calc(4rem+var(--slope-extend-top,0px))] pb-[calc(4rem+var(--slope-extend-bottom,0px))] text-white sm:px-10">
+    <section data-slope-fill="" className="relative isolate flex min-h-80 items-end overflow-hidden bg-[var(--org-custom-background-dark,var(--color-de-background-dark))] px-6 pt-[calc(4rem+var(--slope-extend-top,0px))] pb-[calc(4rem+var(--slope-extend-bottom,0px))] text-[var(--org-custom-background-dark-text,var(--color-white))] sm:px-10">
       {/* Full-width wide image on desktop; square crop around the hotspot on mobile, where the hero is
           roughly square. object-cover + the hotspot position handle whatever shape the box ends up.
           It's the main image the page waits on, so load it straight away. */}
@@ -39,7 +39,7 @@ export default function HeroSection({ section, project, compact = false }: Secti
         className="absolute inset-0 -z-20 size-full object-cover"
         style={{ objectPosition }}
       />
-      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[rgb(0_5_34_/_15%)] to-[rgb(0_5_34_/_30%)]" />
+      <div className="absolute inset-0 -z-10 bg-gradient-to-b from-[color-mix(in_srgb,var(--org-custom-background-dark,rgb(0_5_34))_15%,transparent)] to-[color-mix(in_srgb,var(--org-custom-background-dark,rgb(0_5_34))_30%,transparent)]" />
       <div
         className={`mx-auto flex w-full max-w-4xl flex-col gap-8 ${stackCentred} ${hasFeatureImage ? "mt-12" : ""} ${
           sideBySide ? `md:items-center md:gap-10 ${imageOnLeft ? "md:flex-row" : "md:flex-row-reverse"}` : ""
@@ -81,7 +81,7 @@ export default function HeroSection({ section, project, compact = false }: Secti
             buttons={section.buttons}
             className={`mt-7 ${hasFeatureImage ? `justify-center ${sideBySide ? "md:justify-start" : ""}` : ""}`}
             primaryClassName="inline-flex bg-(--org-color-primary) px-6 py-3 font-bold uppercase tracking-wide text-(--org-color-primary-text) transition hover:brightness-110"
-            secondaryClassName="inline-flex border-2 border-white px-6 py-3 font-bold uppercase tracking-wide text-white transition hover:bg-white hover:text-black"
+            secondaryClassName="inline-flex border-2 border-[var(--org-custom-background-dark-text,var(--color-white))] px-6 py-3 font-bold uppercase tracking-wide text-[var(--org-custom-background-dark-text,var(--color-white))] transition hover:bg-[var(--org-custom-background-dark-text,var(--color-white))] hover:text-[var(--org-custom-background-dark,var(--color-black))]"
           />
         </div>
       </div>

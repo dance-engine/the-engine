@@ -71,7 +71,7 @@ export default function EventList({ fallbackData, org, event_ksuid, theme}: { fa
               const cardContent = (
                 <div className='p-3 w-full bg-black/50 rounded-b-lg '>
                   {event.category && <div className='flex gap-1 flex-wrap'>
-                    {event.category.map((cat) => {return (<span key={cat} className='bg-cerise-on-light text-white text-xs px-2 py-0 rounded-full'>{cat}</span>)})}
+                    {event.category.map((cat) => {return (<span key={cat} className='bg-[var(--org-custom-accent,var(--color-cerise-on-light))] text-[var(--org-custom-accent-text,var(--color-white))] text-xs px-2 py-0 rounded-full'>{cat}</span>)})}
                   </div>}
                   <h2 className='text-xl font-bold mt-2'>{event.name}</h2>
                   <p className=''>
@@ -101,7 +101,7 @@ export default function EventList({ fallbackData, org, event_ksuid, theme}: { fa
               type="button"
               onClick={() => emblaApi?.scrollPrev()}
               disabled={!canScrollPrev}
-              className="px-3 py-1 rounded-md border text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3 py-1 rounded-md border text-[var(--highlight-text,var(--color-white))] disabled:opacity-40 disabled:cursor-not-allowed"
               style={{ backgroundColor: 'var(--highlight-color)', borderColor: 'var(--highlight-color)' }}
               aria-label="Previous event"
             >
@@ -111,7 +111,7 @@ export default function EventList({ fallbackData, org, event_ksuid, theme}: { fa
               type="button"
               onClick={() => emblaApi?.scrollNext()}
               disabled={!canScrollNext}
-              className="px-3 py-1 rounded-md border text-white disabled:opacity-40 disabled:cursor-not-allowed"
+              className="px-3 py-1 rounded-md border text-[var(--highlight-text,var(--color-white))] disabled:opacity-40 disabled:cursor-not-allowed"
               style={{ backgroundColor: 'var(--highlight-color)', borderColor: 'var(--highlight-color)' }}
               aria-label="Next event"
             >

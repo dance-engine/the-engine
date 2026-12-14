@@ -45,7 +45,7 @@ export default function SocialMediaSection({ section }: SectionProps<"socialMedi
 
 function socialIconColour(platform: string, style: string) {
   if (style === "monochrome") return "text-(--org-color-primary)";
-  if (style === "blackWhite") return "text-black";
+  if (style === "blackWhite") return "text-current";
 
   return {
     facebook: "text-[#1877f2]",

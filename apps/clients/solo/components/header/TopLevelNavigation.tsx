@@ -39,7 +39,7 @@ type TopLevelNavigationProps = {
   labelClassName?: string;
   /** Where the links sit in the bar on desktop. Defaults to centred. */
   align?: "center" | "end";
-  /** Classes for the link to the current page. Defaults to a pear-green block. */
+  /** Classes for the link to the current page. Defaults to a block in the org's accent colour, pear green if it has none. */
   currentClassName?: string;
   /** Classes for links marked "Show as a button". Defaults to a rounded block in the hover colours. */
   buttonLinkClassName?: string;
@@ -53,7 +53,7 @@ export default function TopLevelNavigation({
   textSizeClassName = "text-sm",
   labelClassName = "",
   align = "center",
-  currentClassName = "bg-pear-logo text-slate-950",
+  currentClassName = "bg-[var(--org-custom-accent,var(--color-pear-logo))] text-[var(--org-custom-accent-text,var(--color-slate-950))]",
   buttonLinkClassName = "bg-(--menu-hover-bg) text-(--menu-hover-fg) hover:brightness-110 md:mx-2 md:my-1.5 md:rounded-md",
   currentButtonLinkClassName,
 }: TopLevelNavigationProps) {

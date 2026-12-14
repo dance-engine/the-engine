@@ -66,6 +66,17 @@ export async function middleware(request: NextRequest) {
   headers.set('x-site-theme', theme);
   headers.set('x-site-domain', hostname);
 
+  // The core theme editor's preview: the colours being edited, for withThemePreview (lib/themePreview.ts).
+  // Always overwritten, so a visitor can't send the header themselves. Previews aren't for search engines.
+  headers.delete('x-theme-preview');
+  const themePreview = request.nextUrl.searchParams.get('theme-preview');
+  if (themePreview && themePreview.length <= 2000) {
+    headers.set('x-theme-preview', themePreview);
+    const response = NextResponse.next({ request: { headers } });
+    response.headers.set('X-Robots-Tag', 'noindex');
+    return response;
+  }
+
   return NextResponse.next({ request: { headers } });
 }
 

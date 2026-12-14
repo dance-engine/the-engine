@@ -180,6 +180,14 @@ def create_email_job(
         "ticket_code": ticket.ksuid,
         "extra_notes": " "
     }
+    if event_details.theme:
+        # Keep the event theme with the queued email so the email worker can
+        # apply the same inheritance rules as the event page.
+        template_params["_event_theme"] = event_details.theme.model_dump(
+            mode="json", exclude_none=True
+        )
+    if event_details.logo:
+        template_params["_event_logo_url"] = event_details.logo
 
     try:
         job_request = EmailJob(

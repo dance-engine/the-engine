@@ -36,10 +36,53 @@ BREVO_API_KEY = os.environ.get('BREVO_API_KEY') or (_ for _ in ()).throw(KeyErro
 ORG_TABLE_NAME_TEMPLATE = os.environ.get('ORG_TABLE_NAME_TEMPLATE') or (_ for _ in ()).throw(KeyError("Environment variable 'ORG_TABLE_NAME_TEMPLATE' not found"))
 MAILDEV_IP = os.environ.get('MAILDEV_IP', "localhost")
 
-def _default_branding_params():
+def _theme_as_dict(theme):
+    if theme is None:
+        return {}
+    if hasattr(theme, "model_dump"):
+        return theme.model_dump(mode="json", exclude_none=True)
+    return theme if isinstance(theme, dict) else {}
+
+def _email_branding_params(organisation_settings: OrganisationModel, event_theme=None, event_logo_url=None):
+    organisation_theme = _theme_as_dict(getattr(organisation_settings, "theme", None))
+    event_theme = _theme_as_dict(event_theme)
+
+    inherit_organisation_theme = event_theme.get("inherit_organisation_theme", True)
+    effective_theme = dict(organisation_theme) if inherit_organisation_theme else {}
+    effective_theme.update({
+        key: value
+        for key, value in event_theme.items()
+        if key != "inherit_organisation_theme"
+        and value is not None
+        and (not isinstance(value, str) or value.strip())
+    })
+
+    # Email templates consume css_vars. Expose the same base colour tokens used
+    # by the site theme, then append any custom CSS configured for that theme.
+    css_variables = {
+        "colour_primary": "--org-color-primary",
+        "colour_secondary": "--org-color-secondary",
+        "colour_background_light": "--org-color-background-light",
+        "colour_background_dark": "--org-color-background-dark",
+        "colour_surface_light": "--org-color-surface-light",
+        "colour_surface_dark": "--org-color-surface-dark",
+    }
+    declarations = [
+        f"{css_variables[field]}: {effective_theme[field]};"
+        for field in css_variables
+        if effective_theme.get(field)
+    ]
+    css_vars = ""
+    if declarations:
+        css_vars = ":root { " + " ".join(declarations) + " }"
+    custom_css = effective_theme.get("css_vars")
+    if custom_css:
+        css_vars = f"{css_vars}\n{custom_css}" if css_vars else custom_css
+
     return {
-        "brand_background_colour": "000",
-        "brand_logo_url": ""
+        "css_vars": css_vars,
+        "brand_name": getattr(organisation_settings, "name", "Dance Engine Ticketing"),
+        "brand_logo_url": event_logo_url or getattr(organisation_settings, "logo", None),
     }
 
 def _build_brevo_idempotency_key(idempotency_key: str) -> str:
@@ -72,11 +115,11 @@ def _render_tempalte_preview(request: EmailJob):
     logger.info(f"Rendering template preview for template_id: {request.template} with params: {request.params}")
 
     organisation_settings = get_organisation_settings(request.organisation)
-    branding_params = {"css_vars": getattr(organisation_settings, "css_vars", _default_branding_params()), 
-                       "brand_name": getattr(organisation_settings, "name", "Dance Engine Ticketing"),
-                       "brand_logo_url": organisation_settings.logo}
     try:
-        template_params = {**request.params, **branding_params}
+        template_params = dict(request.params)
+        event_theme = template_params.pop("_event_theme", None)
+        event_logo_url = template_params.pop("_event_logo_url", None)
+        template_params.update(_email_branding_params(organisation_settings, event_theme, event_logo_url))
 
         try:
             url = "https://api.brevo.com/v3/smtp/template/preview"
@@ -133,12 +176,11 @@ def send_email(request: EmailJob):
     logger.info(f"Sending email with details: {request}")
 
     organisation_settings = get_organisation_settings(request.organisation)
-    branding_params = {"css_vars": getattr(organisation_settings, "css_vars", _default_branding_params()), 
-                       "brand_name": getattr(organisation_settings, "name", "Dance Engine Ticketing"),
-                       "brand_logo_url": organisation_settings.logo}
-
     try:
-        template_params = {**request.params, **branding_params}
+        template_params = dict(request.params)
+        event_theme = template_params.pop("_event_theme", None)
+        event_logo_url = template_params.pop("_event_logo_url", None)
+        template_params.update(_email_branding_params(organisation_settings, event_theme, event_logo_url))
 
         try:
             logger.info("Attempting to send email via Brevo")

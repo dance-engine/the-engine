@@ -5,6 +5,8 @@ Epos:
   name: "${sls:stage}-${self:service}-epos"
   runtime: python3.11
   timeout: 29
+  # Lambda CPU scales with memory: the 128 MB default made the till slow to start a payment.
+  memorySize: 1024
   package:
     patterns:
       - '!**/**'
@@ -114,6 +116,8 @@ EventbridgeEpos:
   name: "${sls:stage}-${self:service}-eventbridge-epos"
   runtime: python3.11
   timeout: 29
+  # Lambda CPU scales with memory: the 128 MB default made the till slow to start a payment.
+  memorySize: 1024
   package:
     patterns:
       - '!**/**'

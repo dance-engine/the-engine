@@ -9,11 +9,13 @@ import {
   getPriceInCents,
   getPriceName,
   hasStudentPricing,
+  isPassOnlyPricingTable,
   isSoldOnItsOwn,
   PriceTier,
 } from "./lib/eventPricing";
 import EventTicketCard from "./EventTicketCard";
-import EventPricingTable from "./EventPricingTable";
+import PricingCardGrid from "./PricingCardGrid";
+import PricingDotGrid from "./PricingDotGrid";
 import { isPricingTableShown } from "../pricingTable/pricingTable";
 import { getCardDiscount, type DiscountPreview } from "./lib/discount";
 
@@ -71,6 +73,18 @@ export default function EventTicketOptionsSection({
   const singleItems = items.filter((item) => isSoldOnItsOwn(item));
   // With a pricing table switched on, items are laid out in it rather than listed.
   const pricingTable = isPricingTableShown(event.pricing_table) ? event.pricing_table : null;
+  // When nothing in the table can be bought on its own, the passes go on the left (on wide screens) and a
+  // dot grid of what they cover on the right, kept in view so pointing at a pass outlines its dots.
+  const passOnly = isPassOnlyPricingTable(pricingTable, items);
+  const PricingGrid = passOnly ? PricingDotGrid : PricingCardGrid;
+  // Beside the dot grid, passes run from the dearest down (by the price shown); a highlighted pass stays first.
+  const bundleCards = passOnly
+    ? [...orderedBundles].sort(
+        (a, b) =>
+          Number(b.ksuid === highlightBundleKsuid) - Number(a.ksuid === highlightBundleKsuid) ||
+          getPriceInCents(b, pricingTier) - getPriceInCents(a, pricingTier),
+      )
+    : orderedBundles;
   const hasBundleCards = orderedBundles.length > 0;
   const bundleFallbackAsCards = !hasBundleCards && singleItems.length > 0 && !pricingTable;
   // The pass being looked at: its items are outlined in the pricing table.
@@ -158,8 +172,11 @@ export default function EventTicketOptionsSection({
         ) : null}
       </div>
 
+      <div
+        className={passOnly ? "mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_min-content] lg:items-start" : undefined}
+      >
       {hasBundleCards || bundleFallbackAsCards ? (
-      <div className="mt-8">
+      <div className={passOnly ? undefined : "mt-8"}>
         <div className="mb-4 flex items-center justify-between gap-4">
           <h3
             className="text-xl font-black tracking-tight"
@@ -176,7 +193,13 @@ export default function EventTicketOptionsSection({
         </div>
 
         <div
-          className={`grid gap-5 ${highlightBundleKsuid ? "lg:grid-cols-2" : "md:grid-cols-2 xl:grid-cols-3"}`}
+          className={`grid gap-5 ${
+            passOnly
+              ? "md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
+              : highlightBundleKsuid
+                ? "lg:grid-cols-2"
+                : "md:grid-cols-2 xl:grid-cols-3"
+          }`}
         >
           {bundleFallbackAsCards
             ? singleItems.map((item) => (
@@ -195,7 +218,7 @@ export default function EventTicketOptionsSection({
                   disabled={item.status !== "live"}
                 />
               ))
-            : orderedBundles.map((bundle) => {
+            : bundleCards.map((bundle) => {
                 const includedNames = bundle.includes
                   .map((itemKsuid) => event.items?.[itemKsuid]?.name)
                   .filter((name): name is string => Boolean(name));
@@ -225,7 +248,9 @@ export default function EventTicketOptionsSection({
                     onBlur={() => setPreviewBundleKsuid(null)}
                     className={`flex flex-col gap-3 ${
                       bundle.ksuid === highlightBundleKsuid
-                        ? "md:col-span-2 lg:col-span-2"
+                        ? passOnly
+                          ? "md:col-span-2 lg:col-span-1 xl:col-span-2"
+                          : "md:col-span-2 lg:col-span-2"
                         : ""
                     }`}
                   >
@@ -268,10 +293,10 @@ export default function EventTicketOptionsSection({
       ) : null}
 
       {pricingTable ? (
-        <div className="mt-12">
+        <div className={passOnly ? "mt-4 lg:sticky lg:top-6 lg:mt-0" : "mt-12"}>
           {/* The same size as the section's main heading. */}
           <h3
-            className="text-3xl font-black tracking-tight"
+            className={`${passOnly ? "text-xl" : "text-3xl"} font-black tracking-tight`}
             style={{ color: "var(--area-page-text)" }}
           >
             {hasBundleCards ? "Pass Selector" : "Tickets"}
@@ -285,7 +310,7 @@ export default function EventTicketOptionsSection({
               : "Pick the sessions you'd like from the table."}
           </p>
           <div className="mt-6">
-            <EventPricingTable
+            <PricingGrid
               table={pricingTable}
               items={items}
               selectedItemIds={selectedItemIds}
@@ -319,6 +344,7 @@ export default function EventTicketOptionsSection({
           </div>
         </div>
       ) : null}
+      </div>
     </section>
   );
 }

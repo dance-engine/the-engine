@@ -37,7 +37,7 @@ export default function EventHeroBanner({
         />
       ) : null}
       <div
-        className={`relative mx-auto max-w-7xl px-4 sm:px-6 lg:px-8 ${
+        className={`relative mx-auto max-w-[var(--event-page-width,80rem)] px-4 sm:px-6 lg:px-8 ${
           bannerImage
             ? "flex min-h-[320px] items-end py-12 lg:min-h-[360px] lg:py-14"
             : "py-8 lg:py-10"

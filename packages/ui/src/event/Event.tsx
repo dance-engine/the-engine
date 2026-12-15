@@ -7,6 +7,8 @@ import type { CSSProperties } from "react";
 import { format } from "date-fns";
 import { Node, generateHTML, type JSONContent } from "@tiptap/core";
 import { createEvent, EventModelType, getEventLink, getExternalDestination } from "@dance-engine/schemas/events";
+import type { ItemType } from "@dance-engine/schemas/bundle";
+import { isPassOnlyPricingTable } from "./lib/eventPricing";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getEventTheme } from "./lib/organisationTheme";
 import type { DiscountPreview } from "./lib/discount";
@@ -407,8 +409,18 @@ export default function Event({
     });
   }
   
+  // Passes beside a dot grid (see EventTicketOptionsSection) need a little more room than the usual page.
+  const wideLayout = isPassOnlyPricingTable(
+    event.pricing_table,
+    Object.values(event.items || {}).filter((item): item is ItemType => Boolean(item)),
+  );
+
   return (
-    <div className="w-full" id="event-page">
+    <div
+      className="w-full"
+      id="event-page"
+      style={{ "--event-page-width": wideLayout ? "88rem" : "80rem" } as CSSProperties}
+    >
       {/* <div>{JSON.stringify(event, null, 2)}</div> */}
       <style data-theme-preview-event={organisationTheme.previewEventTheme} dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
       <div
@@ -432,7 +444,7 @@ export default function Event({
 
         {previousEventKsuid ? (
           <div className="mt-10 w-full p-0 ">
-            <div className=" inset-0 z-10 opacity-50 mx-auto max-w-7xl">
+            <div className=" inset-0 z-10 opacity-50 mx-auto max-w-[var(--event-page-width,80rem)]">
               <h2 className=" inline text-lg font-bold z-40 bg-(--area-section-alt) text-(--area-section-alt-text) rounded px-4 pt-2 pb-4">Our last event</h2>
             </div>
 
@@ -440,7 +452,7 @@ export default function Event({
               orgSlug={org.organisation}
               previousEventKsuid={previousEventKsuid}
             />
-            <div className="py-0 -z-10 opacity-50 mx-auto max-w-7xl">
+            <div className="py-0 -z-10 opacity-50 mx-auto max-w-[var(--event-page-width,80rem)]">
               <NextLink
                 href={`/events/${previousEventKsuid}/media`}
                 className="inline-block text-lg font-bold z-40 bg-(--area-section-alt) text-(--area-section-alt-text) rounded-b px-4 py-2 m-0"
@@ -451,7 +463,7 @@ export default function Event({
           </div>
         ) : null}
 
-        <main className="mx-auto mt-10 w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <main className="mx-auto mt-10 w-full max-w-[var(--event-page-width,80rem)] px-4 pb-16 sm:px-6 lg:px-8">
           {hasEventPassed ? (
             <div className="w-full max-w-4xl px-4 py-12 mx-auto">
               <div

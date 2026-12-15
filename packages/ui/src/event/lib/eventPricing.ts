@@ -1,4 +1,5 @@
 import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
+import { arrangeItems, isPricingTableShown, type PricingTable } from "../../pricingTable/pricingTable";
 
 export type PriceTier = "standard" | "student";
 
@@ -85,3 +86,16 @@ export const formatPounds = (amountInPence: number) =>
 export const isSoldOnItsOwn = (
   item: { not_purchaseable?: boolean | null; primary_price?: number | null } | null | undefined,
 ) => Boolean(item && !item.not_purchaseable && (item.primary_price ?? 0) > 0);
+
+/**
+ * Whether the event has a pricing table and everything in it only comes in a pass. Its page then shows
+ * the passes beside a dot grid (PricingDotGrid) rather than above a grid of item cards.
+ */
+export const isPassOnlyPricingTable = (
+  table: PricingTable | null | undefined,
+  items: ItemType[],
+): table is PricingTable => {
+  if (!isPricingTableShown(table)) return false;
+  const placed = [...arrangeItems(table, items).cells.values()].flat();
+  return placed.length > 0 && placed.every((item) => !isSoldOnItsOwn(item));
+};

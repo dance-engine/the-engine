@@ -48,7 +48,7 @@ export default function EventFactsPanel({
         : "Time TBC";
 
   return (
-    <section className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section className="relative z-10 mx-auto w-full max-w-[var(--event-page-width,80rem)] px-4 sm:px-6 lg:px-8">
       <div
         className="grid gap-6 p-4 md:grid-cols-[1.5fr_0.8fr] md:p-6"
         style={{

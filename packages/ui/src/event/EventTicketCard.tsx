@@ -120,10 +120,17 @@ export default function EventTicketCard({
           </div>
         </div>
 
-        {includes && includes.length > 0 ? (
-          <div>
-            {/* The card itself is a button (it adds the pass), so this can't be one: it's a focusable
-                span that works from the keyboard and doesn't also pick the pass. */}
+        {included && !selected ? (
+          <p className="mt-auto text-sm font-semibold" style={{ color: "var(--area-card-muted)" }}>
+            {includedLabel}
+          </p>
+        ) : null}
+
+        {/* The "show included items" toggle and the add button share a line; the list opens below them. */}
+        <div className={`flex items-center justify-between gap-4 pt-2 ${included && !selected ? "" : "mt-auto"}`}>
+          {includes && includes.length > 0 ? (
+            // The card itself is a button (it adds the pass), so this can't be one: it's a focusable
+            // span that works from the keyboard and doesn't also pick the pass.
             <span
               role="button"
               tabIndex={0}
@@ -132,7 +139,7 @@ export default function EventTicketCard({
               onKeyDown={(e) => {
                 if (e.key === "Enter" || e.key === " ") toggleIncludes(e);
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-[var(--brand-accent-on-card)]"
+              className="inline-flex min-w-0 cursor-pointer items-center gap-1.5 text-sm font-semibold text-[var(--brand-accent-on-card)]"
             >
               <span className="underline underline-offset-2">
                 {showAllIncludes
@@ -143,35 +150,9 @@ export default function EventTicketCard({
                 ▾
               </span>
             </span>
-            {showAllIncludes ? (
-              <ul className="mt-3 grid gap-2 text-sm" style={{ color: "var(--area-card-text)" }}>
-                {includes.map((item, index) => (
-                  // Keyed by position: two items can share a name.
-                  <li key={index} className="flex items-center gap-2">
-                    <span
-                      className="h-1.5 w-1.5 rounded-md"
-                      style={{ backgroundColor: "var(--brand-accent-on-card)" }}
-                    />
-                    {item}
-                  </li>
-                ))}
-              </ul>
-            ) : null}
-          </div>
-        ) : null}
-
-        <div className="mt-auto flex items-end justify-between gap-4 pt-2">
-          <div
-            className="min-h-[1.25rem] text-sm font-semibold"
-            style={{
-              color:
-                included && !selected
-                  ? "var(--area-card-muted)"
-                  : "transparent",
-            }}
-          >
-            {included && !selected ? includedLabel : ""}
-          </div>
+          ) : (
+            <span />
+          )}
           <span
             className="inline-flex rounded-md px-4 py-2 text-sm font-semibold"
             style={{
@@ -187,6 +168,21 @@ export default function EventTicketCard({
             {included && !selected ? "Included" : actionLabel}
           </span>
         </div>
+
+        {includes && includes.length > 0 && showAllIncludes ? (
+          <ul className="grid gap-2 text-sm" style={{ color: "var(--area-card-text)" }}>
+            {includes.map((item, index) => (
+              // Keyed by position: two items can share a name.
+              <li key={index} className="flex items-center gap-2">
+                <span
+                  className="h-1.5 w-1.5 rounded-md"
+                  style={{ backgroundColor: "var(--brand-accent-on-card)" }}
+                />
+                {item}
+              </li>
+            ))}
+          </ul>
+        ) : null}
       </div>
     </button>
   );

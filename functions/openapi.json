@@ -119,6 +119,59 @@
         "x-internal-group": "events",
         "x-internal-path": "_pydantic/models"
       },
+      "PricingTableHeadingObject": {
+        "type": "object",
+        "required": [
+          "key",
+          "title"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Readable id items use to sit in this column or row, e.g. 'saturday'. Made from the title when created and never changed, so renaming the title doesn't move items."
+          },
+          "title": {
+            "type": "string",
+            "description": "What editors and customers see, e.g. 'Saturday 13th'"
+          }
+        },
+        "x-internal-group": "events",
+        "x-internal-path": "_pydantic/models"
+      },
+      "PricingTableObject": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "When false the event shows its items as a list, but the table is kept for later"
+          },
+          "column_title": {
+            "type": "string",
+            "description": "Heading for the columns as a whole, e.g. 'Day'"
+          },
+          "row_title": {
+            "type": "string",
+            "description": "Heading for the rows as a whole, e.g. 'Type'"
+          },
+          "columns": {
+            "type": "array",
+            "description": "The columns in display order",
+            "items": {
+              "$ref": "#/components/schemas/PricingTableHeadingObject"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "description": "The rows in display order",
+            "items": {
+              "$ref": "#/components/schemas/PricingTableHeadingObject"
+            }
+          }
+        },
+        "x-internal-group": "events",
+        "x-internal-path": "_pydantic/models"
+      },
       "EventObject": {
         "type": "object",
         "required": [
@@ -174,6 +227,9 @@
           },
           "theme": {
             "$ref": "#/components/schemas/EventThemeObject"
+          },
+          "pricing_table": {
+            "$ref": "#/components/schemas/PricingTableObject"
           },
           "name": {
             "type": "string",
@@ -308,6 +364,9 @@
           },
           "theme": {
             "$ref": "#/components/schemas/EventThemeObject"
+          },
+          "pricing_table": {
+            "$ref": "#/components/schemas/PricingTableObject"
           },
           "entity_type": {
             "type": "string"
@@ -926,24 +985,27 @@
             ]
           },
           "column": {
-            "description": "??",
-            "type": "number"
+            "description": "Key of the pricing table column this item sits in (see the event's pricing_table), e.g. 'saturday'. Missing means the item isn't in the table.",
+            "type": "string"
           },
           "row": {
-            "description": "??",
-            "type": "number"
+            "description": "Key of the pricing table row this item sits in (see the event's pricing_table), e.g. 'classes'. Missing means the item isn't in the table.",
+            "type": "string"
           },
           "primary_price": {
             "description": "Primary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "secondary_price": {
             "description": "Secondary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "tertiary_price": {
             "description": "Tertiary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "primary_price_name": {
             "description": "Name of primary price",
@@ -957,8 +1019,8 @@
             "description": "Name of tertiary price",
             "type": "string"
           },
-          "individually_purchaseable": {
-            "description": "Would you like people to purchase this on it's own",
+          "not_purchaseable": {
+            "description": "True for an item that is only sold as part of a bundle: it can't be picked or bought on its own, and publishing it creates no Stripe product. Missing means it's sold on its own as usual.",
             "type": "boolean"
           },
           "stripe_price_id": {
@@ -1021,24 +1083,27 @@
             ]
           },
           "column": {
-            "description": "??",
-            "type": "number"
+            "description": "Key of the pricing table column this item sits in (see the event's pricing_table), e.g. 'saturday'. Missing means the item isn't in the table.",
+            "type": "string"
           },
           "row": {
-            "description": "??",
-            "type": "number"
+            "description": "Key of the pricing table row this item sits in (see the event's pricing_table), e.g. 'classes'. Missing means the item isn't in the table.",
+            "type": "string"
           },
           "primary_price": {
             "description": "Primary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "secondary_price": {
             "description": "Secondary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "tertiary_price": {
             "description": "Tertiary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "primary_price_name": {
             "description": "Name of primary price",
@@ -1052,8 +1117,8 @@
             "description": "Name of tertiary price",
             "type": "string"
           },
-          "individually_purchaseable": {
-            "description": "Would you like people to purchase this on it's own",
+          "not_purchaseable": {
+            "description": "True for an item that is only sold as part of a bundle: it can't be picked or bought on its own, and publishing it creates no Stripe product. Missing means it's sold on its own as usual.",
             "type": "boolean"
           },
           "stripe_price_id": {
@@ -1126,6 +1191,41 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ItemObject"
+            }
+          }
+        },
+        "x-internal-group": "items",
+        "x-internal-path": "_pydantic/models"
+      },
+      "ItemLayoutObject": {
+        "type": "object",
+        "required": [
+          "ksuid"
+        ],
+        "properties": {
+          "ksuid": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "row": {
+            "type": "string"
+          }
+        },
+        "x-internal-group": "items",
+        "x-internal-path": "_pydantic/models"
+      },
+      "UpdateItemLayoutRequest": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemLayoutObject"
             }
           }
         },
@@ -1214,15 +1314,18 @@
           },
           "primary_price": {
             "description": "Primary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "secondary_price": {
             "description": "Secondary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "tertiary_price": {
             "description": "Tertiary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "primary_price_name": {
             "description": "Name of primary price",
@@ -1298,15 +1401,18 @@
           },
           "primary_price": {
             "description": "Primary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "secondary_price": {
             "description": "Secondary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "tertiary_price": {
             "description": "Tertiary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "primary_price_name": {
             "description": "Name of primary price",
@@ -2391,7 +2497,7 @@
       "post": {
         "summary": "Use a Ticket",
         "description": "Marks a ticket as used and checked in. This should be used when a ticket is scanned for entry to an event.",
-        "operationId": "tickets-9438e1ff-40a7-4407-bcbc-c37a31576c35",
+        "operationId": "tickets-63561dae-77b6-495c-ae44-3fd7c8415084",
         "parameters": [
           {
             "name": "organisation",
@@ -2494,7 +2600,7 @@
       "post": {
         "summary": "Unuse a Ticket",
         "description": "Marks a ticket as unused and not checked in. This can be used to undo a mistaken scan or check-in.",
-        "operationId": "tickets-18b2f6c9-ea54-4610-8c7f-92dbdcea4c1f",
+        "operationId": "tickets-23a66731-dd13-4aac-a96c-b9e08b903883",
         "parameters": [
           {
             "name": "organisation",
@@ -2586,7 +2692,7 @@
       "post": {
         "summary": "Create a Ticket",
         "description": "Requests creation of a ticket for the selected event. The request is queued and processed asynchronously.",
-        "operationId": "tickets-93b185cb-1346-417c-8f14-d7bd9135e16a",
+        "operationId": "tickets-51e8b394-6afd-4819-a36f-8137db10089e",
         "parameters": [
           {
             "name": "organisation",
@@ -2671,7 +2777,7 @@
       "get": {
         "summary": "Get All Tickets",
         "description": "Returns a list of all tickets for a given organisation and event.",
-        "operationId": "tickets-92588398-165f-42be-ae9a-b4e381e958c1",
+        "operationId": "tickets-674116d6-32e0-4af0-b327-ad4dbeb4439b",
         "parameters": [
           {
             "name": "organisation",
@@ -2727,7 +2833,7 @@
       "delete": {
         "summary": "Delete All Tickets For Event",
         "description": "Permanently delete all tickets for the selected organisation and event, including related ticket child rows and idempotency records. Requires super admin privileges.",
-        "operationId": "tickets-e82e8565-431f-4b9f-b654-274ab750204c",
+        "operationId": "tickets-19dae6ad-90e6-40e3-b42e-c5b20afc884a",
         "parameters": [
           {
             "name": "organisation",
@@ -2778,7 +2884,7 @@
       "get": {
         "summary": "Get Single Ticket",
         "description": "Fetch details of a specific ticket by its KSUID.",
-        "operationId": "tickets-f7ba5bb8-aa84-424f-a265-45a9ab2ab744",
+        "operationId": "tickets-5b8b212e-d130-4724-8d87-d46f773e9e85",
         "parameters": [
           {
             "name": "organisation",
@@ -2843,7 +2949,7 @@
       "put": {
         "summary": "Update a Ticket",
         "description": "Update an existing Ticket and its location",
-        "operationId": "tickets-f3f73816-6535-43ae-a21e-05c037fa8313",
+        "operationId": "tickets-9196006d-9f41-41c2-805e-9ffff22b21c0",
         "parameters": [
           {
             "name": "organisation",
@@ -2918,7 +3024,7 @@
       "post": {
         "summary": "Send Tickets",
         "description": "Sends tickets emails for tickets that already exist.",
-        "operationId": "tickets-0bc3c286-bdad-4948-bd9a-0c0ee16821e2",
+        "operationId": "tickets-dbd8c7d6-4d68-4964-a338-6d4b3c4cf625",
         "parameters": [
           {
             "name": "organisation",
@@ -2980,7 +3086,7 @@
       "post": {
         "summary": "Import Tickets",
         "description": "Requests bulk creation of tickets for an event. Set preview=true to validate the event, the referenced line items and likely duplicate tickets, and return the tickets that would be created without creating them.",
-        "operationId": "tickets-43339a93-6bfc-49d6-a48b-6c525a17107c",
+        "operationId": "tickets-cf26cc07-8d9f-4d51-bcd2-115aadb8f30c",
         "parameters": [
           {
             "name": "organisation",
@@ -3135,7 +3241,7 @@
       "post": {
         "summary": "Pair a till",
         "description": "Pair a till to the organisation using the pairing code shown on it.",
-        "operationId": "epos-0c900e5a-c1a3-4e92-89a2-b5ca7ce16b2c",
+        "operationId": "epos-8148ccdd-39dc-4d87-863d-4e9853924517",
         "parameters": [
           {
             "name": "organisation",
@@ -3177,7 +3283,7 @@
       "delete": {
         "summary": "Release a till",
         "description": "Unpair a till from the organisation so it can be paired to another.",
-        "operationId": "epos-6a583978-770d-40a1-8605-cf8a345a0831",
+        "operationId": "epos-966d14f5-0a86-45c2-9318-e32f4507b0f8",
         "parameters": [
           {
             "name": "organisation",
@@ -3228,7 +3334,7 @@
       "post": {
         "summary": "Set till screen",
         "description": "Put the branded idle screen on the tills at this till's venue, replacing any screen already there.",
-        "operationId": "epos-d71459da-7f5f-41d3-9d4f-c76f259e7d26",
+        "operationId": "epos-44803802-bb26-4912-ae88-739e4515920c",
         "parameters": [
           {
             "name": "organisation",
@@ -3279,7 +3385,7 @@
       "post": {
         "summary": "Ask customer for details",
         "description": "Show a form on the till for the customer to type their name, email and optional phone before paying.",
-        "operationId": "epos-0f159feb-6411-4c7e-820e-e9dc0043ed95",
+        "operationId": "epos-b32b0671-468e-4f27-95aa-228ecfa0c453",
         "parameters": [
           {
             "name": "organisation",
@@ -3328,7 +3434,7 @@
       "get": {
         "summary": "Customer details status",
         "description": "What the customer has typed on the till: waiting, succeeded (with name, email and phone), failed, or gone.",
-        "operationId": "epos-a424e02f-da27-43dc-8c2d-9d030074c576",
+        "operationId": "epos-3241622f-502c-49b5-a407-7ac89321d98d",
         "parameters": [
           {
             "name": "organisation",
@@ -3373,7 +3479,7 @@
       "delete": {
         "summary": "Cancel customer details",
         "description": "Take the details form off the till if it is still showing. Never cancels a payment.",
-        "operationId": "epos-342d1236-e7df-45f8-9d67-8f884584e835",
+        "operationId": "epos-6268680d-deab-40dd-85b2-ab7b592c5d98",
         "parameters": [
           {
             "name": "organisation",
@@ -3416,7 +3522,7 @@
       "post": {
         "summary": "Simulate customer details",
         "description": "Test mode only: fill in the details form on a simulated till with test answers.",
-        "operationId": "epos-6fe1b41c-2084-4e82-9120-ea5a5b6bb4f5",
+        "operationId": "epos-9779ce4e-66e7-4f36-83fa-98a04a13c9b2",
         "parameters": [
           {
             "name": "organisation",
@@ -3463,7 +3569,7 @@
       "post": {
         "summary": "Price a basket",
         "description": "Price a basket from the database, including a discount code if given.",
-        "operationId": "epos-112f7b71-7822-4de1-aa1d-501c2bfbc0f0",
+        "operationId": "epos-c6c35b72-7e92-4a47-88cb-640d09862dd4",
         "parameters": [
           {
             "name": "organisation",
@@ -3505,7 +3611,7 @@
       "post": {
         "summary": "Start a sale",
         "description": "Reserve a place and send the payment to a till.",
-        "operationId": "epos-0d008abc-fd55-483e-b6dd-87ef7e2b051b",
+        "operationId": "epos-1787a362-4404-41ea-ad26-18aca0588b7e",
         "parameters": [
           {
             "name": "organisation",
@@ -3547,7 +3653,7 @@
       "get": {
         "summary": "Sale status",
         "description": "Whether the customer has paid on the till yet.",
-        "operationId": "epos-77fed0be-44db-4c3e-9dae-2d7729680be5",
+        "operationId": "epos-6c79d9a5-6e08-4ef1-ad07-836947c84de4",
         "parameters": [
           {
             "name": "organisation",
@@ -3598,7 +3704,7 @@
       "post": {
         "summary": "Retry a sale",
         "description": "Send a failed payment back to the till.",
-        "operationId": "epos-e8180cb2-878a-4417-b252-383efa8bd9f0",
+        "operationId": "epos-f9d204c2-5c16-4ce6-b56b-2582074e4b2d",
         "parameters": [
           {
             "name": "organisation",
@@ -3649,7 +3755,7 @@
       "post": {
         "summary": "Cancel a sale",
         "description": "Cancel an unpaid sale and clear the till.",
-        "operationId": "epos-a3a17cf3-187d-4748-98fd-130db5267569",
+        "operationId": "epos-3cb6d052-ea3a-4c9e-b59f-50c3c644ec9d",
         "parameters": [
           {
             "name": "organisation",
@@ -3700,7 +3806,7 @@
       "post": {
         "summary": "Simulate a card",
         "description": "Test mode only: tap a test card on a simulated till.",
-        "operationId": "epos-dc4f34ea-c057-4add-b0b1-d523005b4a4a",
+        "operationId": "epos-61210289-f249-45d4-8801-3e2710329e1b",
         "parameters": [
           {
             "name": "organisation",
@@ -3807,7 +3913,7 @@
       "post": {
         "summary": "Create Bundles",
         "description": "Creates a new bundle and stores it for the given event.",
-        "operationId": "bundles-e9dfe183-9cbe-45d5-a807-006f59ccd6b5",
+        "operationId": "bundles-223e89b0-9ea1-48ca-b6ff-432686400554",
         "parameters": [
           {
             "name": "organisation",
@@ -3875,7 +3981,7 @@
       "put": {
         "summary": "Update Bundles",
         "description": "Update existing bundles for a given event.",
-        "operationId": "bundles-1dc27835-4a07-41de-8772-2e1f9efa6d21",
+        "operationId": "bundles-6e99d896-8859-439b-bdaf-ef8ae244bdb3",
         "parameters": [
           {
             "name": "organisation",
@@ -3941,7 +4047,7 @@
       "get": {
         "summary": "Get Single Bundle",
         "description": "Fetch details of a specific bundle by its KSUID.",
-        "operationId": "bundles-ce2d4d72-0378-469b-bab2-89d1893babb6",
+        "operationId": "bundles-f8347631-1d3d-4e45-a840-fd70a5e97098",
         "parameters": [
           {
             "name": "organisation",
@@ -4008,7 +4114,7 @@
       "post": {
         "summary": "Publish Bundles",
         "description": "Publishes one or more draft bundles: validates includes, creates Stripe product/prices and sets status to live.",
-        "operationId": "bundles-d19a49f0-7755-4e13-9bed-38d729c1063e",
+        "operationId": "bundles-068b6254-5cdb-4552-aa50-68538774b026",
         "parameters": [
           {
             "name": "organisation",
@@ -4071,7 +4177,7 @@
       "get": {
         "summary": "Public Get Bundles",
         "description": "Public endpoint to get a specific bundle by its KSUID.",
-        "operationId": "bundles-bd381124-510f-4dcd-85b0-155d11cb976e",
+        "operationId": "bundles-dea0e7b4-7281-4b60-a8fe-9f8936f6255d",
         "parameters": [
           {
             "name": "organisation",
@@ -4142,7 +4248,7 @@
       "get": {
         "summary": "Public Get All Bundles",
         "description": "Public endpoint to get all bundles for a given organisation and event.",
-        "operationId": "bundles-3e05d954-75e4-4eb5-9d7a-3eea477273ad",
+        "operationId": "bundles-592d7871-80a2-4ad7-9d94-033bdeaa3357",
         "parameters": [
           {
             "name": "organisation",
@@ -4260,7 +4366,7 @@
       "post": {
         "summary": "Create Item",
         "description": "Creates a new item and stores it for the given event.",
-        "operationId": "items-b112c805-f666-4706-a800-e9ae687a6587",
+        "operationId": "items-02319b8f-dab5-4007-bf58-03a087e454e5",
         "parameters": [
           {
             "name": "organisation",
@@ -4328,7 +4434,7 @@
       "put": {
         "summary": "Update Items",
         "description": "Update existing items for a given event.",
-        "operationId": "items-7736fa7c-e5b6-4f1f-937b-65ff0ae11e96",
+        "operationId": "items-e6e1434c-72f6-499e-97a5-94ea755c48cb",
         "parameters": [
           {
             "name": "organisation",
@@ -4394,7 +4500,7 @@
       "get": {
         "summary": "Get Single Item",
         "description": "Fetch details of a specific item by its KSUID.",
-        "operationId": "items-25cbb763-409f-4a12-b01d-a6c35c767c3d",
+        "operationId": "items-d365f50a-ee5a-46da-a69b-a3b5efbd8a1f",
         "parameters": [
           {
             "name": "organisation",
@@ -4461,7 +4567,7 @@
       "post": {
         "summary": "Publish Items",
         "description": "Publishes one or more draft items: creates Stripe product/prices and sets status to live.",
-        "operationId": "items-2395b077-ca5f-49b8-b341-71f726e5387f",
+        "operationId": "items-289348ba-6ee9-4bcb-97a7-3005bdeb71d7",
         "parameters": [
           {
             "name": "organisation",
@@ -4520,11 +4626,80 @@
         }
       }
     },
+    "/{organisation}/{event}/items/layout": {
+      "put": {
+        "summary": "Place Items in the Pricing Table",
+        "description": "Sets which pricing table column and row each item sits in. Changes nothing else, so live items can be placed too. A null column or row takes the item out of the table.",
+        "operationId": "items-aaa8633f-25dc-4550-b26c-eac6c39c4b12",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "event",
+            "in": "path",
+            "description": "Event slug or ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/event"
+            }
+          }
+        ],
+        "tags": [
+          "Items"
+        ],
+        "requestBody": {
+          "description": "Each item's ksuid with its column and row keys",
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateItemLayoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Items placed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemListResponse"
+                }
+              }
+            },
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input, or an item isn't part of this event.",
+            "headers": {}
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {}
+          }
+        }
+      }
+    },
     "/public/{organisation}/{event}/items/{ksuid}": {
       "get": {
         "summary": "Public Get Item",
         "description": "Public endpoint to get a specific item by its KSUID.",
-        "operationId": "items-cfcd33ba-240b-4453-b5ec-7e7e8d61af1e",
+        "operationId": "items-c31f5e9f-4b88-493e-8f17-053fb310c443",
         "parameters": [
           {
             "name": "organisation",
@@ -4595,7 +4770,7 @@
       "get": {
         "summary": "Public Get All Items",
         "description": "Public endpoint to get all items for a given organisation and event.",
-        "operationId": "items-58cdfeb3-4a3f-46bb-99e4-8fa3ff1936f5",
+        "operationId": "items-963ce9c1-9808-46d7-86b3-a0d7d188f0c7",
         "parameters": [
           {
             "name": "organisation",
@@ -4657,7 +4832,7 @@
       "get": {
         "summary": "Catalogue: Get All Items",
         "description": "Returns a list of all items for a given organisation that are not tied to an event.",
-        "operationId": "items-55d12b1b-42bd-4369-9354-9e20713ca2ae",
+        "operationId": "items-6fe91c06-4536-48f5-87cb-76a478827df2",
         "parameters": [
           {
             "name": "organisation",
@@ -4704,7 +4879,7 @@
       "post": {
         "summary": "Catalogue: Create Item",
         "description": "Creates a new item and stores it for the organisation.",
-        "operationId": "items-e7b7dfb0-039e-47c2-b03c-d1641bc1a38e",
+        "operationId": "items-49639aa0-8f23-43f7-9935-14607fdc1252",
         "parameters": [
           {
             "name": "organisation",
@@ -4763,7 +4938,7 @@
       "put": {
         "summary": "Catalogue: Update Items",
         "description": "Update existing organisation-level items.",
-        "operationId": "items-08ecd9ec-7bf0-4858-ac84-40357488fdfe",
+        "operationId": "items-47f57230-e410-4280-bb88-ab6d060bb38f",
         "parameters": [
           {
             "name": "organisation",
@@ -4820,7 +4995,7 @@
       "get": {
         "summary": "Catalogue: Get Single Item",
         "description": "Fetch details of a specific item by its KSUID.",
-        "operationId": "items-8275f43e-9c59-43a8-9a77-8eb062c6a192",
+        "operationId": "items-5a74643b-6bec-4713-8129-b9be856ea772",
         "parameters": [
           {
             "name": "organisation",
@@ -4878,7 +5053,7 @@
       "post": {
         "summary": "Catalogue: Publish Items",
         "description": "Publishes one or more draft items: creates Stripe product/prices and sets status to live.",
-        "operationId": "items-ebfd7ced-c8a3-4a40-8a05-aa7f370e0820",
+        "operationId": "items-8ee80e6a-7ad8-40d8-ba33-9f26ec0a694b",
         "parameters": [
           {
             "name": "organisation",
@@ -4932,7 +5107,7 @@
       "get": {
         "summary": "Catalogue: Public Get Item",
         "description": "Public endpoint to get a specific item by its KSUID.",
-        "operationId": "items-03e8db06-44cd-41f4-b010-3afe80cea9db",
+        "operationId": "items-b4573864-30a8-4d88-a250-fd3d607f3fd7",
         "parameters": [
           {
             "name": "organisation",
@@ -4994,7 +5169,7 @@
       "get": {
         "summary": "Catalogue: Public Get All Items",
         "description": "Public endpoint to get all items for a given organisation that are not tied to an event.",
-        "operationId": "items-a84a676e-883c-4c59-8fba-3e074e3bf5ad",
+        "operationId": "items-3c0b2a26-6db0-426c-9319-5d7e83268456",
         "parameters": [
           {
             "name": "organisation",
@@ -5077,7 +5252,7 @@
       "post": {
         "summary": "POST organisations",
         "description": "Handle POST requests for /organisations",
-        "operationId": "organisations-7f645dd3-6db8-4149-8ce8-b8932347e265",
+        "operationId": "organisations-10b484e5-326f-4ecc-b122-55b377ae0fa9",
         "parameters": [],
         "tags": [
           "Organisations"
@@ -5113,7 +5288,7 @@
       "get": {
         "summary": "Public Get Organisations",
         "description": "Public endpoint to get all organisations.",
-        "operationId": "organisations-ba58449a-232a-4fe3-bfa0-277ca144983d",
+        "operationId": "organisations-96f7c37b-ebc9-4ec3-90c2-c1f7b8ba4889",
         "parameters": [],
         "tags": [
           "Public",
@@ -5156,7 +5331,7 @@
       "get": {
         "summary": "Get organisation stack status",
         "description": "Returns CloudFormation provisioning or teardown progress for an organisation.",
-        "operationId": "organisations-e0c4770f-7c4b-41c7-bc0d-b2cccb5cbfdd",
+        "operationId": "organisations-5785b227-1855-40a5-88b9-228c528dd157",
         "parameters": [
           {
             "name": "organisationId",
@@ -5223,7 +5398,7 @@
       "post": {
         "summary": "Initiate organisation stack deletion",
         "description": "Starts CloudFormation stack deletion for an organisation and marks it offboarding.",
-        "operationId": "organisations-5042126e-9730-4908-97ad-ba008dae0671",
+        "operationId": "organisations-14d9312b-420e-4f38-8a5b-fa504dd8c035",
         "parameters": [
           {
             "name": "organisationId",
@@ -5358,7 +5533,7 @@
       "get": {
         "summary": "Trigger an event",
         "description": "Trigger and event.",
-        "operationId": "eventbridge-188c2566-2d13-4d7e-97dc-8b67c79beab5",
+        "operationId": "eventbridge-2385b9b9-87cb-4eb6-a98b-29d5a486bc01",
         "parameters": [],
         "tags": [
           "Event_Brdige"
@@ -5430,7 +5605,7 @@
       "post": {
         "summary": "Create Event",
         "description": "Creates a new event and stores its location.",
-        "operationId": "events-2214a838-2cc4-4fb5-8b8b-d9efef32b524",
+        "operationId": "events-2aa9b32a-270d-4ef9-81a1-6d5b4227810b",
         "parameters": [
           {
             "name": "organisation",
@@ -5487,7 +5662,7 @@
       "get": {
         "summary": "Get Single Event",
         "description": "Fetch details of a specific event by its KSUID.",
-        "operationId": "events-8f9fe4b2-2987-4ed7-9959-d81d0b5d2735",
+        "operationId": "events-a932fac4-df41-4bf2-9788-e81096166e1e",
         "parameters": [
           {
             "name": "organisation",
@@ -5543,7 +5718,7 @@
       "put": {
         "summary": "Update an Event",
         "description": "Update an existing event and its location",
-        "operationId": "events-80868577-9a9f-4227-aad7-0526e661706f",
+        "operationId": "events-23512a65-dc5d-4833-8960-5af99f5e5caf",
         "parameters": [
           {
             "name": "organisation",
@@ -5607,7 +5782,7 @@
       "delete": {
         "summary": "Delete an Event",
         "description": "Permanently delete an event and its related entities. Requires super admin privileges.",
-        "operationId": "events-d9e2ae65-50e9-4ad2-8116-12f333516c87",
+        "operationId": "events-5a62c064-faa1-4e57-89f4-e6660d211d3e",
         "parameters": [
           {
             "name": "organisation",
@@ -5673,7 +5848,7 @@
       "get": {
         "summary": "Public Get Event",
         "description": "Public endpoint to get a specific event by its KSUID.",
-        "operationId": "events-9b365e19-f53a-4c96-a49d-bf3bc181bb64",
+        "operationId": "events-90ad2f4e-d19a-405f-8b64-999fc8e1790f",
         "parameters": [
           {
             "name": "organisation",
@@ -5735,7 +5910,7 @@
       "post": {
         "summary": "Public Record External Click",
         "description": "Counts one click through to a live external event's link (listing or external_tickets). Called by client sites before redirecting.",
-        "operationId": "events-6830ecf5-c201-4114-a726-23672e693f13",
+        "operationId": "events-b7f9767f-d345-4845-830b-cd31e6737c57",
         "parameters": [
           {
             "name": "organisation",
@@ -5790,7 +5965,7 @@
       "get": {
         "summary": "Public Get ALL Events",
         "description": "Public endpoint to get a specific event by its KSUID.",
-        "operationId": "events-3fb7db7a-412a-49ba-b035-9d1b0b89ee74",
+        "operationId": "events-1daeee14-736a-499a-9219-cc1b5fa0b41c",
         "parameters": [
           {
             "name": "organisation",
@@ -5889,7 +6064,7 @@
       "post": {
         "summary": "Generate Presigned Download URL",
         "description": "Generates a presigned GET URL to allow users to download a file from S3.",
-        "operationId": "presigned_url-1d96f21f-02a4-437e-a150-b2d7cbbb3c9d",
+        "operationId": "presigned_url-cd34bd18-8f72-44fa-8673-c3dc03f2d442",
         "parameters": [],
         "tags": [
           "S3"
@@ -5972,7 +6147,7 @@
       "post": {
         "summary": "Create Customer",
         "description": "Creates a new customer record under a specific organisation.",
-        "operationId": "customers-093809aa-1708-4e7c-bce2-22f513ed2b4b",
+        "operationId": "customers-1f309686-df39-4c10-a026-69a88524958d",
         "parameters": [
           {
             "name": "organisation",
@@ -6029,7 +6204,7 @@
       "get": {
         "summary": "Get Single Customer",
         "description": "Fetch details of a specific customer by their ksuid in a given organisation.",
-        "operationId": "customers-a606572f-9a65-4cf0-b50f-b83d4d79ee1e",
+        "operationId": "customers-e68aaad2-9828-423d-a3f0-1a6115aa31f0",
         "parameters": [
           {
             "name": "organisation",
@@ -6085,7 +6260,7 @@
       "put": {
         "summary": "Update a Customer",
         "description": "Update an existing customer and its location",
-        "operationId": "customers-cd507887-099d-4b8a-a9c6-0e8098ac55ca",
+        "operationId": "customers-3eeb7fff-bf73-4d3c-920c-5a2296b6a6dd",
         "parameters": [
           {
             "name": "organisation",
@@ -6198,7 +6373,7 @@
       "put": {
         "summary": "Update Organisation Settings",
         "description": "Update settings for a specific organisation by its slug.",
-        "operationId": "organisation-cc914921-f2c4-43a3-ade4-53ee026dcc10",
+        "operationId": "organisation-2e1929d9-1857-42f1-bceb-6945bcbe7d9b",
         "parameters": [
           {
             "name": "organisation",
@@ -6262,7 +6437,7 @@
       "get": {
         "summary": "Public Get Organisation Settings",
         "description": "Public endpoint to get the settings for a given organisation.",
-        "operationId": "organisation-e7a7c7b1-4868-405f-907f-c849559c6c40",
+        "operationId": "organisation-1b127de4-cdc9-48c6-a1cc-aa00d58f29b6",
         "parameters": [
           {
             "name": "organisation",

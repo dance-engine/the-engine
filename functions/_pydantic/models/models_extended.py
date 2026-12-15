@@ -9,6 +9,10 @@ from datetime import datetime, timezone
 from pydantic import model_validator, field_validator, Field
 from typing import Optional, Literal
 from urllib.parse import urlparse
+import re
+
+PRICING_TABLE_KEY = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
+PRICING_TABLE_KEY_MAX = 64
 
 class BundleModel(BundleBase, DynamoModel):
     organisation: str
@@ -143,6 +147,26 @@ class EventModel(EventBase, DynamoModel):
         if isinstance(v, list):
             return v
         raise ValueError('Invalid category format')
+
+    @field_validator('pricing_table')
+    @classmethod
+    def validate_pricing_table(cls, v):
+        # Items point at columns and rows by key, so keys must be unique, short slugs ('saturday', 'classes-2').
+        if v is None:
+            return v
+        for axis in ("columns", "rows"):
+            seen = set()
+            for heading in getattr(v, axis) or []:
+                heading.key = heading.key.strip()
+                heading.title = heading.title.strip()
+                if len(heading.key) > PRICING_TABLE_KEY_MAX or not PRICING_TABLE_KEY.fullmatch(heading.key):
+                    raise ValueError(f"pricing_table {axis} key '{heading.key}' must be lowercase letters, numbers and dashes (at most 64)")
+                if not heading.title:
+                    raise ValueError(f"pricing_table {axis} '{heading.key}' needs a title")
+                if heading.key in seen:
+                    raise ValueError(f"pricing_table {axis} key '{heading.key}' is used twice")
+                seen.add(heading.key)
+        return v
 
     @field_validator('external_url', mode='before')
     @classmethod

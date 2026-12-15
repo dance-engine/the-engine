@@ -197,6 +197,10 @@ def price_basket(table, event_ksuid: str | None, line_items: list, pricing_tier:
         if entity["entity_type"] == ORG_ITEM and str(getattr(entity.get("status"), "value", entity.get("status"))) not in SELLABLE_ITEM_STATUSES:
             raise EposError(409, f"{entity.get('name', 'An item')} isn't on sale.")
 
+        # Bundle-only items come with a pass; they can't be rung up on their own.
+        if entity.get("entity_type") != "BUNDLE" and entity.get("not_purchaseable") is True:
+            raise EposError(409, f"{entity.get('name', 'An item')} is only sold as part of a pass.")
+
         use_student = pricing_tier == "student" and _has_student_price(entity)
         price = entity.get("secondary_price") if use_student else entity.get("primary_price")
         if price is None:

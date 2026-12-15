@@ -6,11 +6,12 @@ import type { SectionProps } from "../types";
 import PlainOrRichText from "../PlainOrRichText";
 import { HeadingText } from "../HeadingText";
 import { Eyebrow } from "../Eyebrow";
+import { isSoldOnItsOwn } from "@dance-engine/ui/event/lib/eventPricing";
 import { defaultEyebrow, defaultPrimaryButton, cardArea } from "./styles";
 
 // One of the org's items as a purchase card, beside the section's own text (label, heading, body) selling it.
 // The card is the item as Dance Engine has it (name, description, prices), loaded on the server.
-// With no heading or body the card is shown on its own, centred. Items that aren't live (or no longer exist) render nothing.
+// With no heading or body the card is shown on its own, centred. Items that aren't live, aren't sold on their own (or no longer exist) render nothing.
 export default function ItemPurchaseSection(props: SectionProps<"itemPurchaseSection">) {
   return ItemPurchaseLayout(props);
 }
@@ -93,8 +94,9 @@ export async function getPublicCatalogueItem(organisation: string, ksuid: string
       { next: { revalidate: 60 } },
     );
     if (!response.ok) return null;
-    const data = (await response.json()) as { item?: PurchasableItem | null };
-    return data.item?.ksuid ? data.item : null;
+    const data = (await response.json()) as { item?: (PurchasableItem & { not_purchaseable?: boolean }) | null };
+    // An item that isn't sold on its own (or costs £0) can't be bought from a card.
+    return data.item?.ksuid && isSoldOnItsOwn(data.item) ? data.item : null;
   } catch {
     return null;
   }

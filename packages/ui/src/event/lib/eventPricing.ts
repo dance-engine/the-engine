@@ -76,3 +76,12 @@ export const getStripePriceId = (
 
 export const formatPounds = (amountInPence: number) =>
   `£${(amountInPence / 100).toFixed(2)}`;
+
+/**
+ * Whether an item can be picked and bought on its own, rather than only as part of a bundle.
+ * Items are sold on their own unless they're marked not_purchaseable. A £0 item never is:
+ * it has no Stripe price, so it can only come in a bundle.
+ */
+export const isSoldOnItsOwn = (
+  item: { not_purchaseable?: boolean | null; primary_price?: number | null } | null | undefined,
+) => Boolean(item && !item.not_purchaseable && (item.primary_price ?? 0) > 0);

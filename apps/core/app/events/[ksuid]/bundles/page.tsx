@@ -1,5 +1,5 @@
 import React from "react";
-import { LuCalendarPlus2 } from "react-icons/lu";
+import { LuCalendarPlus2, LuTable } from "react-icons/lu";
 import Link from "next/link";
 import PageBundlesClient from "./pageClient";
 
@@ -16,6 +16,12 @@ const EventBundlesPage = async ({ params }: { params: Promise<{ ksuid: string }>
           </p>
         </div>
         <div className="mt-4 sm:mt-0 sm:ml-16 flex gap-2 sm:flex-none">
+          <Link 
+            href={`/events/${ksuid}/pricing-table`}
+            className="flex w-fit gap-1 items-center rounded-md border border-dark-background px-3 py-2 text-center text-sm font-semibold text-dark-background dark:border-white dark:text-white shadow-xs hover:bg-gray-100 dark:hover:bg-white/10"
+          >
+            <LuTable className="w-6 h-6"/> Pricing Table
+          </Link>
           <Link 
             href={`/events/${ksuid}/items/new`}
             type="button"

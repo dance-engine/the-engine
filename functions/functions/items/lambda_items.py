@@ -18,8 +18,8 @@ sys.path.append(os.path.dirname(__file__))
 from _shared.parser import parse_event
 from _shared.DecimalEncoder import DecimalEncoder
 from _shared.helpers import make_response, get_organisation_settings, is_external_event
-from _shared.stripe_catalog import create_stripe_catalog, rollback_stripe_created
-from _pydantic.models.items_models import CreateItemRequest, ItemObject, ItemResponse, ItemListResponse, ItemResponsePublic, ItemListResponsePublic, UpdateItemRequest, Status, PublishItemsRequest
+from _shared.stripe_catalog import create_stripe_catalog, rollback_stripe_created, archive_stripe_catalog, stripe_catalog_ids, STRIPE_CATALOG_FIELDS
+from _pydantic.models.items_models import CreateItemRequest, ItemObject, ItemResponse, ItemListResponse, ItemResponsePublic, ItemListResponsePublic, UpdateItemRequest, Status, PublishItemsRequest, UpdateItemLayoutRequest
 from _pydantic.models.models_extended import ItemModel, OrganisationModel, DynamoModel, EventModel
 # from _pydantic.EventBridge import triggerEBEvent, trigger_eventbridge_event, EventType, Action # pydantic layer
 from _pydantic.dynamodb import batch_write, transact_upsert # pydantic layer
@@ -120,6 +120,49 @@ def get_all_including_event_items(organisationSlug: str, actor: str = "unknown")
         items.extend(get_all(organisationSlug, event_ksuid, actor=actor))
     return items
 
+# Where an item sits in the pricing table: only PUT …/items/layout changes these.
+PLACEMENT_FIELDS = ("column", "row")
+
+def retire_stripe_products(table, items, organisationSlug: str) -> list[str]:
+    """
+    Archives the Stripe product and prices of items that are now only sold in bundles (not_purchaseable),
+    then clears their Stripe ids. Runs after the item is saved, so the item is already unsellable here
+    (checkout and the till refuse it) even if Stripe fails: its ids are then kept for the next save to retry.
+    Returns the names of items whose Stripe product couldn't be archived.
+    """
+    account_id = None
+    failed = []
+    for item in items:
+        if not getattr(item, "not_purchaseable", None):
+            continue
+        key = {"PK": item.PK, "SK": item.SK}
+        ids = stripe_catalog_ids(table.get_item(Key=key).get("Item") or {})
+        if not ids:
+            continue
+        try:
+            if account_id is None:
+                account_id = get_organisation_settings(organisationSlug, db, OrganisationModel, ORG_TABLE_NAME_TEMPLATE).account_id
+            archive_stripe_catalog(ids, account_id, stripe)
+            names = {f"#{field}": field for field in ids}
+            table.update_item(
+                Key=key,
+                UpdateExpression="REMOVE " + ", ".join(names),
+                ConditionExpression="attribute_exists(PK)",
+                ExpressionAttributeNames=names,
+            )
+            logger.info(f"Archived Stripe product for bundle-only item {item.ksuid}: {ids}")
+        except Exception as e:
+            logger.error(f"Couldn't archive Stripe product for item {item.ksuid}: {e}")
+            logger.error(traceback.format_exc())
+            failed.append(item.name or item.ksuid)
+    return failed
+
+def _with_stripe_warning(body: dict, not_archived: list[str]) -> dict:
+    if not_archived:
+        body["stripe_not_archived"] = not_archived
+        body["warning"] = f"Saved, but Stripe couldn't archive the product for: {', '.join(not_archived)}. Saving again will retry."
+    return body
+
 def update(request: UpdateItemRequest, organisationSlug: str, eventId: str | None, actor: str = "unknown"):
     logger.info(f"Update Items: {request}")
 
@@ -136,7 +179,8 @@ def update(request: UpdateItemRequest, organisationSlug: str, eventId: str | Non
     try:
         item_models = [
             ItemModel.model_validate({
-                **item_data.model_dump(mode="json", exclude_unset=True),
+                # Placement is left alone: only the pricing table editor moves items.
+                **item_data.model_dump(mode="json", exclude_unset=True, exclude=set(PLACEMENT_FIELDS)),
                 "organisation": organisationSlug,
                 "parent_event_ksuid": eventId,
                 "updated_at": current_time
@@ -149,6 +193,7 @@ def update(request: UpdateItemRequest, organisationSlug: str, eventId: str | Non
                                  extra_expression_attr_names={"#status": "status"},
                                  extra_expression_attr_values={":draft": "draft"},
                                  only_set_once=["organisation", "parent_event_ksuid", "created_at", "status"])
+        not_archived = retire_stripe_products(table, result.successful, organisationSlug)
         
         if result.failures and result.failures[0].reason == "conditional_failed":
             return make_response(400, {
@@ -192,10 +237,10 @@ def update(request: UpdateItemRequest, organisationSlug: str, eventId: str | Non
                 ]
             })
 
-        return make_response(201, {
+        return make_response(201, _with_stripe_warning({
             "message": "Items updated successfully.",
             "items": [item.model_dump(mode="json") for item in result.successful],
-        })
+        }, not_archived))
     except ValidationError as e:
         logger.error("Validation error: %s", str(e))
         logger.error(traceback.format_exc())
@@ -212,6 +257,104 @@ def update(request: UpdateItemRequest, organisationSlug: str, eventId: str | Non
         logger.error("Unexpected error: %s", str(e))
         logger.error(traceback.format_exc())
         return make_response(500, {"message": "Something went wrong."})
+
+MAX_LAYOUT_ITEMS = 100 # DynamoDB allows at most 100 actions in one transaction
+MAX_LAYOUT_KEY_LENGTH = 64
+
+def update_layout(request: UpdateItemLayoutRequest, organisationSlug: str, eventId: str, actor: str = "unknown"):
+    """
+    Places items in the event's pricing table: sets (or, for null, removes) only column and row.
+    Unlike update, this works on live items, since where an item is shown doesn't change what it costs.
+    The keys aren't checked against the event's pricing table: an item whose column or row has been
+    removed keeps its keys, and the editor shows it as needing a new place.
+    All items are placed in one transaction, so a save places all of them or none.
+    """
+    logger.info(f"Update item layout: {request}")
+
+    if not request.items:
+        return make_response(400, {"message": "No items provided."})
+    if len(request.items) > MAX_LAYOUT_ITEMS:
+        return make_response(400, {"message": f"Place at most {MAX_LAYOUT_ITEMS} items at a time."})
+
+    TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name", organisationSlug)
+    table = db.Table(TABLE_NAME)
+    current_time = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+
+    actions = []
+    for layout in request.items:
+        placement = layout.model_dump(exclude_unset=True)
+        set_parts = ["#updated_at = :updated_at"]
+        remove_parts = []
+        # column and row are DynamoDB reserved words, so always go through placeholders.
+        names = {"#updated_at": "updated_at"}
+        values = {":updated_at": current_time}
+        for field in ("column", "row"):
+            if field not in placement:
+                continue
+            names[f"#{field}"] = field
+            value = placement[field].strip() if isinstance(placement[field], str) else None
+            if value:
+                if len(value) > MAX_LAYOUT_KEY_LENGTH:
+                    return make_response(400, {"message": f"The {field} key for item {layout.ksuid} is too long."})
+                set_parts.append(f"#{field} = :{field}")
+                values[f":{field}"] = value
+            else:
+                remove_parts.append(f"#{field}")
+        update_expression = "SET " + ", ".join(set_parts)
+        if remove_parts:
+            update_expression += " REMOVE " + ", ".join(remove_parts)
+        actions.append({
+            "Update": {
+                "TableName": TABLE_NAME,
+                "Key": {"PK": f"ITEM#{layout.ksuid}", "SK": f"EVENT#{eventId}"},
+                "UpdateExpression": update_expression,
+                # Only items that already belong to this event: never create a stray record.
+                "ConditionExpression": "attribute_exists(PK)",
+                "ExpressionAttributeNames": names,
+                "ExpressionAttributeValues": values,
+            }
+        })
+
+    try:
+        table.meta.client.transact_write_items(TransactItems=actions)
+    except table.meta.client.exceptions.TransactionCanceledException as e:
+        reasons = e.response.get("CancellationReasons", [])
+        missing = [
+            request.items[i].ksuid
+            for i, reason in enumerate(reasons)
+            if reason.get("Code") == "ConditionalCheckFailed"
+        ]
+        logger.warning(f"Item layout cancelled: {reasons}")
+        if missing:
+            return make_response(400, {
+                "message": "Some items aren't part of this event, so nothing was placed.",
+                "missing_items": missing,
+            })
+        return make_response(409, {"message": "The items changed while saving. Try again."})
+    except Exception as e:
+        logger.error("Unexpected error: %s", str(e))
+        logger.error(traceback.format_exc())
+        return make_response(500, {"message": "Something went wrong."})
+
+    return make_response(200, {
+        "message": "Items placed.",
+        "items": [layout.model_dump(mode="json", exclude_unset=True) for layout in request.items],
+    })
+
+def keep_stored_placements(table, item_models) -> None:
+    """
+    Where an item sits in the pricing table is set only by the pricing table editor (PUT …/items/layout).
+    Saving an item writes the whole record, so carry over its stored column and row rather than trusting
+    the form's copy, which may be stale (e.g. unsaved form values kept in the browser from before it was placed).
+    """
+    for model in item_models:
+        stored = table.get_item(
+            Key={"PK": model.PK, "SK": model.SK},
+            ProjectionExpression="#column, #row",
+            ExpressionAttributeNames={"#column": "column", "#row": "row"},
+        ).get("Item") or {}
+        for field in PLACEMENT_FIELDS:
+            setattr(model, field, stored.get(field) or None)
 
 def create(request: CreateItemRequest, organisationSlug: str, eventId: str | None, actor: str = "unknown"):
     logger.info(f"Create Items: {request}")
@@ -240,7 +383,9 @@ def create(request: CreateItemRequest, organisationSlug: str, eventId: str | Non
         }))
     
     try:
+        keep_stored_placements(table, item_models)
         successful_items, unprocessed_items = batch_write(table, item_models)
+        not_archived = retire_stripe_products(table, successful_items, organisationSlug)
 
         if len(unprocessed_items) > 0:
             logger.warning(f"Unprocessed items: {unprocessed_items}")
@@ -250,15 +395,33 @@ def create(request: CreateItemRequest, organisationSlug: str, eventId: str | Non
                 "unprocessed": [item.model_dump_json() for item in unprocessed_items]
             })
         else:
-            return make_response(201, {
+            return make_response(201, _with_stripe_warning({
                 "message": "Items created successfully.",
                 "items": [item.model_dump_json() for item in successful_items],
-            })
+            }, not_archived))
     except Exception as e:
         logger.error("Unexpected error: %s", str(e))
         logger.error(traceback.format_exc())
         return make_response(500, {"message": "Something went wrong."})
     
+PUBLISH_CONDITION = (
+    "attribute_exists(PK) AND attribute_exists(#name) AND #status = :draft"
+    " AND (attribute_exists(primary_price) OR #not_purchaseable = :true)"
+)
+
+def _why_not_publishable(table, item) -> str:
+    """Why an item failed the publish condition, in words an organiser can act on."""
+    stored = table.get_item(Key={"PK": item.PK, "SK": item.SK}).get("Item")
+    if not stored:
+        return "This item doesn't exist (it may have been deleted)."
+    if stored.get("status") != "draft":
+        return f"Only draft items can be made live; this one is {stored.get('status')}."
+    if not stored.get("name"):
+        return "Give the item a name before making it live."
+    if stored.get("primary_price") is None and stored.get("not_purchaseable") is not True:
+        return "Give the item a price before making it live, or tick Not purchaseable if it only comes in a bundle."
+    return "This item can't be made live right now."
+
 def publish_items(request: PublishItemsRequest, organisationSlug: str, eventId: str | None, actor: str = "unknown"):
     logger.info(f"Publish Items: {request}")
 
@@ -298,15 +461,29 @@ def publish_items(request: PublishItemsRequest, organisationSlug: str, eventId: 
 
         successful_items, failed_items = [], []
         for it in item_models:
-            result = it.upsert(
-                table=table,
-                only_set_once=["organisation", "parent_event_ksuid", "created_at", "name"],
-                condition_expression="attribute_exists(PK) AND attribute_exists(primary_price) AND attribute_exists(#name) AND #status = :draft",
-                extra_expression_attr_names={"#status": "status", "#name": "name"},
-                extra_expression_attr_values={":draft": "draft"},
-            )
+            try:
+                result = it.upsert(
+                    table=table,
+                    only_set_once=["organisation", "parent_event_ksuid", "created_at", "name"],
+                    # Items sold on their own need a price for Stripe; bundle-only items don't.
+                    condition_expression=PUBLISH_CONDITION,
+                    extra_expression_attr_names={"#status": "status", "#name": "name", "#not_purchaseable": "not_purchaseable"},
+                    extra_expression_attr_values={":draft": "draft", ":true": True},
+                )
+            except table.meta.client.exceptions.ConditionalCheckFailedException:
+                # Items aren't versioned, so upsert raises rather than returning the failure.
+                failed_items.append((it, _why_not_publishable(table, it)))
+                continue
             if result.success:
                 item = ItemModel(**result.item)
+                if item.not_purchaseable:
+                    # Only sold in bundles, so never checked out on its own: no Stripe product or price
+                    # (and any left from before it was bundle-only is archived).
+                    if not retire_stripe_products(table, [item], organisationSlug):
+                        for field in STRIPE_CATALOG_FIELDS:
+                            setattr(item, field, None)
+                    successful_items.append(item)
+                    continue
                 try:
                     item, created = create_stripe_catalog(item=item, organisation=organisationSlug, event_id=eventId, account_id=account_id, stripe=stripe)
                     successful_items.append(item)
@@ -387,6 +564,7 @@ def lambda_handler(event, context):
         eventId          = event.get("pathParameters", {}).get("event")
         is_public        = event.get("rawPath", "").startswith("/public")
         is_publish       = event.get("rawPath", "").endswith("/items/publish") and not is_public
+        is_layout        = event.get("rawPath", "").endswith("/items/layout") and not is_public
         # /{organisation}/catalogue/items: organisation-level items, not tied to an event (stored as SK=ORG#{org}).
         # "catalogue" is never an event ksuid, so treat it as the catalogue even if it reached an event route.
         is_catalogue     = "/{organisation}/catalogue/items" in event.get("routeKey", "") or eventId == "catalogue"
@@ -429,6 +607,12 @@ def lambda_handler(event, context):
             return make_response(200, response.model_dump(mode="json", exclude_none=True))
 
         elif http_method == "PUT":
+            if is_layout:
+                # Catalogue items have no event, so no pricing table to sit in.
+                if not eventId:
+                    return make_response(400, {"message": "Only an event's items can be placed in a pricing table."})
+                validated_request = UpdateItemLayoutRequest(**parsed_event)
+                return update_layout(validated_request, organisationSlug, eventId, actor)
             validated_request = UpdateItemRequest(**parsed_event)
             return update(validated_request, organisationSlug, eventId, actor)
             

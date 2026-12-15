@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import { EventModelType } from "@dance-engine/schemas/events";
@@ -8,9 +9,12 @@ import {
   getPriceInCents,
   getPriceName,
   hasStudentPricing,
+  isSoldOnItsOwn,
   PriceTier,
 } from "./lib/eventPricing";
 import EventTicketCard from "./EventTicketCard";
+import EventPricingTable from "./EventPricingTable";
+import { isPricingTableShown } from "../pricingTable/pricingTable";
 import { getCardDiscount, type DiscountPreview } from "./lib/discount";
 
 export default function EventTicketOptionsSection({
@@ -24,6 +28,7 @@ export default function EventTicketOptionsSection({
   pricingTier,
   onToggleBundle,
   onToggleItem,
+  requestedItemIds,
   onTogglePricingTier,
   discount,
 }: {
@@ -37,6 +42,8 @@ export default function EventTicketOptionsSection({
   pricingTier: PriceTier;
   onToggleBundle: (bundle: BundleTypeExtended) => void;
   onToggleItem: (item: ItemType) => void;
+  /** Items the customer asked for (picked, or in a pass they ticked), as opposed to ones a pass brings along. */
+  requestedItemIds?: Set<string>;
   onTogglePricingTier: () => void;
   /** ?code= discount, shown on the cards it applies to. */
   discount?: DiscountPreview;
@@ -60,8 +67,50 @@ export default function EventTicketOptionsSection({
       discountLabel: cardDiscount?.label,
     };
   };
+  // Bundle-only items are named on their bundles' cards, but can't be picked on their own.
+  const singleItems = items.filter((item) => isSoldOnItsOwn(item));
+  // With a pricing table switched on, items are laid out in it rather than listed.
+  const pricingTable = isPricingTableShown(event.pricing_table) ? event.pricing_table : null;
   const hasBundleCards = orderedBundles.length > 0;
-  const bundleFallbackAsCards = !hasBundleCards && items.length > 0;
+  const bundleFallbackAsCards = !hasBundleCards && singleItems.length > 0 && !pricingTable;
+  // The pass being looked at: its items are outlined in the pricing table.
+  const [previewBundleKsuid, setPreviewBundleKsuid] = useState<string | null>(null);
+  // The cheapest pass price for each item: items only sold in a pass can be picked in the table, and
+  // the cheapest pass that has them is chosen.
+  const cheapestPassFor = new Map<string, number>();
+  for (const bundle of orderedBundles) {
+    const price = getPriceInCents(bundle, pricingTier);
+    for (const itemKsuid of bundle.includes || []) {
+      const current = cheapestPassFor.get(itemKsuid);
+      if (current === undefined || price < current) cheapestPassFor.set(itemKsuid, price);
+    }
+  }
+  const previewItemIds = new Set(
+    orderedBundles.find((bundle) => bundle.ksuid === previewBundleKsuid)?.includes ?? [],
+  );
+
+  const singleItemCard = (item: ItemType) => {
+    const isSelected = selectedItemIds.has(item.ksuid);
+    const isIncluded = includedItemIds.has(item.ksuid);
+    return (
+      <EventTicketCard
+        key={item.ksuid}
+        title={item.name}
+        description={item.description}
+        {...priceProps(item)}
+        priceName={getPriceName(item, pricingTier)}
+        selected={isSelected}
+        included={isIncluded}
+        disabled={isIncluded && !isSelected}
+        actionLabel={isSelected ? "Selected" : "Add item"}
+        onClick={() => {
+          if (!isIncluded || isSelected) {
+            onToggleItem(item);
+          }
+        }}
+      />
+    );
+  };
   const showStudentToggle = [...orderedBundles, ...items].some((entry) =>
     hasStudentPricing(entry),
   );
@@ -109,6 +158,7 @@ export default function EventTicketOptionsSection({
         ) : null}
       </div>
 
+      {hasBundleCards || bundleFallbackAsCards ? (
       <div className="mt-8">
         <div className="mb-4 flex items-center justify-between gap-4">
           <h3
@@ -129,7 +179,7 @@ export default function EventTicketOptionsSection({
           className={`grid gap-5 ${highlightBundleKsuid ? "lg:grid-cols-2" : "md:grid-cols-2 xl:grid-cols-3"}`}
         >
           {bundleFallbackAsCards
-            ? items.map((item) => (
+            ? singleItems.map((item) => (
                 <EventTicketCard
                   key={item.ksuid}
                   title={item.name}
@@ -150,6 +200,11 @@ export default function EventTicketOptionsSection({
                   .map((itemKsuid) => event.items?.[itemKsuid]?.name)
                   .filter((name): name is string => Boolean(name));
                 const isSelected = selectedBundleIds.has(bundle.ksuid);
+                // Everything in it is already in the passes chosen, so it adds nothing.
+                const isContained =
+                  !isSelected &&
+                  bundle.includes.length > 0 &&
+                  bundle.includes.every((itemKsuid) => includedItemIds.has(itemKsuid));
                 const individualValue = bundle.includes.reduce(
                   (sum, itemKsuid) =>
                     sum +
@@ -164,6 +219,10 @@ export default function EventTicketOptionsSection({
                 return (
                   <div
                     key={bundle.ksuid}
+                    onMouseEnter={() => setPreviewBundleKsuid(bundle.ksuid)}
+                    onMouseLeave={() => setPreviewBundleKsuid(null)}
+                    onFocus={() => setPreviewBundleKsuid(bundle.ksuid)}
+                    onBlur={() => setPreviewBundleKsuid(null)}
                     className={`flex flex-col gap-3 ${
                       bundle.ksuid === highlightBundleKsuid
                         ? "md:col-span-2 lg:col-span-2"
@@ -182,10 +241,14 @@ export default function EventTicketOptionsSection({
                           : undefined
                       }
                       selected={isSelected}
-                      included={false}
+                      included={isContained}
+                      includedLabel="Contained in your pass"
                       highlighted={bundle.ksuid === highlightBundleKsuid}
                       actionLabel={isSelected ? "Selected" : "Add bundle"}
-                      onClick={() => onToggleBundle(bundle)}
+                      // Not disabled, so its "Show more" still works; ticking it would change nothing.
+                      onClick={() => {
+                        if (!isContained) onToggleBundle(bundle);
+                      }}
                     />
                     {bundleSavings > 0 ? (
                       <p
@@ -202,7 +265,41 @@ export default function EventTicketOptionsSection({
         </div>
       </div>
 
-      {!bundleFallbackAsCards && items.length > 0 ? (
+      ) : null}
+
+      {pricingTable ? (
+        <div className="mt-12">
+          {/* The same size as the section's main heading. */}
+          <h3
+            className="text-3xl font-black tracking-tight"
+            style={{ color: "var(--area-page-text)" }}
+          >
+            {hasBundleCards ? "Pass Selector" : "Tickets"}
+          </h3>
+          <p
+            className="mt-2 text-sm"
+            style={{ color: "var(--area-page-muted)" }}
+          >
+            {hasBundleCards
+              ? "Pick what you'd like and we'll find the best pass for it, or point at a pass to see what it covers."
+              : "Pick the sessions you'd like from the table."}
+          </p>
+          <div className="mt-6">
+            <EventPricingTable
+              table={pricingTable}
+              items={items}
+              selectedItemIds={selectedItemIds}
+              includedItemIds={includedItemIds}
+              previewItemIds={previewItemIds}
+              cheapestPassFor={cheapestPassFor}
+              pricingTier={pricingTier}
+              onToggleItem={onToggleItem}
+              requestedItemIds={requestedItemIds ?? selectedItemIds}
+            />
+          </div>
+
+        </div>
+      ) : !bundleFallbackAsCards && singleItems.length > 0 ? (
         <div className="mt-12">
           <h3
             className="text-xl font-black tracking-tight"
@@ -218,29 +315,7 @@ export default function EventTicketOptionsSection({
           </p>
 
           <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
-            {items.map((item) => {
-              const isSelected = selectedItemIds.has(item.ksuid);
-              const isIncluded = includedItemIds.has(item.ksuid);
-
-              return (
-                <EventTicketCard
-                  key={item.ksuid}
-                  title={item.name}
-                  description={item.description}
-                  {...priceProps(item)}
-                  priceName={getPriceName(item, pricingTier)}
-                  selected={isSelected}
-                  included={isIncluded}
-                  disabled={isIncluded && !isSelected}
-                  actionLabel={isSelected ? "Selected" : "Add item"}
-                  onClick={() => {
-                    if (!isIncluded || isSelected) {
-                      onToggleItem(item);
-                    }
-                  }}
-                />
-              );
-            })}
+            {singleItems.map(singleItemCard)}
           </div>
         </div>
       ) : null}

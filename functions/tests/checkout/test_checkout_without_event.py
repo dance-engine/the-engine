@@ -89,3 +89,42 @@ def test_completed_checkout_without_event_creates_no_ticket():
     assert response["statusCode"] == 200
     reserve.assert_not_called()
     emit.assert_not_called()
+
+
+# --- Bundle-only items ---
+
+def _stored(rows):
+    """The table's items by (PK, SK), as get_item returns them."""
+    def get_item(Key):
+        row = rows.get((Key["PK"], Key["SK"]))
+        return {"Item": row} if row else {}
+    return get_item
+
+
+def test_bundle_only_item_cannot_be_bought_alone(start):
+    run, create, reserve = start
+    lambda_checkout.db.Table.return_value.get_item.side_effect = _stored({
+        ("ITEM#t1", "EVENT#e1"): {"name": "Masterclass", "not_purchaseable": True},
+    })
+    response = run(_request(TICKET))
+    assert response["statusCode"] == 400
+    assert "only be bought as part of a pass" in response["body"]
+    reserve.assert_not_called()
+    create.assert_not_called()
+
+
+def test_item_that_no_longer_exists_is_refused(start):
+    run, create, _ = start
+    lambda_checkout.db.Table.return_value.get_item.side_effect = _stored({})
+    assert run(_request(PASS))["statusCode"] == 400
+    create.assert_not_called()
+
+
+def test_bundles_and_items_sold_alone_still_check_out(start):
+    run, create, _ = start
+    lambda_checkout.db.Table.return_value.get_item.side_effect = _stored({
+        ("ITEM#t1", "EVENT#e1"): {"name": "Ticket"},  # no flag: sold on its own, as before
+    })
+    bundle = {"ksuid": "b1", "entity_type": "BUNDLE", "name": "Full pass", "price_id": "price_b", "event_ksuid": "e1", "includes": ["t9"]}
+    assert run(_request(TICKET))["statusCode"] == 201
+    assert run(_request(bundle))["statusCode"] == 201

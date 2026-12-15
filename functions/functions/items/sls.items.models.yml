@@ -28,20 +28,23 @@ _ItemCommon: &_ItemCommon
       - "outdated"
       - "sold_out"
   column:
-    description: "??"
-    type: number
+    description: "Key of the pricing table column this item sits in (see the event's pricing_table), e.g. 'saturday'. Missing means the item isn't in the table."
+    type: string
   row:
-    description: "??"
-    type: number
+    description: "Key of the pricing table row this item sits in (see the event's pricing_table), e.g. 'classes'. Missing means the item isn't in the table."
+    type: string
   primary_price:
     description: "Primary price of the item in pennies"
-    type: number
+    type: integer
+    minimum: 0
   secondary_price:
     description: "Secondary price of the item in pennies"
-    type: number
+    type: integer
+    minimum: 0
   tertiary_price:
     description: "Tertiary price of the item in pennies"
-    type: number
+    type: integer
+    minimum: 0
   primary_price_name:
     description: "Name of primary price"
     type: string
@@ -51,8 +54,8 @@ _ItemCommon: &_ItemCommon
   tertiary_price_name:
     description: "Name of tertiary price"
     type: string
-  individually_purchaseable: 
-    description: "Would you like people to purchase this on it's own"
+  not_purchaseable:
+    description: "True for an item that is only sold as part of a bundle: it can't be picked or bought on its own, and publishing it creates no Stripe product. Missing means it's sold on its own as usual."
     type: boolean
   stripe_price_id: 
     description: "Whats the related stripe price_id"
@@ -136,6 +139,39 @@ PublishItemsRequest:
             description: "List of item KSUIDs to publish"
             items:
               type: string
+ItemLayoutObject:
+  name: "ItemLayoutObject"
+  description: "Where one item sits in its event's pricing table. A null column or row takes the item out of the table."
+  x-internal-group: "items"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["ksuid"]
+        properties:
+          ksuid:
+            type: string
+          column:
+            type: string
+          row:
+            type: string
+UpdateItemLayoutRequest:
+  name: "UpdateItemLayoutRequest"
+  description: "Request model for placing items in the event's pricing table. Changes only column and row, so it works on live items too."
+  x-internal-group: "items"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        $schema: "http://json-schema.org/draft-04/schema#"
+        type: object
+        required: ["items"]
+        properties:
+          items:
+            type: array
+            items:
+              $ref: "#/components/schemas/ItemLayoutObject"
 UpdateItemRequest:
   name: "UpdateItemRequest"
   description: "Request model for updating an item"

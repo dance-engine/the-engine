@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { SparklesIcon } from "./Icons";
+
 
 export default function EventTicketCard({
   title,
@@ -13,6 +15,7 @@ export default function EventTicketCard({
   originalPrice,
   selected,
   included,
+  includedLabel = "Included in a selected bundle",
   highlighted = false,
   disabled = false,
   actionLabel,
@@ -30,12 +33,21 @@ export default function EventTicketCard({
   originalPrice?: string;
   selected: boolean;
   included: boolean;
+  /** Says what covers it when `included`, e.g. for a pass inside the passes chosen. */
+  includedLabel?: string;
   highlighted?: boolean;
   /** Can't be clicked: sold out, or (with `included`) already covered by a selected bundle. */
   disabled?: boolean;
   actionLabel: string;
   onClick: () => void;
 }) {
+  const [showAllIncludes, setShowAllIncludes] = useState(false);
+  const toggleIncludes = (e: React.SyntheticEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setShowAllIncludes((shown) => !shown);
+  };
+
   return (
     <button
       type="button"
@@ -110,25 +122,41 @@ export default function EventTicketCard({
 
         {includes && includes.length > 0 ? (
           <div>
-            <p className="text-[11px] font-semibold uppercase tracking-[0.22em] text-[var(--brand-accent-on-card)]">
-              Includes
-            </p>
-            <ul
-              className="mt-3 grid gap-2 text-sm"
-              style={{
-                color: "var(--area-card-text)",
+            {/* The card itself is a button (it adds the pass), so this can't be one: it's a focusable
+                span that works from the keyboard and doesn't also pick the pass. */}
+            <span
+              role="button"
+              tabIndex={0}
+              aria-expanded={showAllIncludes}
+              onClick={toggleIncludes}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" || e.key === " ") toggleIncludes(e);
               }}
+              className="inline-flex cursor-pointer items-center gap-1.5 text-sm font-semibold text-[var(--brand-accent-on-card)]"
             >
-              {includes.map((item) => (
-                <li key={item} className="flex items-center gap-2">
-                  <span
-                    className="h-1.5 w-1.5 rounded-md"
-                    style={{ backgroundColor: "var(--brand-accent-on-card)" }}
-                  />
-                  {item}
-                </li>
-              ))}
-            </ul>
+              <span className="underline underline-offset-2">
+                {showAllIncludes
+                  ? "Hide the included items"
+                  : `Show the ${includes.length} included ${includes.length === 1 ? "item" : "items"}`}
+              </span>
+              <span aria-hidden="true" className={`inline-block transition-transform ${showAllIncludes ? "rotate-180" : ""}`}>
+                ▾
+              </span>
+            </span>
+            {showAllIncludes ? (
+              <ul className="mt-3 grid gap-2 text-sm" style={{ color: "var(--area-card-text)" }}>
+                {includes.map((item, index) => (
+                  // Keyed by position: two items can share a name.
+                  <li key={index} className="flex items-center gap-2">
+                    <span
+                      className="h-1.5 w-1.5 rounded-md"
+                      style={{ backgroundColor: "var(--brand-accent-on-card)" }}
+                    />
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            ) : null}
           </div>
         ) : null}
 
@@ -142,7 +170,7 @@ export default function EventTicketCard({
                   : "transparent",
             }}
           >
-            {included && !selected ? "Included in a selected bundle" : ""}
+            {included && !selected ? includedLabel : ""}
           </div>
           <span
             className="inline-flex rounded-md px-4 py-2 text-sm font-semibold"

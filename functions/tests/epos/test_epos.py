@@ -99,6 +99,19 @@ def test_unknown_or_duplicate_lines_are_refused():
         lambda_epos.price_basket(FakeTable(PASS), EVENT, [], "standard")
 
 
+WORKSHOP = {"PK": "ITEM#i1", "SK": f"EVENT#{EVENT}", "entity_type": "ITEM", "name": "Masterclass",
+            "primary_price": Decimal(0), "not_purchaseable": True}
+
+
+def test_bundle_only_items_cannot_be_rung_up_alone():
+    with pytest.raises(EposError) as refused:
+        lambda_epos.price_basket(FakeTable(PASS, WORKSHOP), EVENT, [line("i1", "ITEM")], "standard")
+    assert refused.value.status == 409
+    # The pass that includes it still sells.
+    lines = lambda_epos.price_basket(FakeTable(PASS, WORKSHOP), EVENT, [line("b1", "BUNDLE")], "standard")
+    assert [l["amount"] for l in lines] == [10000]
+
+
 def test_quote_applies_discount_and_fee():
     lines = [{"ksuid": "b1", "entity_type": "BUNDLE", "name": "Full pass", "price_name": "Standard", "amount": 10000}]
     quote = lambda_epos.build_quote(lines, {"code": "TEN", "percent_off": 10}, "acct_x")

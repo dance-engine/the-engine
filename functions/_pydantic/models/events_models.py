@@ -76,6 +76,35 @@ class EventThemeObject(BaseModel):
     )
 
 
+class PricingTableHeadingObject(BaseModel):
+    key: str = Field(
+        ...,
+        description="Readable id items use to sit in this column or row, e.g. 'saturday'. Made from the title when created and never changed, so renaming the title doesn't move items.",
+    )
+    title: str = Field(
+        ..., description="What editors and customers see, e.g. 'Saturday 13th'"
+    )
+
+
+class PricingTableObject(BaseModel):
+    enabled: Optional[bool] = Field(
+        True,
+        description='When false the event shows its items as a list, but the table is kept for later',
+    )
+    column_title: Optional[str] = Field(
+        None, description="Heading for the columns as a whole, e.g. 'Day'"
+    )
+    row_title: Optional[str] = Field(
+        None, description="Heading for the rows as a whole, e.g. 'Type'"
+    )
+    columns: Optional[List[PricingTableHeadingObject]] = Field(
+        None, description='The columns in display order'
+    )
+    rows: Optional[List[PricingTableHeadingObject]] = Field(
+        None, description='The rows in display order'
+    )
+
+
 class Status(Enum):
     draft = 'draft'
     live = 'live'
@@ -126,6 +155,7 @@ class EventObject(BaseModel):
         description="How many times people followed this external event's link. Counted by the API, never set by clients.",
     )
     theme: Optional[EventThemeObject] = None
+    pricing_table: Optional[PricingTableObject] = None
     name: str = Field(..., description='The name of the event.', min_length=2)
     starts_at: Optional[datetime] = None
     ends_at: Optional[datetime] = None
@@ -169,6 +199,7 @@ class EventObjectPublic(BaseModel):
         description="Button text for external_tickets events, e.g. 'Book on Fatsoma'.",
     )
     theme: Optional[EventThemeObject] = None
+    pricing_table: Optional[PricingTableObject] = None
     entity_type: Optional[str] = None
     name: str = Field(..., description='The name of the event.', min_length=2)
     starts_at: datetime

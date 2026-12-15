@@ -8,7 +8,7 @@ import {
   usePassSelectorActions,
   usePassSelectorState,
 } from "@dance-engine/ui/PassSelectorContext";
-import { getPriceInCents, getPriceName, hasStudentPricing } from "@dance-engine/ui/event/lib/eventPricing";
+import { getPriceInCents, getPriceName, hasStudentPricing, isSoldOnItsOwn } from "@dance-engine/ui/event/lib/eventPricing";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { errorMessage, useEposApi } from "../lib/eposApi";
 import { formatPounds, isValidEmail } from "../lib/format";
@@ -300,15 +300,17 @@ function Basket({ org, orgLabel, event, orgItems, reader, customer, onCustomerCh
               const isSelected = selected.includes(product.ksuid);
               const isIncluded = !isSelected && product.kind === "item" && includedIds.has(product.ksuid);
               const unavailable = product.status !== "live";
+              // Bundle-only items can't be sold alone: they come with a pass.
+              const passOnly = product.kind === "item" && !isSelected && !isSoldOnItsOwn(product as ItemType);
               return (
                 <ProductButton
                   key={`${product.kind}-${product.ksuid}`}
                   name={product.name}
                   price={getPriceInCents(product, pricingTier)}
-                  note={unavailable ? "Sold out" : isIncluded ? "In a pass" : product.kind === "bundle" ? "Pass" : ""}
+                  note={unavailable ? "Sold out" : isIncluded ? "In a pass" : passOnly ? "Pass only" : product.kind === "bundle" ? "Pass" : ""}
                   selected={isSelected}
                   included={isIncluded}
-                  disabled={unavailable || saleInProgress}
+                  disabled={unavailable || passOnly || saleInProgress}
                   onClick={() =>
                     product.kind === "bundle" ? toggleBundle(product as BundleTypeExtended, items) : toggleItem(product as ItemType)
                   }
@@ -327,14 +329,15 @@ function Basket({ org, orgLabel, event, orgItems, reader, customer, onCustomerCh
               {orgItems.map((item) => {
                 const isSelected = orgSelected.includes(item.ksuid);
                 const unavailable = item.status !== "live";
+                const notSoldAlone = !isSelected && !isSoldOnItsOwn(item);
                 return (
                   <ProductButton
                     key={`org-${item.ksuid}`}
                     name={item.name}
                     price={getPriceInCents(item, pricingTier)}
-                    note={unavailable ? "Sold out" : ""}
+                    note={unavailable ? "Sold out" : notSoldAlone ? "Not sold alone" : ""}
                     selected={isSelected}
-                    disabled={unavailable || saleInProgress}
+                    disabled={unavailable || notSoldAlone || saleInProgress}
                     onClick={() =>
                       setOrgSelected((current) =>
                         current.includes(item.ksuid) ? current.filter((k) => k !== item.ksuid) : [...current, item.ksuid],

@@ -33,6 +33,29 @@ export const eventThemeSchema = z.object({
 
 export type EventThemeType = z.infer<typeof eventThemeSchema>;
 
+// Pricing table: an optional grid that lays out the event's items, e.g. days across the top and
+// types (classes, workshops, party) down the side. Items sit in it by column and row key.
+// Keys are readable slugs made from the title when a column or row is created, and never change,
+// so renaming a title doesn't move items. Events without a pricing table show their items as a list.
+export const PRICING_TABLE_KEY_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+export const PRICING_TABLE_KEY_MAX = 64;
+
+export const pricingTableHeadingSchema = z.object({
+  key: z.string().max(PRICING_TABLE_KEY_MAX).regex(PRICING_TABLE_KEY_PATTERN, "Use lowercase letters, numbers and dashes"),
+  title: z.string().trim().min(1, "Give it a title"),
+});
+
+export const pricingTableSchema = z.object({
+  enabled: z.boolean().optional(),
+  column_title: z.string().optional(),
+  row_title: z.string().optional(),
+  columns: z.array(pricingTableHeadingSchema).optional(),
+  rows: z.array(pricingTableHeadingSchema).optional(),
+});
+
+export type PricingTableHeadingType = z.infer<typeof pricingTableHeadingSchema>;
+export type PricingTableType = z.infer<typeof pricingTableSchema>;
+
 const isHttpsUrl = (val: string) => {
   try {
     const url = new URL(val);
@@ -59,6 +82,7 @@ export const eventSchema = z.object({
   ).optional().describe("Link to the organiser's booking page or event site."),
   external_cta_label: z.string().max(40, "Keep the button text under 40 characters").optional().describe("Button text, e.g. 'Book on Fatsoma'."),
   theme: eventThemeSchema.optional().describe('Optional event-specific theme'),
+  pricing_table: pricingTableSchema.optional().describe('Optional grid laying out the event\'s items'),
   starts_at: z.string().refine((val) => { return val !== undefined || !isNaN(Date.parse(val))}, {
     message: "Invalid date or time",
   }).describe("Select the event start."),
@@ -116,8 +140,8 @@ export const refineEventBooking = (
 
 export const eventSchemaWithBooking = eventSchema.superRefine(refineEventBooking);
 
-// The main event details form leaves the nested theme to its dedicated editor page.
-export const eventEditSchema = eventSchema.omit({ theme: true });
+// The main event details form leaves the nested theme and pricing table to their dedicated editor pages.
+export const eventEditSchema = eventSchema.omit({ theme: true, pricing_table: true });
 export const eventEditSchemaWithBooking = eventEditSchema.superRefine(refineEventBooking);
 
 // Generate TypeScript type from the schema

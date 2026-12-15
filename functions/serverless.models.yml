@@ -1,6 +1,8 @@
 models:
   - ${file(functions/events/sls.events.models.yml):LocationObject}
   - ${file(functions/events/sls.events.models.yml):EventThemeObject}
+  - ${file(functions/events/sls.events.models.yml):PricingTableHeadingObject}
+  - ${file(functions/events/sls.events.models.yml):PricingTableObject}
   - ${file(functions/events/sls.events.models.yml):EventObject}
   - ${file(functions/events/sls.events.models.yml):EventObjectPublic}
   - ${file(functions/events/sls.events.models.yml):CreateEventRequest}
@@ -31,6 +33,8 @@ models:
   - ${file(functions/items/sls.items.models.yml):CreateItemRequest}
   - ${file(functions/items/sls.items.models.yml):PublishItemsRequest}
   - ${file(functions/items/sls.items.models.yml):UpdateItemRequest}
+  - ${file(functions/items/sls.items.models.yml):ItemLayoutObject}
+  - ${file(functions/items/sls.items.models.yml):UpdateItemLayoutRequest}
   - ${file(functions/items/sls.items.models.yml):ItemResponse}
   - ${file(functions/items/sls.items.models.yml):ItemListResponse}
   - ${file(functions/items/sls.items.models.yml):ItemResponsePublic}

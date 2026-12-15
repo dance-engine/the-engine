@@ -1,5 +1,5 @@
 'use client'
-import React, { useEffect } from "react";
+import React, { useEffect, useMemo } from "react";
 import { useForm, FieldValues, Controller, Resolver } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import getInnerSchema from '@dance-engine/utils/getInnerSchema'
@@ -51,7 +51,7 @@ const getFieldMetadata = (metadata: MetaData | undefined, field: string): Dynami
   return isDynamicFieldOptions(fieldMetadata) ? fieldMetadata : undefined;
 };
 
-function transformFormData(formObj: FieldValues | null | undefined, metadata?: MetaData): EntityType | FieldValues {
+export function transformFormData(formObj: FieldValues | null | undefined, metadata?: MetaData): EntityType | FieldValues {
   if (!formObj) return {}
   const dateFields = getDateFieldKeys(metadata)
   const newObj = { ...formObj };
@@ -83,7 +83,7 @@ function getDateFieldKeys(metadata?: MetaData): string[] {
   return metadataDateFields
 }
 
-function transformFormDataForSubmit(
+export function transformFormDataForSubmit(
   formObj: FieldValues,
   metadata?: MetaData,
   dirtyFields?: Partial<Record<string, unknown>>
@@ -139,7 +139,10 @@ const getHiddenFields = (fields: string[], metadata: MetaData | undefined, value
     return Boolean(showWhen && !showWhen(values));
   });
 
-const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schema, resolverSchema, metadata, onSubmit, onValuesChange, MapComponent, data, persistKey, orgSlug}) => {
+/** Marks drafts saved with prices in pennies, the API's units. */
+const DRAFT_UNITS = "api";
+
+const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schema, resolverSchema, metadata, onSubmit, secondarySubmit, onValuesChange, MapComponent, data, persistKey, orgSlug}) => {
   // Hidden fields (showWhen) are left out before validating, so a value left behind in a field you can't
   // see, e.g. an empty location after switching an event to "Redirect to Event Site", can't block saving.
   // They're left out of what's submitted too.
@@ -164,8 +167,17 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
 
   const presignedUrlEndpoint = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/{org}/generate-presigned-url`.replace('/{org}',`/${orgSlug}`)
   const watchedValues = watch();
+  // Drafts are kept in the API's units (prices in pennies), converted exactly as Save does: on screen,
+  // untouched prices are in pounds and edited ones already in pennies. Loading a draft then converts
+  // it for display once, the same as loading from the server.
+  // Kept as the same object until a value changes, so the autosave timer isn't restarted on every render.
+  const draftJson = JSON.stringify({
+    ...transformFormDataForSubmit(watchedValues, metadata, dirtyFields as Partial<Record<string, unknown>>),
+    meta: { ...(watchedValues.meta || {}), draft_units: DRAFT_UNITS },
+  });
+  const draftValues = useMemo(() => JSON.parse(draftJson), [draftJson]);
   const { status: autosaveStatus, isStatusVisible: isAutosaveStatusVisible,  loadFromStorage } = useLocalAutoSave<EntityType>({
-    data: watchedValues as EntityType,
+    data: draftValues as EntityType,
     entityType: data?.entity_type || "UNKNOWN",
     activeOrgId: orgSlug,
     remoteUpdatedAt: data?.updated_at,
@@ -173,7 +185,10 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
   });
 
   useEffect(() => {
-    const draft = loadFromStorage();
+    const stored = loadFromStorage() as (EntityType & { meta?: { draft_units?: string } }) | null;
+    // Drafts saved before prices were kept in pennies hold a mix of pounds and pennies (loading them
+    // divided prices by 100 again each time), so they're ignored in favour of the server's copy.
+    const draft = stored?.meta?.draft_units === DRAFT_UNITS ? stored : null;
     console.log("Comparing versions \nlocal:",draft?.version,"\nremote:",data?.version, "[",(draft && draft.version && data && draft.version >= data.version),"]")
     if (!data || (draft && draft.version && data && draft.version >= data.version)) { 
       console.info("Loading Cached", "\nDraft", draft, "\nData", data)
@@ -199,12 +214,16 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
   );
   
 
+  // Both save buttons validate and transform the same way; only what happens with the data differs.
+  const submitTo = (handler: (data: FieldValues) => void) =>
+    handleSubmit((data) => {
+      handler(transformFormDataForSubmit(data, metadata, dirtyFields as Partial<Record<string, unknown>>))
+      setValue("meta.saved", "saving")
+      setValue("meta.updated_at", new Date().toISOString())
+    })
+
   return (
-    <form onSubmit={handleSubmit((data) => {
-      onSubmit(transformFormDataForSubmit(data, metadata, dirtyFields as Partial<Record<string, unknown>>))
-        setValue("meta.saved", "saving") 
-        setValue("meta.updated_at", new Date().toISOString())
-      })} 
+    <form onSubmit={submitTo(onSubmit)} 
       className="space-y-4 w-full relative">
       {/* {errors && <div className="text-red-500">{JSON.stringify(errors)}</div>} */}
       <Debug className="absolute right-0" debug={{ formState: isDirty ? "Dirty" : "Clean", values: watchedValues, errors: errors}} /> 
@@ -369,9 +388,20 @@ const DynamicForm: React.FC<DynamicFormProps<ZodObject<ZodRawShape>>> = ({ schem
         </p>
       )}
 
-      <button type="submit" className="bg-cerise-on-light text-white py-2 px-4 rounded-md mt-3">
-        Save
-      </button>
+      <div className="flex flex-wrap items-center gap-3">
+        <button type="submit" className="bg-cerise-on-light text-white py-2 px-4 rounded-md mt-3">
+          Save
+        </button>
+        {secondarySubmit ? (
+          <button
+            type="button"
+            onClick={submitTo(secondarySubmit.onSubmit)}
+            className="border border-cerise-on-light text-cerise-on-light dark:text-white py-2 px-4 rounded-md mt-3"
+          >
+            {secondarySubmit.label}
+          </button>
+        ) : null}
+      </div>
     </form>
   );
 };

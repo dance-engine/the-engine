@@ -8,9 +8,15 @@ import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import { findCheapestCombination } from "./passCalculator";
 import { EventModelType } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
-import { getPriceInCents, PriceTier } from "../lib/eventPricing";
+import { getPriceInCents, isSoldOnItsOwn, PriceTier } from "../lib/eventPricing";
 
-type PassSelectorState = {
+export type PassSelectorState = {
+  /**
+   * The items the customer asked for: ones they picked, and everything in any pass they ticked.
+   * Everything else is worked out from this: the cheapest passes and single items that cover them.
+   * Items those passes bring that weren't asked for are only in `included`.
+   */
+  requested: string[];
   selected: string[];
   selectedPrices: number[];
   selectedTypes: string[];
@@ -21,7 +27,8 @@ type PassSelectorState = {
   pricingTier: PriceTier;
 };
 
-const initialSelection: PassSelectorState = {
+export const initialSelection: PassSelectorState = {
+  requested: [],
   selected: [],
   selectedTypes: [],
   selectedPrices: [],
@@ -50,9 +57,6 @@ export const PassSelectorActionsContext = createContext<ActionsAPI | undefined>(
   undefined,
 );
 
-const incEquals = (a: string[], b: string[]) =>
-  JSON.stringify(a) === JSON.stringify(b);
-
 type Action =
   | {
       type: "toggleBundle";
@@ -65,119 +69,39 @@ type Action =
   | { type: "removeItem"; id: string }
   | { type: "reset" };
 
-function reducer(state: PassSelectorState, action: Action): PassSelectorState {
-  console.log("pass Selector Action:", action);
+/** Exported for tests. */
+export function passSelectorReducer(state: PassSelectorState, action: Action): PassSelectorState {
+  const without = (ksuids: string[]) => state.requested.filter((k) => !ksuids.includes(k));
+  const plus = (ksuids: string[]) => [...state.requested, ...ksuids.filter((k) => !state.requested.includes(k))];
+
   switch (action.type) {
     case "toggleBundle": {
-      const { ksuid, includes } = action.bundle;
-      const items = action.items;
-
-      const selectedIdx = state.selected.indexOf(ksuid);
-      const includedIdx = state.included.findIndex((arr) =>
-        incEquals(arr, includes),
-      );
-      const present = selectedIdx !== -1 && includedIdx !== -1;
-
-      if (present) {
-        const newState = {
-          selected: state.selected.filter((_, i) => i !== selectedIdx),
-          included: state.included.filter((_, i) => i !== includedIdx),
-          selectedTypes: state.selectedTypes.filter(
-            (_, i) => i !== selectedIdx,
-          ),
-          selectedPrices: state.selectedPrices.filter(
-            (_, i) => i !== selectedIdx,
-          ),
-          includedPrices: state.includedPrices.filter(
-            (_, i) => i !== includedIdx,
-          ),
-          event: state.event || null,
-          org: state.org || null,
-          pricingTier: state.pricingTier,
-        };
-        console.log("State post Remove:", buildBestCombo(newState));
-        return buildBestCombo(newState);
-      }
-
-      const newState = {
-        selected: [...state.selected, ksuid],
-        selectedTypes: [...state.selectedTypes, "bundle"],
-        selectedPrices: [
-          ...state.selectedPrices,
-          getPriceInCents(action.bundle, state.pricingTier),
-        ],
-        included: [...state.included, includes],
-        includedPrices: [...state.included, includes].map((group) => {
-          return group.map((itemKsuid) =>
-            getPriceInCents(items[itemKsuid], state.pricingTier),
-          );
-        }),
-        event: state.event || null,
-        org: state.org || null,
-        pricingTier: state.pricingTier,
-      };
-      console.log("State post Append:", buildBestCombo(newState));
-
-      return buildBestCombo(newState);
+      const includes = action.bundle.includes || [];
+      // Unticking a chosen pass takes back the items it covers; ticking one asks for all its items.
+      const requested = state.selected.includes(action.bundle.ksuid) ? without(includes) : plus(includes);
+      return buildBestCombo({ ...state, requested });
     }
 
     case "toggleItem": {
       const { ksuid } = action.item;
-      const idx = state.selected.indexOf(ksuid);
-
-      console.log("State:", buildBestCombo(state));
-
-      if (idx !== -1) {
-        const newState = {
-          selected: state.selected.filter((_, i) => i !== idx),
-          selectedTypes: state.selectedTypes.filter((_, i) => i !== idx),
-          selectedPrices: state.selectedPrices.filter((_, i) => i !== idx),
-          included: state.included,
-          includedPrices: state.includedPrices,
-          event: state.event || null,
-          org: state.org || null,
-          pricingTier: state.pricingTier,
-        };
-        console.log("State post Remove Item:", buildBestCombo(newState));
-        return buildBestCombo(newState);
-      }
-
-      const newState = {
-        selected: [...state.selected, ksuid],
-        selectedTypes: [...state.selectedTypes, "item"],
-        selectedPrices: [
-          ...state.selectedPrices,
-          getPriceInCents(action.item, state.pricingTier),
-        ],
-        included: state.included,
-        includedPrices: state.includedPrices,
-        event: state.event || null,
-        org: state.org || null,
-        pricingTier: state.pricingTier,
-      };
-      console.log("State post Append Item:", buildBestCombo(newState));
-      return buildBestCombo(newState);
-    }
-
-    case "setPricingTier": {
-      return buildBestCombo({ ...state, pricingTier: action.pricingTier });
-    }
-
-    case "addItem": {
-      const { id } = action;
-      if (state.selected.includes(id)) return state;
-      return state;
+      return buildBestCombo({ ...state, requested: state.requested.includes(ksuid) ? without([ksuid]) : plus([ksuid]) });
     }
 
     case "removeItem": {
-      const { id } = action;
-      const idx = state.selected.indexOf(id);
-      if (idx === -1) return state;
-      return state;
+      if (!state.requested.includes(action.id)) return state;
+      return buildBestCombo({ ...state, requested: without([action.id]) });
     }
 
+    case "addItem": {
+      if (state.requested.includes(action.id)) return state;
+      return buildBestCombo({ ...state, requested: plus([action.id]) });
+    }
+
+    case "setPricingTier":
+      return buildBestCombo({ ...state, pricingTier: action.pricingTier });
+
     case "reset":
-      return initialSelection;
+      return { ...initialSelection, event: state.event, org: state.org };
 
     default:
       return state;
@@ -193,7 +117,7 @@ export function PassSelectorProvider({
   org: OrganisationType;
   children: React.ReactNode;
 }) {
-  const [state, dispatch] = useReducer(reducer, {
+  const [state, dispatch] = useReducer(passSelectorReducer, {
     ...initialSelection,
     event,
     org,
@@ -265,80 +189,24 @@ export function usePassSelectorActions() {
   return ctx;
 }
 
-const buildBestCombo = (selectorState: PassSelectorState) => {
-  const itemsSpecific = selectorState.selected
-    .map((ksuid, i) => {
-      const entity = selectorState.event?.items?.[ksuid];
-
-      return {
-        type: selectorState.selectedTypes[i],
-        ksuid,
-        primary_price: getPriceInCents(entity, selectorState.pricingTier),
-      } as unknown as ItemType & { type: string };
-    })
-    .filter((item) => item.type === "item");
-  const itemsFromBundles = Array.from(
-    new Set(
-      selectorState.included
-        .map((group, gIdx) => {
-          return group.map((_, iIdx) => {
-            const item = selectorState.event?.items?.[_];
-            return {
-              type: "item",
-              ksuid: _,
-              primary_price:
-                getPriceInCents(item, selectorState.pricingTier) ||
-                selectorState.includedPrices[gIdx]?.[iIdx] ||
-                0,
-            } as unknown as ItemType & { type: string };
-          });
-        })
-        .flat(),
-    ),
+/** The cheapest passes and single items that cover the requested items. */
+const buildBestCombo = (selectorState: PassSelectorState): PassSelectorState => {
+  const { event, pricingTier, requested } = selectorState;
+  const price = (ksuid: string) => getPriceInCents(event?.items?.[ksuid], pricingTier);
+  const best = findCheapestCombination(
+    requested.map((ksuid) => ({ ksuid, primary_price: price(ksuid) }) as ItemType),
+    (event?.bundles || []).map((bundle) => ({ ...bundle, primary_price: getPriceInCents(bundle, pricingTier) })),
+    // Bundle-only items (and £0 ones) are only ever covered by a bundle.
+    { canBuyAlone: (item) => isSoldOnItsOwn(event?.items?.[item.ksuid]) },
   );
-  const requestedItems = [
-    ...new Map(
-      [...itemsSpecific, ...itemsFromBundles].map((item) => [item.ksuid, item]),
-    ).values(),
-  ];
-  const suggestedItems = findCheapestCombination(
-    requestedItems,
-    (selectorState.event?.bundles || []).map((bundle) => ({
-      ...bundle,
-      primary_price: getPriceInCents(bundle, selectorState.pricingTier),
-    })),
-  );
-  const bestState = {
-    selected: [
-      ...suggestedItems.chosenBundles.map((bundle) => bundle.ksuid),
-      ...suggestedItems.chosenItems.map((item) => item.ksuid),
-    ],
-    selectedTypes: [
-      ...suggestedItems.chosenBundles.map(() => "bundle"),
-      ...suggestedItems.chosenItems.map(() => "item"),
-    ],
-    selectedPrices: [
-      ...suggestedItems.chosenBundles.map((bundle) => bundle.primary_price),
-      ...suggestedItems.chosenItems.map((item) => item.primary_price),
-    ],
-    included: Array.from(
-      new Set([
-        ...suggestedItems.chosenBundles.map((bundle) => bundle.includes),
-      ]),
-    ),
-    includedPrices: [
-      ...suggestedItems.chosenBundles.map((bundle) =>
-        bundle.includes.map((item_ksuid) =>
-          getPriceInCents(
-            selectorState.event?.items?.[item_ksuid],
-            selectorState.pricingTier,
-          ),
-        ),
-      ),
-    ],
-    event: selectorState.event,
-    org: selectorState.org,
-    pricingTier: selectorState.pricingTier,
+  return {
+    ...selectorState,
+    // Requested items nothing can provide (no pass has them, and they aren't sold alone) are dropped.
+    requested: requested.filter((ksuid) => !best.uncovered?.includes(ksuid)),
+    selected: [...best.chosenBundles.map((bundle) => bundle.ksuid), ...best.chosenItems.map((item) => item.ksuid)],
+    selectedTypes: [...best.chosenBundles.map(() => "bundle"), ...best.chosenItems.map(() => "item")],
+    selectedPrices: [...best.chosenBundles.map((bundle) => bundle.primary_price ?? 0), ...best.chosenItems.map((item) => item.primary_price)],
+    included: best.chosenBundles.map((bundle) => bundle.includes || []),
+    includedPrices: best.chosenBundles.map((bundle) => (bundle.includes || []).map(price)),
   };
-  return bestState;
 };

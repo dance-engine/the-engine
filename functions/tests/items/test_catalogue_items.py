@@ -234,3 +234,26 @@ def test_catalogue_reaching_an_event_route_is_stored_on_the_organisation():
     with mock.patch.object(lambda_items, "create", return_value={"statusCode": 201}) as create:
         lambda_items.lambda_handler(event, None)
     assert create.call_args.args[1:3] == ("demo", None)
+
+
+# --- Prices are whole pennies ---
+
+from decimal import Decimal  # noqa: E402
+from _pydantic.models.models_extended import BundleModel  # noqa: E402
+from _shared.helpers import make_response  # noqa: E402
+
+
+def test_prices_read_from_dynamodb_go_out_as_whole_pennies():
+    # DynamoDB hands numbers back as Decimal; they used to leave the API as 6000.0.
+    item = ItemModel(ksuid="i1", name="Classes", organisation="demo", primary_price=Decimal("6000"), secondary_price=Decimal("4500"))
+    bundle = BundleModel(ksuid="b1", name="Full pass", organisation="demo", parent_event_ksuid="e1", primary_price=Decimal("12000"), includes=[])
+    body = make_response(200, {"item": item.model_dump(mode="json"), "bundle": bundle.model_dump(mode="json")})["body"]
+    assert '"primary_price": 6000,' in body and '"secondary_price": 4500,' in body
+    assert '"primary_price": 12000,' in body
+    assert ".0," not in body
+
+
+@pytest.mark.parametrize("price", [59.5, -100])
+def test_part_pennies_and_negative_prices_are_refused(price):
+    with pytest.raises(Exception):
+        ItemModel(ksuid="i1", name="Classes", organisation="demo", primary_price=price)

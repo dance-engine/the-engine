@@ -26,16 +26,22 @@ class ItemObject(BaseModel):
     name: str
     description: Optional[str] = None
     status: Optional[Status] = None
-    column: Optional[float] = Field(None, description='??')
-    row: Optional[float] = Field(None, description='??')
-    primary_price: Optional[float] = Field(
-        None, description='Primary price of the item in pennies'
+    column: Optional[str] = Field(
+        None,
+        description="Key of the pricing table column this item sits in (see the event's pricing_table), e.g. 'saturday'. Missing means the item isn't in the table.",
     )
-    secondary_price: Optional[float] = Field(
-        None, description='Secondary price of the item in pennies'
+    row: Optional[str] = Field(
+        None,
+        description="Key of the pricing table row this item sits in (see the event's pricing_table), e.g. 'classes'. Missing means the item isn't in the table.",
     )
-    tertiary_price: Optional[float] = Field(
-        None, description='Tertiary price of the item in pennies'
+    primary_price: Optional[int] = Field(
+        None, description='Primary price of the item in pennies', ge=0
+    )
+    secondary_price: Optional[int] = Field(
+        None, description='Secondary price of the item in pennies', ge=0
+    )
+    tertiary_price: Optional[int] = Field(
+        None, description='Tertiary price of the item in pennies', ge=0
     )
     primary_price_name: Optional[str] = Field(None, description='Name of primary price')
     secondary_price_name: Optional[str] = Field(
@@ -44,8 +50,9 @@ class ItemObject(BaseModel):
     tertiary_price_name: Optional[str] = Field(
         None, description='Name of tertiary price'
     )
-    individually_purchaseable: Optional[bool] = Field(
-        None, description="Would you like people to purchase this on it's own"
+    not_purchaseable: Optional[bool] = Field(
+        None,
+        description="True for an item that is only sold as part of a bundle: it can't be picked or bought on its own, and publishing it creates no Stripe product. Missing means it's sold on its own as usual.",
     )
     stripe_price_id: Optional[str] = Field(
         None, description='Whats the related stripe price_id'
@@ -75,16 +82,22 @@ class ItemObjectPublic(BaseModel):
     name: str
     description: Optional[str] = None
     status: Optional[Status] = None
-    column: Optional[float] = Field(None, description='??')
-    row: Optional[float] = Field(None, description='??')
-    primary_price: Optional[float] = Field(
-        None, description='Primary price of the item in pennies'
+    column: Optional[str] = Field(
+        None,
+        description="Key of the pricing table column this item sits in (see the event's pricing_table), e.g. 'saturday'. Missing means the item isn't in the table.",
     )
-    secondary_price: Optional[float] = Field(
-        None, description='Secondary price of the item in pennies'
+    row: Optional[str] = Field(
+        None,
+        description="Key of the pricing table row this item sits in (see the event's pricing_table), e.g. 'classes'. Missing means the item isn't in the table.",
     )
-    tertiary_price: Optional[float] = Field(
-        None, description='Tertiary price of the item in pennies'
+    primary_price: Optional[int] = Field(
+        None, description='Primary price of the item in pennies', ge=0
+    )
+    secondary_price: Optional[int] = Field(
+        None, description='Secondary price of the item in pennies', ge=0
+    )
+    tertiary_price: Optional[int] = Field(
+        None, description='Tertiary price of the item in pennies', ge=0
     )
     primary_price_name: Optional[str] = Field(None, description='Name of primary price')
     secondary_price_name: Optional[str] = Field(
@@ -93,8 +106,9 @@ class ItemObjectPublic(BaseModel):
     tertiary_price_name: Optional[str] = Field(
         None, description='Name of tertiary price'
     )
-    individually_purchaseable: Optional[bool] = Field(
-        None, description="Would you like people to purchase this on it's own"
+    not_purchaseable: Optional[bool] = Field(
+        None,
+        description="True for an item that is only sold as part of a bundle: it can't be picked or bought on its own, and publishing it creates no Stripe product. Missing means it's sold on its own as usual.",
     )
     stripe_price_id: Optional[str] = Field(
         None, description='Whats the related stripe price_id'
@@ -124,6 +138,16 @@ class PublishItemsRequest(BaseModel):
 
 class UpdateItemRequest(CreateItemRequest):
     pass
+
+
+class ItemLayoutObject(BaseModel):
+    ksuid: str
+    column: Optional[str] = None
+    row: Optional[str] = None
+
+
+class UpdateItemLayoutRequest(BaseModel):
+    items: List[ItemLayoutObject]
 
 
 class ItemResponse(BaseModel):

@@ -49,6 +49,12 @@ Items:
             adminAuthorizer
           documentation: ${file(functions/items/sls.items.doc.yml):endpoints.items.PUT}
       - httpApi:
+          path: /{organisation}/{event}/items/layout
+          method: put
+          authorizer:
+            adminAuthorizer
+          documentation: ${file(functions/items/sls.items.doc.yml):endpoints.items.LAYOUT}
+      - httpApi:
           path: /public/{organisation}/{event}/items/{ksuid}
           method: get
           documentation: ${file(functions/items/sls.items.doc.yml):endpoints.items.GETpub} 

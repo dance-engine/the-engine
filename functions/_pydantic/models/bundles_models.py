@@ -25,14 +25,14 @@ class BundleObject(BaseModel):
     name: str
     description: Optional[str] = None
     status: Optional[Status] = None
-    primary_price: Optional[float] = Field(
-        None, description='Primary price of the bundle in pennies'
+    primary_price: Optional[int] = Field(
+        None, description='Primary price of the bundle in pennies', ge=0
     )
-    secondary_price: Optional[float] = Field(
-        None, description='Secondary price of the bundle in pennies'
+    secondary_price: Optional[int] = Field(
+        None, description='Secondary price of the bundle in pennies', ge=0
     )
-    tertiary_price: Optional[float] = Field(
-        None, description='Tertiary price of the bundle in pennies'
+    tertiary_price: Optional[int] = Field(
+        None, description='Tertiary price of the bundle in pennies', ge=0
     )
     primary_price_name: Optional[str] = Field(None, description='Name of primary price')
     secondary_price_name: Optional[str] = Field(

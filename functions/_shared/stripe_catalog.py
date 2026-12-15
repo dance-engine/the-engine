@@ -122,3 +122,33 @@ def rollback_stripe_created(created_list: list[StripeCreated], account_id, strip
                     stripe.Product.modify(created.product_id, active=False, stripe_account = account_id)
             except Exception as e:
                 logger.error(f"Rollback: failed to cleanup product {created.product_id}: {e}")
+STRIPE_PRICE_FIELDS = ("stripe_price_id", "stripe_primary_price_id", "stripe_secondary_price_id", "stripe_tertiary_price_id")
+STRIPE_CATALOG_FIELDS = (*STRIPE_PRICE_FIELDS, "stripe_product_id")
+
+def stripe_catalog_ids(stored: dict) -> dict:
+    """The Stripe product and price ids saved on an item, by field."""
+    return {field: stored[field] for field in STRIPE_CATALOG_FIELDS if stored.get(field)}
+
+def _missing_in_stripe(error: Exception) -> bool:
+    return getattr(error, "code", None) == "resource_missing"
+
+def archive_stripe_catalog(ids: dict, account_id, stripe) -> None:
+    """
+    Takes an item out of Stripe when it stops being sold on its own (not_purchaseable).
+    Stripe keeps prices forever, so they're deactivated, and a product with prices can only be
+    archived. Ids Stripe no longer knows are skipped; any other failure is raised, so the item
+    keeps its ids and the next save tries again.
+    """
+    for price_id in {ids[f] for f in STRIPE_PRICE_FIELDS if ids.get(f)}:
+        try:
+            stripe.Price.modify(price_id, active=False, stripe_account=account_id)
+        except Exception as e:
+            if not _missing_in_stripe(e):
+                raise
+    product_id = ids.get("stripe_product_id")
+    if product_id:
+        try:
+            stripe.Product.modify(product_id, active=False, stripe_account=account_id)
+        except Exception as e:
+            if not _missing_in_stripe(e):
+                raise

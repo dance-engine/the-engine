@@ -68,6 +68,21 @@ def _resolve_discount(code: str | None, account_id: str) -> dict:
     return {"allow_promotion_codes": True}
 
 
+def _items_not_sold_alone(table, line_items, organisation_slug: str) -> list[str]:
+    """
+    Names of the items in the basket that can't be bought on their own: they're only sold as part
+    of a bundle (not_purchaseable), or no longer exist. Bundles are checked by Stripe's price.
+    """
+    refused = []
+    for line in line_items:
+        if str(line.entity_type).upper() != "ITEM":
+            continue
+        sort_key = f"EVENT#{line.event_ksuid}" if line.event_ksuid else f"ORG#{organisation_slug}"
+        stored = table.get_item(Key={"PK": f"ITEM#{line.ksuid}", "SK": sort_key}).get("Item")
+        if not stored or stored.get("not_purchaseable") is True:
+            refused.append(line.name or line.ksuid)
+    return refused
+
 def start(validated_request: CreateCheckoutRequest, organisation_slug: str, actor: str):
     logger.info("Starting checkout process for organisation: %s", organisation_slug)
 
@@ -115,6 +130,13 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
                 "ignored_checkouts": [c.model_dump_json() for c in ignored_checkouts]
             })
         
+    not_sold_alone = _items_not_sold_alone(table, line_items, organisation_slug)
+    if not_sold_alone:
+        return make_response(400, {
+            "message": f"These can only be bought as part of a pass: {', '.join(not_sold_alone)}.",
+            "items": not_sold_alone,
+        })
+
     collect_customer_on_stripe = bool(checkout.collect_customer_on_stripe)
 
     if not collect_customer_on_stripe and not checkout.name and not checkout.email:

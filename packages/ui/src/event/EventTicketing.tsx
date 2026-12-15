@@ -61,7 +61,7 @@ function EventTicketingContent({
   discountCode?: string;
   discount?: DiscountPreview;
 }) {
-  const { selected, included, pricingTier } = usePassSelectorState();
+  const { selected, included, requested, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier } = usePassSelectorActions();
 
   const items = getAllItems(event);
@@ -89,6 +89,7 @@ function EventTicketingContent({
       .map((item) => item.ksuid),
   );
   const includedItemIds = new Set(included.flat());
+  const requestedItemIds = new Set(requested);
 
   const lineItems = [
     ...orderedBundles
@@ -134,6 +135,7 @@ function EventTicketingContent({
         selectedBundleIds={selectedBundleIds}
         selectedItemIds={selectedItemIds}
         includedItemIds={includedItemIds}
+        requestedItemIds={requestedItemIds}
         pricingTier={pricingTier}
         onToggleBundle={(bundle: BundleTypeExtended) =>
           toggleBundle(bundle, event.items || {})

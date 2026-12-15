@@ -27,13 +27,16 @@ _BundleCommon: &BundleCommon
       - "outdated"
   primary_price:
     description: "Primary price of the bundle in pennies"
-    type: number
+    type: integer
+    minimum: 0
   secondary_price:
     description: "Secondary price of the bundle in pennies"
-    type: number
+    type: integer
+    minimum: 0
   tertiary_price:
     description: "Tertiary price of the bundle in pennies"
-    type: number
+    type: integer
+    minimum: 0
   primary_price_name:
     description: "Name of primary price"
     type: string

@@ -488,7 +488,27 @@ def completed(stripe_event: dict):
             } for it in stripe_checkout.get("line_items", {}).get("data", [])
         ]
 
-        name_on_ticket = stripe_checkout.get("custom_fields", [{}])[0].get("text", {}).get("value") if stripe_checkout.get("custom_fields") else metadata.get("customer_name")
+        stripe_entered_name = (
+            stripe_checkout.get("custom_fields", [{}])[0].get("text", {}).get("value") 
+            if stripe_checkout.get("custom_fields") 
+            else None
+        )
+        buyer_name = (
+            metadata.get("customer_name")
+            or (stripe_checkout.get("customer_details", {}) or {}).get("name")
+            or stripe_entered_name
+        )
+        buyer_email = (
+            metadata.get("customer_email")
+            or stripe_checkout.get("customer_email")
+            or (stripe_checkout.get("customer_details", {}) or {}).get("email")
+        )
+        buyer_phone = (
+            metadata.get("buyer_phone")
+            or (stripe_checkout.get("customer_details", {}) or {}).get("phone")
+        )
+        name_on_ticket = metadata.get("ticket_name") or stripe_entered_name or buyer_name
+        ticket_email = metadata.get("ticket_email") or buyer_email
 
         data = {
             "session_id": session_id,
@@ -496,8 +516,11 @@ def completed(stripe_event: dict):
             "payment_reference": stripe_checkout.get("payment_intent", {}).get("id"),
             "event_ksuid": event_ksuid,
             "line_items": line_items,
-            "customer_email": stripe_checkout.get("customer_email") or stripe_checkout.get("customer_details", {}).get("email"),
+            "customer_email": ticket_email,
             "name_on_ticket":  name_on_ticket,
+            "buyer_name": buyer_name,
+            "buyer_email": buyer_email,
+            "buyer_phone": buyer_phone,
             "source_sale_type": "checkout"
         }
 
@@ -514,7 +537,8 @@ def completed(stripe_event: dict):
                             organisation=organisation_slug,
                             resource_id=session_id,
                             data=data,
-                            meta=meta)
+                            meta=meta,
+                            log_payload=False)
 
         return make_response(200, {"message": "Checkout session completed successfully."})
 

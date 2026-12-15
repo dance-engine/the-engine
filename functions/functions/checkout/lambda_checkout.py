@@ -262,6 +262,12 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
                 "customer_name": checkout.name,
                 "customer_email": checkout.email
             }
+            if checkout.phone:
+                extra_metadata["buyer_phone"] = checkout.phone
+            if checkout.ticket_name:
+                extra_metadata["ticket_name"] = checkout.ticket_name
+            if checkout.ticket_email:
+                extra_metadata["ticket_email"] = checkout.ticket_email
 
         payment_intent_data = {
             "application_fee_amount": checkout.application_fee_amount if checkout.application_fee_amount else 0

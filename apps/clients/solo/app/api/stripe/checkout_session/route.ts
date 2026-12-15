@@ -54,10 +54,40 @@ const sanitizeCheckoutSessionError = (status: number, errorText: string) => {
 
 const sanitizeDiscountCode = (value: unknown) =>
   typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value.trim()) ? value.trim() : undefined;
+const hasText = (value: unknown, maximumLength = 255): value is string =>
+   typeof value === "string" &&
+   value.trim().length > 0 &&
+   value.trim().length <= maximumLength;
+const isEmail = (value: unknown) =>
+   hasText(value) && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value.trim());
 
 export async function POST(req: Request) {
   try {
-    const { couponCode, accountId, priceId, lineItems, cartValue, org, embedded = false } = await req.json();
+    const { 
+      couponCode, 
+      accountId, 
+      priceId, 
+      lineItems, 
+      cartValue, 
+      org, 
+      embedded = false,
+      buyerDetails,
+      ticketDetails,
+    } = await req.json();
+    if (
+      embedded &&
+      (!hasText(buyerDetails?.name) ||
+        !isEmail(buyerDetails?.email) ||
+        !hasText(buyerDetails?.phone, 32) ||
+        !hasText(ticketDetails?.name) ||
+        !isEmail(ticketDetails?.email))
+    ) {
+      return NextResponse.json(
+        { message: "Please complete the buyer and ticket holder details." },
+        { status: 400 },
+      );
+    }
+
     const soloEdgeConfig = await getSoloEdgeConfig();
     const accountUrls = soloEdgeConfig?.accountUrls || fallbackAccountUrls;
     const isAndreas = accountId == 'acct_1RnpiyD1ZofqWwLa' ? true : false
@@ -156,8 +186,17 @@ export async function POST(req: Request) {
       const requestBody = {
         "checkout": [
           {
-            "collect_customer_on_stripe": true,
+            "collect_customer_on_stripe": !embedded,
             "embedded": Boolean(embedded),
+            ...(embedded
+              ? {
+                  "name": buyerDetails.name.trim(),
+                  "email": buyerDetails.email.trim(),
+                  "phone": buyerDetails.phone.trim(),
+                  "ticket_name": ticketDetails.name.trim(),
+                  "ticket_email": ticketDetails.email.trim(),
+                }
+              : {});
             "coupon_code": discountCode,
             "success_url": successUrl,
             // Keep the code on the way back from Stripe, otherwise landing on the

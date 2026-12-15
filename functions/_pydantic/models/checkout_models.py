@@ -36,10 +36,21 @@ class CheckoutObjectPublic(BaseModel):
     email: Optional[str] = Field(
         None,
         description='The email of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false',
+        max_length=255,
     )
     name: Optional[str] = Field(
         None,
         description='The name of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false',
+        max_length=255,
+    )
+    phone: Optional[str] = Field(
+        None, description='The buyer phone number', max_length=255
+    )
+    ticket_name: Optional[str] = Field(
+        None, description='The name of the person named on the ticket', max_length=255
+    )
+    ticket_email: Optional[str] = Field(
+        None, description='The email address of the ticket holder', max_length=255
     )
     collect_customer_on_stripe: Optional[bool] = Field(
         False,

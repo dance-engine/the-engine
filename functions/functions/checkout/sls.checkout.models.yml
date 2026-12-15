@@ -46,10 +46,24 @@ CheckoutObjectPublic:
         properties:
           email:
             type: string
+            maxLength: 255
             description: "The email of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false"
           name:
             type: string
+            maxLength: 255
             description: "The name of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false"
+          phone:
+            type: string
+            maxLength: 255
+            description: "The buyer phone number"
+          ticket_name:
+            type: string
+            maxLength: 255
+            description: "The name of the person named on the ticket"
+          ticket_email:
+            type: string
+            maxLength: 255
+            description: "The email address of the ticket holder"
           collect_customer_on_stripe:
             type: boolean
             description: "Whether to collect customer information on stripe during checkout"

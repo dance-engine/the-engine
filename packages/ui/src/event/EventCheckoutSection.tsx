@@ -4,7 +4,7 @@ import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
 import { formatPounds } from "./lib/eventPricing";
@@ -16,6 +16,26 @@ type CheckoutLineItem = (ItemType | BundleTypeExtended) & {
   checkout_price_id?: string;
   checkout_price_name?: string;
 };
+
+type BuyerDetails = {
+  name: string;
+  email: string;
+  phone: string;
+};
+
+type TicketDetails = {
+  name: string;
+  email: string;
+};
+
+type CheckoutStep = 
+  | "summary"
+  | "buyer"
+  | "ticket"
+  | "payment";
+
+const inputClassName =
+  "mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500";
 
 export default function EventCheckoutSection({
   org,
@@ -55,15 +75,31 @@ export default function EventCheckoutSection({
   } | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
+  const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>("summary")
+  const [buyerDetails, setBuyerDetails] = useState<BuyerDetails>({
+    name: "",
+    email: "",
+    phone: "",
+  });
+  const [ticketDetails, setTicketDetails] = useState<TicketDetails>({
+    name: "",
+    email: "",
+  });
+  const [ticketMatchesBuyer, setTicketMatchesBuyer] = useState(true);
   const selectionKey = JSON.stringify({
     items: lineItems.map((item) => [item.ksuid, item.checkout_price_id]),
     couponCode: discountCode,
     checkoutTotal,
   });
+  const checkoutMatchesSelection = checkoutSession?.selectionKey === selectionKey;
   const clientSecret =
-    checkoutSession?.selectionKey === selectionKey
+    checkoutMatchesSelection
       ? checkoutSession.clientSecret
       : null;
+  const visibleCheckoutStep =
+    checkoutStep === "payment" && checkoutSession && !checkoutMatchesSelection
+      ? "summary"
+      : checkoutStep;
   const checkoutOptions = useMemo(
     () => (clientSecret ? { clientSecret } : null),
     [clientSecret],
@@ -71,6 +107,66 @@ export default function EventCheckoutSection({
   const estimate = estimateDiscount(discount, lineItems);
   const discountApplies =
     lineItems.length > 0 && estimate.kind === "saving" && estimate.saving > 0;
+
+  const startCheckout = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!publishableKey) {
+      setCheckoutError("Checkout is temporarily unavailable.");
+      setCheckoutStep("payment");
+      return;
+    }
+
+    setCheckoutLoading(true);
+    setCheckoutError(null);
+    setCheckoutStep("payment");
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+
+    try {
+      const attendee = ticketMatchesBuyer
+        ? { name: buyerDetails.name, email: buyerDetails.email }
+        : ticketDetails;
+      const response = await fetch("/api/stripe/checkout_session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          accountId,
+          org,
+          couponCode: discountCode,
+          lineItems,
+          cartValue: checkoutTotal,
+          embedded: true,
+          buyerDetails,
+          ticketDetails: attendee,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorBody = await response.json().catch(() => null);
+        throw new Error(
+          typeof errorBody?.message === "string"
+            ? errorBody.message
+            : "Unable to start checkout. Please try again.",
+        );
+      }
+
+      const data = await response.json();
+      if (typeof data.clientSecret !== "string") {
+        throw new Error("The checkout session did not include a client secret.");
+      }
+      setCheckoutSession({ clientSecret: data.clientSecret, selectionKey });
+    } catch (error) {
+      setCheckoutError(
+        error instanceof Error && error.name !== "AbortError"
+          ? error.message
+          : "Unable to start checkout. Please try again.",
+      );
+    } finally {
+      window.clearTimeout(timeoutId);
+      setCheckoutLoading(false);
+    }
+  };
   return (
     <section id="checkout" className="p-6">
       <div className="grid gap-8 lg:grid-cols-[1.2fr_0.8fr]">
@@ -151,7 +247,186 @@ export default function EventCheckoutSection({
           className="p-6"
           style={{ backgroundColor: "white", color: "black" }}
         >
-          {clientSecret && stripePromise && checkoutOptions ? (
+          {visibleCheckoutStep === "buyer" ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em]">
+                Buyer details
+              </p>
+              <p className="mt-2 text-sm text-gray-600">
+                Enter the contact details for the person purchasing these tickets.
+              </p>
+              <form
+                className="mt-6 space-y-4"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  setCheckoutError(null);
+                  setCheckoutStep("ticket");
+                }}
+              >
+                <label className="block text-sm font-medium" htmlFor="buyer-name">
+                  Full name
+                  <input
+                    id="buyer-name"
+                    name="buyerName"
+                    autoComplete="name"
+                    required
+                    minLength={2}
+                    maxLength={255}
+                    value={buyerDetails.name}
+                    onChange={(event) =>
+                      setBuyerDetails({ ...buyerDetails, name: event.target.value })
+                    }
+                    className={inputClassName}
+                  />
+                </label>
+                <label className="block text-sm font-medium" htmlFor="buyer-email">
+                  Email address
+                  <input
+                    id="buyer-email"
+                    name="buyerEmail"
+                    type="email"
+                    autoComplete="email"
+                    required
+                    maxLength={255}
+                    value={buyerDetails.email}
+                    onChange={(event) =>
+                      setBuyerDetails({ ...buyerDetails, email: event.target.value })
+                    }
+                    className={inputClassName}
+                  />
+                </label>
+                <label className="block text-sm font-medium" htmlFor="buyer-phone">
+                  Phone number
+                  <input
+                    id="buyer-phone"
+                    name="buyerPhone"
+                    type="tel"
+                    autoComplete="tel"
+                    required
+                    maxLength={32}
+                    value={buyerDetails.phone}
+                    onChange={(event) =>
+                      setBuyerDetails({ ...buyerDetails, phone: event.target.value })
+                    }
+                    className={inputClassName}
+                  />
+                </label>
+                <div className="flex justify-between gap-3 pt-2">
+                  <button
+                    type="button"
+                    className="rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold"
+                    onClick={() => setCheckoutStep("summary")}
+                  >
+                    Back to order
+                  </button>
+                  <button
+                    type="submit"
+                    className="rounded-lg px-5 py-3 text-sm font-semibold"
+                    style={{
+                      backgroundColor: "var(--highlight-color)",
+                      color: "var(--scheme-action-text)",
+                    }}
+                  >
+                    Continue
+                  </button>
+                </div>
+              </form>
+            </>
+          ) : visibleCheckoutStep === "ticket" ? (
+            <>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em]">
+                Ticket details
+              </p>
+              <p className="mt-2 text-sm text-gray-600">
+                These details will appear on the ticket and receive its email.
+              </p>
+              <form className="mt-6 space-y-4" onSubmit={startCheckout}>
+                <label className="flex items-start gap-3 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={ticketMatchesBuyer}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setTicketMatchesBuyer(checked);
+                      setTicketDetails(
+                        checked
+                          ? { name: buyerDetails.name, email: buyerDetails.email }
+                          : { name: "", email: "" },
+                      );
+                    }}
+                    className="mt-1 h-4 w-4"
+                  />
+                  Use buyer details for this ticket
+                </label>
+                {!ticketMatchesBuyer ? (
+                  <>
+                    <label className="block text-sm font-medium" htmlFor="ticket-name">
+                      Ticket holder name
+                      <input
+                        id="ticket-name"
+                        name="ticketName"
+                        autoComplete="name"
+                        required
+                        minLength={2}
+                        maxLength={255}
+                        value={ticketDetails.name}
+                        onChange={(event) =>
+                          setTicketDetails({ ...ticketDetails, name: event.target.value })
+                        }
+                        className={inputClassName}
+                      />
+                    </label>
+                    <label className="block text-sm font-medium" htmlFor="ticket-email">
+                      Ticket holder email
+                      <input
+                        id="ticket-email"
+                        name="ticketEmail"
+                        type="email"
+                        autoComplete="email"
+                        required
+                        maxLength={255}
+                        value={ticketDetails.email}
+                        onChange={(event) =>
+                          setTicketDetails({ ...ticketDetails, email: event.target.value })
+                        }
+                        className={inputClassName}
+                      />
+                    </label>
+                  </>
+                ) : (
+                  <p className="rounded-md bg-gray-100 p-3 text-sm text-gray-700">
+                    Ticket for {buyerDetails.name} · {buyerDetails.email}
+                  </p>
+                )}
+                <div className="flex justify-between gap-3 pt-2">
+                  <button
+                    type="button"
+                    className="rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold"
+                    onClick={() => setCheckoutStep("buyer")}
+                  >
+                    Back
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={checkoutLoading}
+                    className="rounded-lg px-5 py-3 text-sm font-semibold disabled:cursor-wait disabled:opacity-60"
+                    style={{
+                      backgroundColor: "var(--highlight-color)",
+                      color: "var(--scheme-action-text)",
+                    }}
+                  >
+                    {checkoutLoading ? "Preparing checkout…" : "Continue to payment"}
+                  </button>
+                </div>
+              </form>
+              {checkoutError ? (
+                <p className="mt-3 text-sm text-red-700" role="alert">
+                  {checkoutError}
+                </p>
+              ) : null}
+            </>
+          ) : visibleCheckoutStep === "payment" && clientSecret && stripePromise && checkoutOptions ? (
+
             <>
               <div className="flex items-center gap-3">
                 <TicketIcon className="h-5 w-5" />
@@ -167,15 +442,32 @@ export default function EventCheckoutSection({
                   <EmbeddedCheckout />
                 </EmbeddedCheckoutProvider>
               </div>
-              <button
-                type="button"
-                className="mt-4 text-sm font-semibold underline underline-offset-4"
-                style={{ color: "var(--highlight-color)" }}
-                onClick={() => setCheckoutSession(null)}
-              >
-                Back to order summary
-              </button>
             </>
+          ) : visibleCheckoutStep === "payment" ? (
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.28em]">
+                Secure checkout
+              </p>
+              {checkoutLoading ? (
+                <p className="mt-4 text-sm text-gray-600">Preparing secure payment form…</p>
+              ) : (
+                <>
+                  <p className="mt-4 text-sm text-red-700" role="alert">
+                    {checkoutError || "Unable to start checkout. Please try again."}
+                  </p>
+                  <button
+                    type="button"
+                    className="mt-5 rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold"
+                    onClick={() => {
+                      setCheckoutError(null);
+                      setCheckoutStep("ticket");
+                    }}
+                  >
+                    Back to ticket details
+                  </button>
+                </>
+              )}
+            </div>
           ) : (
             <>
               <div className="flex items-center gap-3">
@@ -268,56 +560,9 @@ export default function EventCheckoutSection({
                   backgroundColor: "var(--highlight-color)",
                   color: "var(--scheme-action-text)",
                 }}
-                onClick={async () => {
-                  if (!publishableKey) {
-                    setCheckoutError("Checkout is temporarily unavailable.");
-                    return;
-                  }
-
-                  setCheckoutLoading(true);
+                onClick={() => {
                   setCheckoutError(null);
-                  const controller = new AbortController();
-                  const timeoutId = window.setTimeout(() => controller.abort(), 15000);
-
-                  try {
-                    const response = await fetch("/api/stripe/checkout_session", {
-                      method: "POST",
-                      headers: { "Content-Type": "application/json" },
-                      signal: controller.signal,
-                      body: JSON.stringify({
-                        accountId,
-                        org,
-                        couponCode: discountCode,
-                        lineItems,
-                        cartValue: checkoutTotal,
-                        embedded: true,
-                      }),
-                    });
-
-                    if (!response.ok) {
-                      const errorBody = await response.json().catch(() => null);
-                      throw new Error(
-                        typeof errorBody?.message === "string"
-                          ? errorBody.message
-                          : "Unable to start checkout. Please try again.",
-                      );
-                    }
-
-                    const data = await response.json();
-                    if (typeof data.clientSecret !== "string") {
-                      throw new Error("The checkout session did not include a client secret.");
-                    }
-                    setCheckoutSession({ clientSecret: data.clientSecret, selectionKey });
-                  } catch (error) {
-                    setCheckoutError(
-                      error instanceof Error && error.name !== "AbortError"
-                        ? error.message
-                        : "Unable to start checkout. Please try again.",
-                    );
-                  } finally {
-                    window.clearTimeout(timeoutId);
-                    setCheckoutLoading(false);
-                  }
+                  setCheckoutStep("buyer")
                 }}
               >
                 {checkoutLoading

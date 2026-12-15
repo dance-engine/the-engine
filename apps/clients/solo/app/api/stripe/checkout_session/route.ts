@@ -196,7 +196,7 @@ export async function POST(req: Request) {
                   "ticket_name": ticketDetails.name.trim(),
                   "ticket_email": ticketDetails.email.trim(),
                 }
-              : {});
+              : {}),
             "coupon_code": discountCode,
             "success_url": successUrl,
             // Keep the code on the way back from Stripe, otherwise landing on the

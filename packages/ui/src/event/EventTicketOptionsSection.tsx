@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import { EventModelType } from "@dance-engine/schemas/events";
@@ -33,6 +33,7 @@ export default function EventTicketOptionsSection({
   requestedItemIds,
   onTogglePricingTier,
   discount,
+  checkout,
 }: {
   event: EventModelType;
   orderedBundles: BundleTypeExtended[];
@@ -49,6 +50,8 @@ export default function EventTicketOptionsSection({
   onTogglePricingTier: () => void;
   /** ?code= discount, shown on the cards it applies to. */
   discount?: DiscountPreview;
+  /** The order summary, shown under the dot grid when the passes sit beside it (pass-only events). */
+  checkout?: ReactNode;
 }) {
   /**
    * `fullValue` is what the card would cost without any saving: for a bundle,
@@ -77,6 +80,9 @@ export default function EventTicketOptionsSection({
   // dot grid of what they cover on the right, kept in view so pointing at a pass outlines its dots.
   const passOnly = isPassOnlyPricingTable(pricingTable, items);
   const PricingGrid = passOnly ? PricingDotGrid : PricingCardGrid;
+  // The column beside the passes (dot grid and order summary) stays in view as the passes scroll by.
+  const besidePasses = useRef<HTMLDivElement>(null);
+  const besidePassesTop = useStickyTop(besidePasses);
   // Beside the dot grid, passes run from the dearest down (by the price shown); a highlighted pass stays first.
   const bundleCards = passOnly
     ? [...orderedBundles].sort(
@@ -293,7 +299,11 @@ export default function EventTicketOptionsSection({
       ) : null}
 
       {pricingTable ? (
-        <div className={passOnly ? "mt-4 lg:sticky lg:top-6 lg:mt-0" : "mt-12"}>
+        <div
+          ref={passOnly ? besidePasses : undefined}
+          className={passOnly ? "mt-4 lg:sticky lg:mt-0" : "mt-12"}
+          style={passOnly ? { top: besidePassesTop } : undefined}
+        >
           {/* The same size as the section's main heading. */}
           <h3
             className={`${passOnly ? "text-xl" : "text-3xl"} font-black tracking-tight`}
@@ -322,6 +332,7 @@ export default function EventTicketOptionsSection({
               requestedItemIds={requestedItemIds ?? selectedItemIds}
             />
           </div>
+          {passOnly && checkout ? <div className="mt-8">{checkout}</div> : null}
 
         </div>
       ) : !bundleFallbackAsCards && singleItems.length > 0 ? (
@@ -347,4 +358,30 @@ export default function EventTicketOptionsSection({
       </div>
     </section>
   );
+}
+
+const STICKY_GAP = 24;
+
+/**
+ * The `top` for a sticky column: 24px from the top of the window if it fits, otherwise far enough up that
+ * its bottom sits 24px above the window's bottom. So a column taller than the window scrolls with the page
+ * until its end (e.g. the order total) is in view, and only then stays put.
+ */
+function useStickyTop(ref: React.RefObject<HTMLElement | null>) {
+  const [top, setTop] = useState(STICKY_GAP);
+  useEffect(() => {
+    const element = ref.current;
+    if (!element) return;
+    const update = () =>
+      setTop(Math.min(STICKY_GAP, window.innerHeight - element.offsetHeight - STICKY_GAP));
+    update();
+    const observer = new ResizeObserver(update);
+    observer.observe(element);
+    window.addEventListener("resize", update);
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", update);
+    };
+  }, [ref]);
+  return top;
 }

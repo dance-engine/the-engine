@@ -31,13 +31,18 @@ export default function PricingDotGrid({
 
   return (
     <>
-      <div className="overflow-x-auto pb-2">
+      {/* On phones the grid runs out to the screen's edges (the -mx-10 undoes the page's px-4 and the ticket
+          section's p-6) so it has room without scrolling; it still scrolls if there are too many columns. */}
+      <div className="overflow-x-auto pb-2 max-sm:-mx-10 max-sm:px-2">
         <div
           role="table"
           aria-label={`${table.row_title || "Rows"} by ${table.column_title || "columns"}`}
-          // As wide as its content, not the page: columns are a fixed width, so long headings wrap.
-          className="grid w-fit items-center gap-x-2 gap-y-1"
-          style={{ gridTemplateColumns: `max-content repeat(${columns.length}, 6.5rem)` }}
+          // Stacked under the passes (below lg) the columns share the full width; beside them (lg up, see
+          // EventTicketOptionsSection) the grid is only as wide as its fixed-width columns, so long headings wrap.
+          // On the smallest screens columns can shrink to a dot's width; headings too wide to lie flat read upwards
+          // at a tilt (the right padding leaves space for the last heading's lean).
+          className="grid w-full items-center gap-x-2 gap-y-1 max-sm:pr-8 [--dot-column:minmax(2.5rem,1fr)] sm:[--dot-column:minmax(6.5rem,1fr)] lg:w-fit lg:[--dot-column:6.5rem]"
+          style={{ gridTemplateColumns: `max-content repeat(${columns.length}, var(--dot-column))` }}
         >
           <div role="row" className="contents">
             <div role="columnheader" />
@@ -45,10 +50,20 @@ export default function PricingDotGrid({
               <div
                 key={column.key}
                 role="columnheader"
-                className={`${headingClass} self-end border-b-2 px-1 pb-2 text-center`}
+                // Clipped below its own bottom edge (only there), so a tilted heading's block stops at the underline.
+                className={`${headingClass} @container flex self-end justify-center border-b-2 px-1 pb-2 text-center [clip-path:inset(-100vh_-100vw_0_-100vw)]`}
                 style={{ color: "var(--area-page-text)", borderColor: "var(--brand-primary)" }}
               >
-                {column.title}
+                {/* Until the column is wide enough for the heading to lie flat (6rem inside its padding: the 6.5rem columns have
+                    from sm up), it reads bottom to top, leaned 20° to the right, on a block of the underline's colour.
+                    The block reaches 0.625rem below the cell (-mb-5 undoes the cell's padding and border and that much
+                    again; pb-5 puts the text back 0.5rem above the line), so when the tilt pivots on its bottom both
+                    lower corners stay under the line, where the clip hides them: it looks like it rises from the line. */}
+                <span className="-mb-5 inline-block origin-bottom rotate-20 rounded-t-md bg-(--brand-primary) px-1.5 pb-5 pt-1.5 text-(--brand-primary-text) @min-[6rem]:m-0 @min-[6rem]:rotate-0 @min-[6rem]:rounded-none @min-[6rem]:bg-transparent @min-[6rem]:p-0 @min-[6rem]:text-inherit">
+                  <span className="block max-h-28 rotate-180 text-left [writing-mode:vertical-rl] @min-[6rem]:max-h-none @min-[6rem]:rotate-0 @min-[6rem]:text-center @min-[6rem]:[writing-mode:horizontal-tb]">
+                    {column.title}
+                  </span>
+                </span>
               </div>
             ))}
           </div>

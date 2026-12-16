@@ -12,6 +12,7 @@ import {
   getPriceInCents,
   getPriceName,
   getStripePriceId,
+  isPassOnlyPricingTable,
   PriceTier,
 } from "./lib/eventPricing";
 import EventCheckoutSection from "./EventCheckoutSection";
@@ -125,6 +126,22 @@ function EventTicketingContent({
   const savings = Math.max(0, directPriceTotal - checkoutTotal);
   const highlightedPassLabel = highlightBundle?.name || "Tickets";
 
+  const checkout = (compact: boolean) => (
+    <EventCheckoutSection
+      org={org}
+      lineItems={lineItems}
+      checkoutTotal={checkoutTotal}
+      savings={savings}
+      highlightedPassLabel={highlightedPassLabel}
+      salesDisabled={salesDisabled}
+      discountCode={discountCode}
+      discount={discount}
+      compact={compact}
+    />
+  );
+  // Pass-only events show the order summary under the dot grid, beside the passes.
+  const passOnly = isPassOnlyPricingTable(event.pricing_table, items);
+
   return hasTicketItems ? (
     <div className="space-y-8">
       <EventTicketOptionsSection
@@ -145,18 +162,10 @@ function EventTicketingContent({
           setPricingTier(pricingTier === "student" ? "standard" : "student")
         }
         discount={discount}
+        checkout={passOnly ? checkout(true) : undefined}
       />
 
-      <EventCheckoutSection
-        org={org}
-        lineItems={lineItems}
-        checkoutTotal={checkoutTotal}
-        savings={savings}
-        highlightedPassLabel={highlightedPassLabel}
-        salesDisabled={salesDisabled}
-        discountCode={discountCode}
-        discount={discount}
-      />
+      {passOnly ? null : checkout(false)}
     </div>
   ) : null
 }

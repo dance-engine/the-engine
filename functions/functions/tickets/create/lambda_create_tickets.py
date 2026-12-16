@@ -129,6 +129,16 @@ def create_ticket(request_data: EventBridgeEvent, organisation_slug: str, actor:
             "name": ticket_name,
             "name_on_ticket": data.get("name_on_ticket"),
             "customer_email": data.get("customer_email"),
+            "meta": {
+                key: value
+                for key, value in {
+                    "ticket_email": data.get("customer_email"),
+                    "buyer_name": data.get("buyer_name"),
+                    "buyer_email": data.get("buyer_email"),
+                    "buyer_phone": data.get("buyer_phone"),
+                }.items()
+                if value is not None
+            },
             "created_at": current_time,
             "updated_at": current_time,
             "includes": ticket_includes,

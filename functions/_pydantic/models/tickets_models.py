@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from datetime import datetime
 from enum import Enum
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Union
 
 from pydantic import BaseModel, Field
 
@@ -38,6 +38,9 @@ class TicketObject(BaseModel):
     )
     customer_email: Optional[str] = Field(
         None, description='Email of the customer who owns the ticket'
+    )
+    meta: Optional[Dict[str, Union[str, float, bool]]] = Field(
+        None, description='Additional ticket and purchaser details'
     )
     created_at: Optional[datetime] = Field(
         None, description='Timestamp when the ticket was created'

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import TopLevelNavigation from "@/components/header/TopLevelNavigation";
 import type { HeaderProps } from "../types";
-import { candelaColourVariables, onSurfaceDark } from "./styles";
+import { candelaColourVariables, onHeader } from "./styles";
 
 // A slim espresso bar: logo (or the org's name in spaced serif capitals) on the left, links on the right.
 // No hover blocks; links turn gold on hover and the current page gets a thin gold underline.
@@ -10,7 +10,7 @@ export default function Header({ org, links }: HeaderProps) {
 
   return (
     // Surface dark, so the bar sits as a separate band above the hero's darker background.
-    <header className={`${candelaColourVariables} ${onSurfaceDark} w-full border-b border-(--cc-gold)/25`}>
+    <header className={`${candelaColourVariables} ${onHeader} w-full border-b border-(--cc-gold)/25`}>
       {/* relative + h-20: the mobile menu button (absolute, top right, 48px) sits inside the bar. */}
       <div className="relative mx-auto flex h-20 max-w-6xl items-center gap-8 px-6 sm:px-10 xl:px-0">
         <Link href="/" className="shrink-0">
@@ -31,11 +31,11 @@ export default function Header({ org, links }: HeaderProps) {
               // "Show as a button": a gold outline, filling with the primary colour on hover.
               buttonLinkClassName="border border-(--cc-gold) text-(--cc-gold) hover:border-(--cc-action) hover:bg-(--cc-action) hover:text-(--cc-action-text) md:mx-2 md:my-4"
               colours={{
-                background: "var(--cc-surface-dark)",
-                text: "var(--cc-surface-dark-text)",
+                background: "var(--cc-header)",
+                text: "var(--cc-header-text)",
                 hoverBackground: "transparent",
                 hoverText: "var(--cc-gold)",
-                buttonBackground: "var(--cc-surface-dark)",
+                buttonBackground: "var(--cc-header)",
                 buttonText: "var(--cc-gold)",
               }}
             />

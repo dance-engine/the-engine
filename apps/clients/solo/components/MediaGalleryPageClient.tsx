@@ -18,8 +18,8 @@ export default function MediaGalleryPageClient({ event, org, eventKsuid, orgSlug
   const organisationTheme = getEventTheme(org, eventObj?.theme);
 
   return (
-    <div className="w-full" style={{ background: "var(--scheme-page-bg-start)", color: "var(--scheme-page-text)" }}>
-      <style dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
+    <div className="w-full" style={{ background: "var(--area-page)", color: "var(--area-page-text)" }}>
+      <style data-theme-preview-event={organisationTheme.previewEventTheme} dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
       {eventObj && (
         <EventHeroBanner event={eventObj} org={org} theme={organisationTheme} />
       )}

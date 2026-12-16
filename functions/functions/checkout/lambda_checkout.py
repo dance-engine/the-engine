@@ -19,7 +19,7 @@ from _shared.DecimalEncoder import DecimalEncoder
 from _shared.helpers import make_response, get_organisation_settings
 from _pydantic.models.checkout_models import CreateCheckoutRequest, CheckoutObjectPublic, LineItemObjectPublic
 from _pydantic.models.models_extended import EventModel, OrganisationModel
-from _pydantic.dynamodb import transact_upsert
+from functions.checkout.capacity import event_capacity_mutation as _event_capacity_mutation, is_external_event as _is_external_event
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
 
 ## logger setup
@@ -68,66 +68,20 @@ def _resolve_discount(code: str | None, account_id: str) -> dict:
     return {"allow_promotion_codes": True}
 
 
-def _event_capacity_mutation(table, *,
-                             organisation_slug: str,
-                             event_ksuid: str,
-                             reserved_delta: int,
-                             remaining_capacity_delta: int,
-                             current_time: str,
-                             require_remaining_at_least: int | None = None,
-                             number_sold_delta: int | None = None,
-                             require_hosted: bool = False):
+def _items_not_sold_alone(table, line_items, organisation_slug: str) -> list[str]:
     """
-    require_hosted: only change the event if we sell its tickets (booking_mode missing or "hosted").
-    It is part of the same condition as the capacity check, so it can't race with an edit to the event.
+    Names of the items in the basket that can't be bought on their own: they're only sold as part
+    of a bundle (not_purchaseable), or no longer exist. Bundles are checked by Stripe's price.
     """
-    extra_names = {"#remaining_capacity": "remaining_capacity"}
-    extra_values = {}
-    add_fields = {"reserved", "remaining_capacity"}
-
-    conditions = []
-    if require_remaining_at_least is not None:
-        conditions.append("attribute_exists(#remaining_capacity) AND #remaining_capacity >= :min")
-        extra_values[":min"] = int(require_remaining_at_least)
-    if require_hosted:
-        conditions.append("(attribute_not_exists(#booking_mode) OR #booking_mode = :hosted)")
-        extra_names["#booking_mode"] = "booking_mode"
-        extra_values[":hosted"] = "hosted"
-    condition_expr = " AND ".join(conditions) if conditions else None
-
-    model_data = {
-            "name": "placeholder", 
-            "organisation": organisation_slug,
-            "ksuid": event_ksuid,
-            "reserved": int(reserved_delta),
-            "remaining_capacity": int(remaining_capacity_delta),
-            "updated_at": current_time
-        }
-    
-    if number_sold_delta is not None:
-        model_data["number_sold"] = int(number_sold_delta)
-        add_fields.add("number_sold")
-
-    event_models = [EventModel.model_validate(model_data)]
-
-    result = transact_upsert(
-        table,
-        event_models,
-        condition_expression=condition_expr,
-        add_fields=add_fields,
-        extra_expression_attr_names=extra_names,
-        extra_expression_attr_values=extra_values,
-        version_override=True,
-        only_set_once={"created_at", "organisation", "ksuid", "name", "event_slug", "status"}
-    )
-    return result
-
-def _is_external_event(old_item) -> bool:
-    """old_item is the raw DynamoDB item returned when the reservation condition fails."""
-    if not isinstance(old_item, dict):
-        return False
-    mode = (old_item.get("booking_mode") or {}).get("S")
-    return mode is not None and mode != "hosted"
+    refused = []
+    for line in line_items:
+        if str(line.entity_type).upper() != "ITEM":
+            continue
+        sort_key = f"EVENT#{line.event_ksuid}" if line.event_ksuid else f"ORG#{organisation_slug}"
+        stored = table.get_item(Key={"PK": f"ITEM#{line.ksuid}", "SK": sort_key}).get("Item")
+        if not stored or stored.get("not_purchaseable") is True:
+            refused.append(line.name or line.ksuid)
+    return refused
 
 def start(validated_request: CreateCheckoutRequest, organisation_slug: str, actor: str):
     logger.info("Starting checkout process for organisation: %s", organisation_slug)
@@ -176,6 +130,13 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
                 "ignored_checkouts": [c.model_dump_json() for c in ignored_checkouts]
             })
         
+    not_sold_alone = _items_not_sold_alone(table, line_items, organisation_slug)
+    if not_sold_alone:
+        return make_response(400, {
+            "message": f"These can only be bought as part of a pass: {', '.join(not_sold_alone)}.",
+            "items": not_sold_alone,
+        })
+
     collect_customer_on_stripe = bool(checkout.collect_customer_on_stripe)
 
     if not collect_customer_on_stripe and not checkout.name and not checkout.email:
@@ -521,6 +482,9 @@ def completed(stripe_event: dict):
             "buyer_name": buyer_name,
             "buyer_email": buyer_email,
             "buyer_phone": buyer_phone,
+            # The name the ePOS uses and ticket creation reads. The customer record it goes on is the ticket
+            # holder's, so only when the buyer is the ticket holder.
+            "customer_phone": buyer_phone if (ticket_email or "").strip().lower() == (buyer_email or "").strip().lower() else None,
             "source_sale_type": "checkout"
         }
 

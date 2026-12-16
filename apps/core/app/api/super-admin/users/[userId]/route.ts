@@ -35,7 +35,7 @@ type RawClerkUser = ClerkUser & {
   publicMetadata?: ClerkUser["public_metadata"];
 };
 
-type UserPermissions = "superadmin" | "scanning";
+type UserPermissions = "superadmin" | "scanning" | "epos";
 
 type SetPermissionsAction = {
   action: "set-permissions";
@@ -70,7 +70,7 @@ const sanitiseUser = (user: RawClerkUser) => ({
   locked: user.locked,
 });
 
-const allowedPermissions: UserPermissions[] = ["superadmin", "scanning"];
+const allowedPermissions: UserPermissions[] = ["superadmin", "scanning", "epos"];
 
 const getValidatedOrganisations = (value: unknown) => {
   if (!value || typeof value !== "object" || Array.isArray(value)) {

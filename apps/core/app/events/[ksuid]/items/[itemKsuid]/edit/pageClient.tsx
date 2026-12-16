@@ -4,13 +4,23 @@ import { itemSchema, itemMetadata } from "@dance-engine/schemas/item";
 import { FieldValues } from "react-hook-form";
 import { useOrgContext } from '@dance-engine/utils/OrgContext'
 import { useAuth } from '@clerk/nextjs'
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import useClerkSWR from "@dance-engine/utils/clerkSWR";
 import { useEffect, useState, useMemo } from "react";
 import { DanceEngineEntity } from '@dance-engine/ui/types'
 // Shown for reference only: stripe_account_id is the organisation's, and is never saved on the item.
 const formSchema = itemSchema.extend({
   stripe_account_id: itemSchema.shape.stripe_product_id, // an optional string
+})
+// Items sold on their own go through Stripe, which needs a price. Bundle-only items (not_purchaseable) may be £0.
+const formResolverSchema = formSchema.superRefine((item, ctx) => {
+  if (!item.not_purchaseable && !(typeof item.primary_price === "number" && item.primary_price > 0)) {
+    ctx.addIssue({
+      code: "custom",
+      path: ["primary_price"],
+      message: "Items sold on their own need a price. If it only comes in a bundle, tick Not purchaseable and it can be £0.",
+    })
+  }
 })
 const formMetadata = {
   ...itemMetadata,
@@ -30,6 +40,9 @@ const PageClient = ({ eventKsuid, itemKsuid }: { eventKsuid?: string; itemKsuid?
     ? `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/${activeOrg}/${eventKsuid}/items`
     : `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/${activeOrg}/catalogue/items`
   const listPath = eventKsuid ? `/events/${eventKsuid}/bundles` : `/items`
+  const newItemPath = eventKsuid ? `/events/${eventKsuid}/items/new` : `/items/new`
+  // Set when the previous item was saved with "Save and add another".
+  const justAdded = useSearchParams().get("added")
   const itemApiUrl = `${itemsEndpoint}/${itemKsuid}`
   const defaultEntity = useMemo(() => ({ type: "ITEM", ksuid: itemKsuid }), [itemKsuid])
   const { data, error, isLoading } = useClerkSWR(
@@ -46,7 +59,11 @@ const PageClient = ({ eventKsuid, itemKsuid }: { eventKsuid?: string; itemKsuid?
 
   const [entity, setEntity] = useState({ ksuid: "" } as DanceEngineEntity)
 
-  const handleSubmit = async (data: FieldValues) => {
+  const handleSubmit = (data: FieldValues) => save(data, listPath)
+  const handleSaveAndAddAnother = (data: FieldValues) =>
+    save(data, `${newItemPath}?added=${encodeURIComponent(String(data.name || "Item"))}`)
+
+  const save = async (data: FieldValues, nextPath: string) => {
     console.log("Form Submitted:", data, "destination", { orgSlug: activeOrg, url: itemsEndpoint })
     const { _meta, ...cleanedData } = data
     delete cleanedData.stripe_account_id // display only, belongs to the organisation
@@ -74,7 +91,7 @@ const PageClient = ({ eventKsuid, itemKsuid }: { eventKsuid?: string; itemKsuid?
         const savedCache = JSON.stringify({ ...previousCache, ...{ meta: { saved: 'saved', updated_at: new Date().toISOString() } } })
         localStorage.setItem(storageKey, savedCache)
         console.log("Item saved!", result, storageKey, savedCache)
-        router.push(listPath)
+        router.push(nextPath)
       }
     } catch (err) {
       console.error("Error saving item", err)
@@ -103,16 +120,28 @@ const PageClient = ({ eventKsuid, itemKsuid }: { eventKsuid?: string; itemKsuid?
     return "No Active Org"
   }
 
+  // A new item (nothing saved under this ksuid yet) can be saved straight into the next one.
+  const isNewItem = !data?.item
+
   return !isLoading && entity && entity.ksuid && entity.ksuid !== ""
     ? (
+      <>
+      {justAdded && isNewItem ? (
+        <p role="status" className="mb-4 rounded-md bg-green-50 px-4 py-3 text-sm text-green-800 dark:bg-green-950/40 dark:text-green-200">
+          Saved &ldquo;{justAdded}&rdquo;. Add the next one, or <a href={listPath} className="font-semibold underline">go back to the list</a>.
+        </p>
+      ) : null}
       <DynamicForm
         schema={formSchema}
+        resolverSchema={formResolverSchema}
         {...(activeOrg ? { orgSlug: activeOrg } : {})}
         metadata={formMetadata}
         onSubmit={handleSubmit}
         persistKey={entity}
         data={entity}
+        {...(isNewItem ? { secondarySubmit: { label: "Save and add another", onSubmit: handleSaveAndAddAnother } } : {})}
       />
+      </>
     )
     : null
 }

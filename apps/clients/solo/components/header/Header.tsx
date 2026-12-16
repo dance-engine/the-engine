@@ -4,6 +4,7 @@ import { OrganisationType } from "@dance-engine/schemas/organisation"
 import { readableText } from "@dance-engine/ui/event/lib/organisationTheme"
 import { resolveTheme } from "@/components/content/themes/registry"
 import { orgCustomColours } from "@/components/content/themes/shared"
+import { ORG_COLOURS_CLASS, orgColourCss } from "@/lib/orgColourCss"
 import { HOME_PAGE_SLUG, getPublishedMenu, getPublishedNavigationPages } from "@/lib/sanity/content"
 import { getSanityProjectForOrganisation } from "@/lib/sanity/projects"
 import type { NavigationLink } from "./TopLevelNavigation"
@@ -32,10 +33,12 @@ async function getNavigationLinks(
 const DEV_COLOUR_VARIABLES = [
   ["primary", "--org-custom-primary"],
   ["secondary", "--org-custom-secondary"],
+  ["accent", "--org-custom-accent"],
   ["backgroundLight", "--org-custom-background-light"],
   ["backgroundDark", "--org-custom-background-dark"],
   ["surfaceLight", "--org-custom-surface-light"],
   ["surfaceDark", "--org-custom-surface-dark"],
+  ["header", "--org-custom-header"],
 ] as const;
 
 // Dev-only: one small block per org colour, filled with the colour and labelled with its variable name and value.
@@ -87,7 +90,14 @@ const Header = async ({org}:{org: OrganisationType}) => {
         {" · "}<DevColourSwatches org={org} />
       </div>
     )}
-    {ThemeHeader && <ThemeHeader org={org} links={links} />}
+    {/* The header carries the org's colour variables itself, since on the event pages it sits outside any
+        org-colours element. display: contents, so the wrapper changes nothing about the header's layout. */}
+    {ThemeHeader && (
+      <div className={`${ORG_COLOURS_CLASS} contents`}>
+        <style dangerouslySetInnerHTML={{ __html: orgColourCss(org) }} />
+        <ThemeHeader org={org} links={links} />
+      </div>
+    )}
   </>
 }
 

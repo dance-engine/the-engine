@@ -9,7 +9,7 @@ export default function Home() {
 
       <h1 className='text-3xl'>Welcome to Dance Engine</h1>
 
-      <div className="w-full mt-6">
+      <div className="w-full mt-6 flex flex-wrap gap-6">
         <PromoCard
           className="max-w-sm"
           title='Event Scanner'
@@ -20,6 +20,15 @@ export default function Home() {
         >
 
           <p>Multiple passes, bundles and deals across a multi day event</p>
+        </PromoCard>
+        <PromoCard
+          className="max-w-sm"
+          title='EPOS'
+          href="https://epos.danceengine.co.uk"
+          cta="Sell tickets on the door"
+          colour='cerise'
+        >
+          <p>Take card payments on a till and send tickets straight to the buyer</p>
         </PromoCard>
       </div>
 

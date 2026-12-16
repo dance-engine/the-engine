@@ -5,24 +5,53 @@ import {
   buildOrganisationTheme,
   OrganisationTheme,
 } from "./lib/organisationTheme";
+import {
+  paletteField,
+  paletteRoleInfo,
+  paletteRoles,
+  type Palette,
+} from "../theme/palette";
 
 type SchemeMode = "system" | "light" | "dark";
 
-const editableTokens = [
-  { label: "Primary", valueKey: "primary" },
-  { label: "Secondary", valueKey: "secondary" },
-  { label: "Light background", valueKey: "backgroundLight" },
-  { label: "Dark background", valueKey: "backgroundDark" },
-  { label: "Light surface", valueKey: "surfaceLight" },
-  { label: "Dark surface", valueKey: "surfaceDark" },
-] as const;
+// Every palette colour, light then dark, starting from what the page is showing now. The panel lists the
+// ones for the scheme on screen.
+const editableTokens = paletteRoles.flatMap((role) => [
+  { label: paletteRoleInfo[role].label, valueKey: paletteField(role), role, scheme: "light" as const },
+  { label: paletteRoleInfo[role].label, valueKey: paletteField(role, true), role, scheme: "dark" as const },
+]);
 
+/** Whether the system (browser or OS) is in dark mode, following it as it changes. */
+function useSystemDark() {
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(prefers-color-scheme: dark)");
+    setDark(query.matches);
+    const onChange = (event: MediaQueryListEvent) => setDark(event.matches);
+    query.addEventListener("change", onChange);
+    return () => query.removeEventListener("change", onChange);
+  }, []);
+  return dark;
+}
+
+/**
+ * Not shown inside a frame: there the page is the core theme editor's preview, which sets the colours and the
+ * colour scheme itself, and this panel's own colours and scheme reset would fight it.
+ */
 export default function DevThemeDebug({ theme }: { theme: OrganisationTheme }) {
+  const [framed, setFramed] = useState<boolean | null>(null);
+  useEffect(() => setFramed(window.self !== window.top), []);
+  return framed === false ? <DevThemePanel theme={theme} /> : null;
+}
+
+function DevThemePanel({ theme }: { theme: OrganisationTheme }) {
   const [open, setOpen] = useState(false);
   const [scheme, setScheme] = useState<SchemeMode>("system");
+  const systemDark = useSystemDark();
+  const activeScheme = scheme === "system" ? (systemDark ? "dark" : "light") : scheme;
   const [values, setValues] = useState<Record<string, string>>(() =>
     Object.fromEntries(
-      editableTokens.map((token) => [token.valueKey, theme[token.valueKey]]),
+      editableTokens.map((token) => [token.valueKey, theme[token.scheme][token.role]]),
     ),
   );
 
@@ -43,10 +72,7 @@ export default function DevThemeDebug({ theme }: { theme: OrganisationTheme }) {
     };
   }, []);
 
-  const previewTheme = buildOrganisationTheme({
-    ...theme,
-    ...values,
-  });
+  const previewTheme = buildOrganisationTheme(values as Palette);
 
   return (
     <div className="fixed right-4 top-4 z-50 w-[320px] max-w-[calc(100vw-2rem)]">
@@ -97,8 +123,12 @@ export default function DevThemeDebug({ theme }: { theme: OrganisationTheme }) {
               </div>
             </div>
 
+            <p className="text-[11px] font-semibold uppercase tracking-[0.24em] text-slate-500">
+              {activeScheme === "dark" ? "Dark" : "Light"} mode colours
+              {scheme === "system" ? " (from the system)" : ""}
+            </p>
             <div className="grid gap-3">
-              {editableTokens.map((token) => (
+              {editableTokens.filter((token) => token.scheme === activeScheme).map((token) => (
                 <label
                   key={token.valueKey}
                   className="grid grid-cols-[1fr_auto] items-center gap-3"

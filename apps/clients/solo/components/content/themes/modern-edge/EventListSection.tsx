@@ -14,7 +14,7 @@ export default async function EventListSection({ section, organisation }: Sectio
     <section
       data-slope-fill=""
       className="bg-(--org-color-secondary) px-6 pt-[calc(3.5rem+var(--slope-extend-top,0px))] pb-[calc(3.5rem+var(--slope-extend-bottom,0px))] text-(--org-color-secondary-text) sm:px-10"
-      style={{ "--highlight-color": "var(--org-color-primary)" } as CSSProperties}
+      style={{ "--highlight-color": "var(--org-color-primary)", "--highlight-text": "var(--org-color-primary-text)" } as CSSProperties}
     >
       {(section.heading || section.body) && (
         <div className="mx-auto mb-8 max-w-4xl text-center">

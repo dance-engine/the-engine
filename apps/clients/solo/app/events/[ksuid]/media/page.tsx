@@ -3,6 +3,7 @@ import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import Header from "@/components/header/Header";
 import DanceEngineFooter from "@/components/footer/DanceEngine";
 import MediaGalleryPageClient from "@/components/MediaGalleryPageClient";
+import { withThemePreview } from "@/lib/themePreview";
 
 export default async function MediaPage({ params }: { params: Promise<{ ksuid: string }> }) {
   const { ksuid } = await params;
@@ -19,11 +20,11 @@ export default async function MediaPage({ params }: { params: Promise<{ ksuid: s
   ]);
   const orgData = (await orgResponse.json()) as { organisation?: OrganisationType };
   const eventData = await eventResponse.json();
-  const org = orgData.organisation || ({
+  const org = await withThemePreview(orgData.organisation || ({
     name: "Unknown Organisation",
     organisation: "unknown-org",
     description: '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"No organisation found for this domain"}]}]}',
-  } as OrganisationType);
+  } as OrganisationType));
 
   return (
     <div className="flex min-h-screen flex-col bg-de-background-dark text-white">

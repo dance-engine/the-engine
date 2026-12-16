@@ -10,6 +10,8 @@ import { useAuth } from '@clerk/nextjs'
 import { useRouter } from "next/navigation";
 import useClerkSWR from "@dance-engine/utils/clerkSWR";
 import { useEffect, useState, useMemo } from "react";
+import type { PricingTable } from "@dance-engine/ui/pricingTable";
+import IncludesTable from "./IncludesTable";
 
 const MapPicker = dynamic(() => import('@dance-engine/ui/form/fields/MapPicker'), { ssr: false }) as React.FC<MapPickerProps>
 
@@ -33,10 +35,18 @@ const PageClient = ({ eventKsuid, bundleKsuid }: { eventKsuid?: string; bundleKs
     return Array.isArray(items) ? items : Object.values(items)
   }, [eventData])
 
+  // With a pricing table set up (at least one column and row), the includes are picked in it.
+  const pricingTable = eventData?.event?.pricing_table as PricingTable | undefined
+  const hasPricingTable = Boolean(pricingTable?.columns?.length && pricingTable?.rows?.length)
+
   // Built once the items are known: DynamicForm resets itself when metadata changes.
   const metadata = useMemo(() => ({
     ...bundleMetadata,
-    includes: {
+    includes: hasPricingTable && pricingTable && eventItems?.length ? {
+      customField: ({ value, onChange, error }: { value: unknown; onChange: (value: unknown) => void; error?: string }) => (
+        <IncludesTable table={pricingTable} items={eventItems} value={value} onChange={onChange} error={error} />
+      ),
+    } : {
       checkboxesField: true,
       checkboxOptions: (eventItems || []).map((item) => ({
         value: item.ksuid,
@@ -44,7 +54,7 @@ const PageClient = ({ eventKsuid, bundleKsuid }: { eventKsuid?: string; bundleKs
       })),
       checkboxEmptyMessage: <>This event has no items yet. <Link href={`/events/${eventKsuid}/items/new`} className="underline">Add an item</Link> first, then come back to this bundle.</>,
     },
-  }), [eventItems, eventKsuid])
+  }), [eventItems, eventKsuid, hasPricingTable, pricingTable])
   
   const remoteEntity = data || defaultEntity
   

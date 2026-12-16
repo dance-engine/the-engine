@@ -31,18 +31,18 @@ export default function EventExternalTickets({
     <section id="ticket-options" className="p-6">
       <p
         className="text-xs font-semibold uppercase tracking-[0.28em]"
-        style={{ color: "var(--scheme-surface-muted)" }}
+        style={{ color: "var(--area-page-muted)" }}
       >
         Tickets
       </p>
       <h2
         className="mt-2 text-3xl font-black tracking-tight"
-        style={{ color: "var(--scheme-surface-text)" }}
+        style={{ color: "var(--area-page-text)" }}
       >
         Get your tickets
       </h2>
       {site ? (
-        <p className="mt-3 text-base" style={{ color: "var(--scheme-surface-muted)" }}>
+        <p className="mt-3 text-base" style={{ color: "var(--area-page-muted)" }}>
           Tickets for this event are sold on {site}.
         </p>
       ) : null}
@@ -52,9 +52,9 @@ export default function EventExternalTickets({
         rel="noopener noreferrer"
         className="mt-6 inline-flex items-center justify-center gap-3 border px-6 py-4 text-base font-semibold transition hover:opacity-90"
         style={{
-          backgroundColor: "var(--highlight-color)",
-          borderColor: "var(--highlight-color)",
-          color: "var(--scheme-action-text)",
+          backgroundColor: "var(--brand-primary)",
+          borderColor: "var(--brand-primary)",
+          color: "var(--brand-primary-text)",
         }}
       >
         <TicketIcon className="h-5 w-5" />

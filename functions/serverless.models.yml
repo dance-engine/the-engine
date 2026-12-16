@@ -1,6 +1,8 @@
 models:
   - ${file(functions/events/sls.events.models.yml):LocationObject}
   - ${file(functions/events/sls.events.models.yml):EventThemeObject}
+  - ${file(functions/events/sls.events.models.yml):PricingTableHeadingObject}
+  - ${file(functions/events/sls.events.models.yml):PricingTableObject}
   - ${file(functions/events/sls.events.models.yml):EventObject}
   - ${file(functions/events/sls.events.models.yml):EventObjectPublic}
   - ${file(functions/events/sls.events.models.yml):CreateEventRequest}
@@ -31,6 +33,8 @@ models:
   - ${file(functions/items/sls.items.models.yml):CreateItemRequest}
   - ${file(functions/items/sls.items.models.yml):PublishItemsRequest}
   - ${file(functions/items/sls.items.models.yml):UpdateItemRequest}
+  - ${file(functions/items/sls.items.models.yml):ItemLayoutObject}
+  - ${file(functions/items/sls.items.models.yml):UpdateItemLayoutRequest}
   - ${file(functions/items/sls.items.models.yml):ItemResponse}
   - ${file(functions/items/sls.items.models.yml):ItemListResponse}
   - ${file(functions/items/sls.items.models.yml):ItemResponsePublic}
@@ -50,6 +54,16 @@ models:
   - ${file(functions/checkout/sls.checkout.models.yml):LineItemObjectPublic}
   - ${file(functions/checkout/sls.checkout.models.yml):CheckoutObjectPublic}
   - ${file(functions/checkout/sls.checkout.models.yml):CreateCheckoutRequest}
+
+  - ${file(functions/epos/sls.epos.models.yml):EposLineItemObject}
+  - ${file(functions/epos/sls.epos.models.yml):EposCustomerObject}
+  - ${file(functions/epos/sls.epos.models.yml):EposQuoteRequest}
+  - ${file(functions/epos/sls.epos.models.yml):StartEposSaleRequest}
+  - ${file(functions/epos/sls.epos.models.yml):EposSimulateRequest}
+  - ${file(functions/epos/sls.epos.models.yml):EposLocationObject}
+  - ${file(functions/epos/sls.epos.models.yml):RegisterReaderRequest}
+  - ${file(functions/epos/sls.epos.models.yml):SetReaderScreenRequest}
+  - ${file(functions/epos/sls.epos.models.yml):CollectCustomerDetailsRequest}
 
   - ${file(functions/customers/sls.customers.models.yml):CustomerObject}
   - ${file(functions/customers/sls.customers.models.yml):CreateCustomerRequest}

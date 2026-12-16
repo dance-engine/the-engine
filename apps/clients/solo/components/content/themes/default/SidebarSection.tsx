@@ -23,7 +23,7 @@ type SidebarLayoutOptions = {
 export function SidebarLayout(
   { section, renderSection }: SectionProps<"sidebarSection">,
   {
-    sectionClassName = "bg-(--section-bg,var(--color-white)) px-6 py-14 sm:px-10",
+    sectionClassName = "bg-(--section-bg,var(--org-custom-background-light,var(--color-white))) px-6 py-14 sm:px-10",
     containerClassName = "max-w-7xl",
   }: SidebarLayoutOptions = {},
 ) {

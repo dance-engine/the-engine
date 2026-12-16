@@ -46,6 +46,98 @@ EventThemeObject:
             type: string
           colour_surface_dark:
             type: string
+          palette_version:
+            type: integer
+            description: "2 when the theme uses the palette fields; the older colour_background_* and colour_surface_* fields are then ignored"
+          colour_accent:
+            type: string
+            description: "Accent colour: thin lines and small marks (rules, bullets, highlighted text)"
+          colour_page:
+            type: string
+            description: "Page background colour"
+          colour_card:
+            type: string
+            description: "Colour of cards and panels on the page"
+          colour_section_main:
+            type: string
+            description: "Colour of the prominent bands: hero, events list, call to action, footer"
+          colour_section_alt:
+            type: string
+            description: "Colour of the other bands: callouts and labels"
+          colour_header:
+            type: string
+            description: "Colour of the band at the top of the site, behind the logo (the alternate section colour if not set)"
+          colour_primary_dark:
+            type: string
+            description: "Optional dark-mode value for colour_primary"
+          colour_secondary_dark:
+            type: string
+            description: "Optional dark-mode value for colour_secondary"
+          colour_accent_dark:
+            type: string
+            description: "Optional dark-mode value for colour_accent"
+          colour_page_dark:
+            type: string
+            description: "Optional dark-mode value for colour_page"
+          colour_card_dark:
+            type: string
+            description: "Optional dark-mode value for colour_card"
+          colour_section_main_dark:
+            type: string
+            description: "Optional dark-mode value for colour_section_main"
+          colour_section_alt_dark:
+            type: string
+            description: "Optional dark-mode value for colour_section_alt"
+          colour_header_dark:
+            type: string
+            description: "Optional dark-mode value for colour_header"
+PricingTableHeadingObject:
+  name: "PricingTableHeadingObject"
+  description: "One column or row of an event's pricing table"
+  x-internal-group: "events"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["key", "title"]
+        properties:
+          key:
+            type: string
+            description: "Readable id items use to sit in this column or row, e.g. 'saturday'. Made from the title when created and never changed, so renaming the title doesn't move items."
+          title:
+            type: string
+            description: "What editors and customers see, e.g. 'Saturday 13th'"
+PricingTableObject:
+  name: "PricingTableObject"
+  description: "Optional grid that lays out an event's items, e.g. days across the top and types (classes, workshops, party) down the side. Events without one show their items as a list."
+  x-internal-group: "events"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          enabled:
+            type: boolean
+            default: true
+            description: "When false the event shows its items as a list, but the table is kept for later"
+          column_title:
+            type: string
+            description: "Heading for the columns as a whole, e.g. 'Day'"
+          row_title:
+            type: string
+            description: "Heading for the rows as a whole, e.g. 'Type'"
+          columns:
+            type: array
+            description: "The columns in display order"
+            items:
+              $ref: "#/components/schemas/PricingTableHeadingObject"
+          rows:
+            type: array
+            description: "The rows in display order"
+            items:
+              $ref: "#/components/schemas/PricingTableHeadingObject"
 EventObject:
   name: "EventObject"
   description: "Event object"
@@ -95,6 +187,8 @@ EventObject:
             description: "How many times people followed this external event's link. Counted by the API, never set by clients."
           theme:
             $ref: "#/components/schemas/EventThemeObject"
+          pricing_table:
+            $ref: "#/components/schemas/PricingTableObject"
           name:
             type: string
             minLength: 2
@@ -196,6 +290,8 @@ EventObjectPublic:
             description: "Button text for external_tickets events, e.g. 'Book on Fatsoma'."
           theme:
             $ref: "#/components/schemas/EventThemeObject"
+          pricing_table:
+            $ref: "#/components/schemas/PricingTableObject"
           entity_type:
             type: string
           name:

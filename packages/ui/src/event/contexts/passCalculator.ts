@@ -3,221 +3,159 @@ export type CheapestResult = {
   totalCost: number;
   chosenBundles: BundleTypeExtended[];
   chosenItems: { ksuid: string; primary_price: number }[];
+  /** Requested items no bundle covers and that can't be bought alone. */
+  uncovered?: string[];
   debug?:
     | string
     | number
     | Record<string, string | number | number[] | string[]>;
 };
+export type CombinationOptions = {
+  /**
+   * Whether an item may be bought on its own. Items it refuses (bundle-only items) are only
+   * covered by bundles. Defaults to allowing every item, as for an organiser issuing tickets.
+   */
+  canBuyAlone?: (item: ItemType) => boolean;
+};
+
+const anyItem = () => true;
+
+/**
+ * Above this many bundles that touch the request, trying every combination of them gets slow
+ * (2^n), so a greedy choice is used instead. Events have a handful of passes.
+ */
+const MAX_EXACT_BUNDLES = 16;
+
 /**
  * Find the cheapest combination of bundles and single items to cover the requested items.
  * items: the *requested* items (each must include primary_price)
  * bundles: available bundles (includes can overlap; items not requested are ignored)
+ *
+ * Tries every combination of the bundles that include a requested item, buying whatever they leave
+ * uncovered singly (where that's allowed). That's exact, and its cost grows with the number of
+ * bundles rather than items, so passes with dozens of items are fine. Requested items that no bundle
+ * includes and that can't be bought alone are reported as uncovered.
  */
 export function findCheapestCombination(
   items: ItemType[],
   bundles: BundleTypeExtended[],
+  { canBuyAlone = anyItem }: CombinationOptions = {},
 ): CheapestResult {
-  console.log("Calculating based on \nitems:", items, "\nbundles:", bundles);
-
-  if (items.length === 0) {
-    return {
-      totalCost: 0,
-      chosenBundles: [],
-      chosenItems: [],
-      debug: "items empty",
-    };
+  const requested = [...new Map(items.map((item) => [item.ksuid, item])).values()];
+  if (requested.length === 0) {
+    return { totalCost: 0, chosenBundles: [], chosenItems: [], debug: "items empty" };
   }
 
-  // Guard: for very large target sets, you may want a greedy fallback
-  if (items.length > 26) {
-    return greedyFallback(items, bundles);
+  const indexByItem = new Map(requested.map((item, i) => [item.ksuid, i]));
+  // The requested items each bundle covers; bundles that cover none of them are no use.
+  const candidates = bundles
+    .map((bundle) => ({
+      bundle,
+      covers: (bundle.includes || [])
+        .map((ksuid) => indexByItem.get(ksuid))
+        .filter((i): i is number => i !== undefined),
+    }))
+    .filter((candidate) => candidate.covers.length > 0);
+
+  // Items nothing can provide: no bundle includes them and they can't be bought alone.
+  const inSomeBundle = new Set(candidates.flatMap((candidate) => candidate.covers));
+  const uncovered = requested.filter((item, i) => !inSomeBundle.has(i) && !canBuyAlone(item));
+  const uncoveredIds = uncovered.length ? { uncovered: uncovered.map((item) => item.ksuid) } : {};
+  const isUncovered = new Set(uncovered.map((item) => indexByItem.get(item.ksuid)));
+
+  if (candidates.length > MAX_EXACT_BUNDLES) {
+    return { ...greedy(requested, candidates, canBuyAlone, isUncovered), ...uncoveredIds };
   }
 
-  // Map requested items to bit positions
-  const indexByItem: Record<string, number> = {};
-  items.forEach((it, i) => (indexByItem[it.ksuid] = i));
-  const targetMask = (1 << items.length) - 1;
+  const price = (item: ItemType) => item.primary_price ?? 0;
+  const buyableAlone = requested.map((item) => canBuyAlone(item));
 
-  // Build "sets" you can buy: all bundles (intersected with target) + singleton items
-  type BuyableSet =
-    | { kind: "bundle"; idx: number; mask: number; cost: number }
-    | { kind: "item"; idx: number; mask: number; cost: number };
+  let best: { cost: number; mask: number; singles: number[]; purchases: number } | null = null;
+  const combinations = 1 << candidates.length;
+  for (let mask = 0; mask < combinations; mask++) {
+    const covered = new Array<boolean>(requested.length).fill(false);
+    let cost = 0;
+    let bundleCount = 0;
+    candidates.forEach((candidate, b) => {
+      if (!(mask & (1 << b))) return;
+      cost += candidate.bundle.primary_price ?? 0;
+      bundleCount += 1;
+      candidate.covers.forEach((i) => (covered[i] = true));
+    });
+    if (best && cost > best.cost) continue;
 
-  const sets: BuyableSet[] = [];
-
-  // Bundles (only keep coverage that intersects requested items)
-  bundles.forEach((b, bi) => {
-    let mask = 0;
-    for (const id of b.includes) {
-      const bit = indexByItem[id];
-      if (bit !== undefined) mask |= 1 << bit;
-    }
-    if (mask !== 0) {
-      sets.push({ kind: "bundle", idx: bi, mask, cost: b.primary_price });
-    }
-  });
-
-  // Singletons (buy individual requested items)
-  items.forEach((it, ii) => {
-    const mask = 1 << ii;
-    sets.push({ kind: "item", idx: ii, mask, cost: it.primary_price });
-  });
-
-  // Bitmask DP
-  const N = 1 << items.length;
-  const dp = new Array<number>(N).fill(Infinity);
-  const prev = new Array<number>(N).fill(-1); // previous mask
-  const choice = new Array<number>(N).fill(-1); // index into sets[]
-
-  dp[0] = 0;
-
-  for (let mask = 0; mask < N; mask++) {
-    const base = dp[mask] ?? Infinity;
-    if (!isFinite(base)) continue;
-
-    for (let s = 0; s < sets.length; s++) {
-      const set = sets[s];
-      if (!set) continue;
-      const nextMask = mask | set.mask;
-      const cost = base + set.cost;
-      if (cost < (dp[nextMask] ?? Infinity)) {
-        dp[nextMask] = cost;
-        prev[nextMask] = mask;
-        choice[nextMask] = s;
+    const singles: number[] = [];
+    let feasible = true;
+    for (let i = 0; i < requested.length; i++) {
+      if (covered[i] || isUncovered.has(i)) continue;
+      if (!buyableAlone[i]) {
+        feasible = false;
+        break;
       }
+      singles.push(i);
+      cost += price(requested[i]!);
+    }
+    if (!feasible) continue;
+
+    // Cheapest wins; at the same price, fewer things to buy.
+    const purchases = bundleCount + singles.length;
+    if (!best || cost < best.cost || (cost === best.cost && purchases < best.purchases)) {
+      best = { cost, mask, singles, purchases };
     }
   }
 
-  // Reconstruct selection
-  const selectedBundles: number[] = [];
-  const selectedItems: number[] = [];
-
-  let cur = targetMask;
-  if (!isFinite(dp[cur] ?? Infinity)) {
-    // No exact cover (shouldn’t happen if singletons exist), return greedy
-    return greedyFallback(items, bundles);
-  }
-
-  while (cur !== 0) {
-    const sIdx = choice[cur] ?? -1;
-    const p = prev[cur] ?? -1;
-    if (sIdx === -1 || p === -1) break; // safety
-    const set = sets[sIdx];
-    if (!set) break;
-    if (set.kind === "bundle") selectedBundles.push(set.idx);
-    else selectedItems.push(set.idx);
-    cur = p;
-  }
-
-  // Build result
-  const chosenBundles = selectedBundles
-    .map((bi) => bundles[bi])
-    .filter((bundle): bundle is BundleTypeExtended => Boolean(bundle));
-
-  const chosenItems = selectedItems
-    .map((ii) => items[ii])
-    .filter((item): item is ItemType => Boolean(item));
-
+  // Every item is either coverable by some bundle, buyable alone or set aside as uncovered,
+  // so taking every candidate bundle is always feasible: best is always found.
+  const chosen = best ?? { cost: 0, mask: 0, singles: [], purchases: 0 };
   return {
-    totalCost: dp[targetMask] ?? 0,
-    chosenBundles,
-    chosenItems: chosenItems.map((item) => ({
-      ksuid: item.ksuid,
-      primary_price: item.primary_price ?? 0,
-    })),
-    debug: {
-      dp,
-      prev,
-      choice,
-    },
+    totalCost: chosen.cost,
+    chosenBundles: candidates.filter((_, b) => chosen.mask & (1 << b)).map((candidate) => candidate.bundle),
+    chosenItems: chosen.singles.map((i) => ({ ksuid: requested[i]!.ksuid, primary_price: price(requested[i]!) })),
+    ...uncoveredIds,
   };
 }
 
-function greedyFallback(
-  items: ItemType[],
-  bundles: BundleTypeExtended[],
+/** For very many bundles: repeatedly take whatever covers the remaining items most cheaply per item. */
+function greedy(
+  requested: ItemType[],
+  candidates: { bundle: BundleTypeExtended; covers: number[] }[],
+  canBuyAlone: (item: ItemType) => boolean,
+  isUncovered: Set<number | undefined>,
 ): CheapestResult {
-  const indexByItem: Record<string, number> = {};
-  items.forEach((it, i) => (indexByItem[it.ksuid] = i));
-  const uncovered = new Set(items.map((it) => it.ksuid));
-
+  const remaining = new Set(requested.map((_, i) => i).filter((i) => !isUncovered.has(i)));
   const chosenBundles: BundleTypeExtended[] = [];
-  const chosenItems: ItemType[] = [];
+  const chosenItems: { ksuid: string; primary_price: number }[] = [];
+  let totalCost = 0;
 
-  // Precompute bundle coverage over requested set
-  const bundleCover: { b: BundleTypeExtended; covers: Set<string> }[] = bundles
-    .map((b) => ({
-      b,
-      covers: new Set(b.includes.filter((id) => id in indexByItem)),
-    }))
-    .filter((x) => x.covers.size > 0);
-
-  while (uncovered.size > 0) {
-    // Best bundle by cost per *newly* covered item
-    let bestBundle: {
-      b: BundleTypeExtended;
-      newCover: string[];
-      score: number;
-    } | null = null;
-
-    for (const { b, covers } of bundleCover) {
-      const newly = [...covers].filter((id) => uncovered.has(id));
-      if (newly.length === 0) continue;
-      const score = b.primary_price / newly.length; // lower is better
-      if (!bestBundle || score < bestBundle.score) {
-        bestBundle = { b, newCover: newly, score };
+  while (remaining.size > 0) {
+    let bestBundle: { candidate: (typeof candidates)[number]; newly: number[]; perItem: number } | null = null;
+    for (const candidate of candidates) {
+      const newly = candidate.covers.filter((i) => remaining.has(i));
+      if (!newly.length) continue;
+      const perItem = (candidate.bundle.primary_price ?? 0) / newly.length;
+      if (!bestBundle || perItem < bestBundle.perItem) bestBundle = { candidate, newly, perItem };
+    }
+    let bestItem: number | null = null;
+    for (const i of remaining) {
+      const item = requested[i]!;
+      if (canBuyAlone(item) && (bestItem === null || (item.primary_price ?? 0) < (requested[bestItem]!.primary_price ?? 0))) {
+        bestItem = i;
       }
     }
 
-    // Best single item (fallback if bundles are poor)
-    let bestItem: ItemType | null = null;
-    for (const it of items) {
-      if (uncovered.has(it.ksuid)) {
-        if (!bestItem || it.primary_price < bestItem.primary_price)
-          bestItem = it;
-      }
-    }
-
-    // Decide: bundle vs best single
-    const takeBundle =
-      bestBundle &&
-      (!bestItem ||
-        bestBundle.b.primary_price / bestBundle.newCover.length <=
-          bestItem.primary_price);
-
-    if (takeBundle && bestBundle) {
-      chosenBundles.push(bestBundle.b);
-      for (const id of bestBundle.newCover) uncovered.delete(id);
-    } else if (bestItem) {
-      chosenItems.push(bestItem);
-      uncovered.delete(bestItem.ksuid);
+    if (bestBundle && (bestItem === null || bestBundle.perItem <= (requested[bestItem]!.primary_price ?? 0))) {
+      chosenBundles.push(bestBundle.candidate.bundle);
+      totalCost += bestBundle.candidate.bundle.primary_price ?? 0;
+      bestBundle.newly.forEach((i) => remaining.delete(i));
+    } else if (bestItem !== null) {
+      const item = requested[bestItem]!;
+      chosenItems.push({ ksuid: item.ksuid, primary_price: item.primary_price ?? 0 });
+      totalCost += item.primary_price ?? 0;
+      remaining.delete(bestItem);
     } else {
-      // Shouldn't happen, but guard to break potential loop
       break;
     }
   }
 
-  const totalCost =
-    chosenBundles.reduce((s, b) => s + b.primary_price, 0) +
-    chosenItems.reduce((s, it) => s + it.primary_price, 0);
-
-  return {
-    totalCost,
-    chosenBundles: chosenBundles.map(
-      (b) =>
-        ({
-          ksuid: b.ksuid,
-          name: b.name,
-          primary_price: b.primary_price,
-        }) as BundleTypeExtended,
-    ),
-    chosenItems: chosenItems.map(
-      (it) =>
-        ({
-          ksuid: it.ksuid,
-          name: it.name,
-          primary_price: it.primary_price,
-        }) as ItemType,
-    ),
-  };
+  return { totalCost, chosenBundles, chosenItems };
 }

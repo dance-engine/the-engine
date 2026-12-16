@@ -7,6 +7,8 @@ import type { CSSProperties } from "react";
 import { format } from "date-fns";
 import { Node, generateHTML, type JSONContent } from "@tiptap/core";
 import { createEvent, EventModelType, getEventLink, getExternalDestination } from "@dance-engine/schemas/events";
+import type { ItemType } from "@dance-engine/schemas/bundle";
+import { isPassOnlyPricingTable } from "./lib/eventPricing";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getEventTheme } from "./lib/organisationTheme";
 import type { DiscountPreview } from "./lib/discount";
@@ -27,7 +29,7 @@ const MapDisplay = dynamic(() => import("../Map"), {
   loading: () => (
     <p
       className="flex h-[320px] items-center justify-center text-sm"
-      style={{ color: "var(--scheme-surface-muted)" }}
+      style={{ color: "var(--area-page-muted)" }}
     >
       Map loading
     </p>
@@ -312,7 +314,7 @@ export default function Event({
     return (
       <p
         className="px-4 py-16 text-sm"
-        style={{ color: "var(--scheme-page-text-muted)" }}
+        style={{ color: "var(--area-page-muted)" }}
       >
         Loading...
       </p>
@@ -323,7 +325,7 @@ export default function Event({
     return (
       <p
         className="px-4 py-16 text-sm"
-        style={{ color: "var(--scheme-page-text-muted)" }}
+        style={{ color: "var(--area-page-muted)" }}
       >
         Unable to load this event right now.
       </p>
@@ -334,7 +336,7 @@ export default function Event({
     return (
       <p
         className="px-4 py-16 text-sm"
-        style={{ color: "var(--scheme-page-text-muted)" }}
+        style={{ color: "var(--area-page-muted)" }}
       >
         Multiple events matched this URL.
       </p>
@@ -343,11 +345,11 @@ export default function Event({
 
   if (!eventData?.event) {
     return (
-      <div className="px-4 py-16" style={{ color: "var(--scheme-page-text)" }}>
+      <div className="px-4 py-16" style={{ color: "var(--area-page-text)" }}>
         <h1 className="text-xl font-semibold">Event Missing?</h1>
         <p
           className="mt-3 text-sm"
-          style={{ color: "var(--scheme-page-text-muted)" }}
+          style={{ color: "var(--area-page-muted)" }}
         >
           No event was found for this URL. Try the{" "}
           <NextLink className="underline cursor-pointer" href="/">
@@ -407,15 +409,25 @@ export default function Event({
     });
   }
   
+  // Passes beside a dot grid (see EventTicketOptionsSection) need a little more room than the usual page.
+  const wideLayout = isPassOnlyPricingTable(
+    event.pricing_table,
+    Object.values(event.items || {}).filter((item): item is ItemType => Boolean(item)),
+  );
+
   return (
-    <div className="w-full" id="event-page">
+    <div
+      className="w-full"
+      id="event-page"
+      style={{ "--event-page-width": wideLayout ? "88rem" : "80rem" } as CSSProperties}
+    >
       {/* <div>{JSON.stringify(event, null, 2)}</div> */}
-      <style dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
+      <style data-theme-preview-event={organisationTheme.previewEventTheme} dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
       <div
         className="min-h-screen"
         style={{
-          backgroundColor: "var(--scheme-page-bg-start)",
-          color: "var(--scheme-page-text)",
+          backgroundColor: "var(--area-page)",
+          color: "var(--area-page-text)",
         }}
       >
         {process.env.NODE_ENV === "development" ? (
@@ -432,18 +444,18 @@ export default function Event({
 
         {previousEventKsuid ? (
           <div className="mt-10 w-full p-0 ">
-            <div className=" inset-0 z-10 opacity-50 mx-auto max-w-7xl">
-              <h2 className=" inline text-lg font-bold z-40 bg-black text-white rounded px-4 pt-2 pb-4">Our last event</h2>
+            <div className=" inset-0 z-10 opacity-50 mx-auto max-w-[var(--event-page-width,80rem)]">
+              <h2 className=" inline text-lg font-bold z-40 bg-(--area-section-alt) text-(--area-section-alt-text) rounded px-4 pt-2 pb-4">Our last event</h2>
             </div>
 
             <MediaFilmStrip
               orgSlug={org.organisation}
               previousEventKsuid={previousEventKsuid}
             />
-            <div className="py-0 -z-10 opacity-50 mx-auto max-w-7xl">
+            <div className="py-0 -z-10 opacity-50 mx-auto max-w-[var(--event-page-width,80rem)]">
               <NextLink
                 href={`/events/${previousEventKsuid}/media`}
-                className="inline-block text-lg font-bold z-40 bg-black text-white rounded-b px-4 py-2 m-0"
+                className="inline-block text-lg font-bold z-40 bg-(--area-section-alt) text-(--area-section-alt-text) rounded-b px-4 py-2 m-0"
               >
                 View all previous event photos
               </NextLink>
@@ -451,29 +463,29 @@ export default function Event({
           </div>
         ) : null}
 
-        <main className="mx-auto mt-10 w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        <main className="mx-auto mt-10 w-full max-w-[var(--event-page-width,80rem)] px-4 pb-16 sm:px-6 lg:px-8">
           {hasEventPassed ? (
             <div className="w-full max-w-4xl px-4 py-12 mx-auto">
               <div
                 className="text-center rounded-xl"
                 style={{
-                  background: "var(--highlight-color)",
-                  color: "#fff",
+                  background: "var(--area-section-main)",
+                  color: "var(--area-section-main-text)",
                   padding: "2.5rem 2rem"
                 }}
               >
-                <h1 className="text-4xl font-bold mb-4" style={{ color: "#fff" }}>
+                <h1 className="text-4xl font-bold mb-4">
                   Event Concluded
                 </h1>
-                <p className="text-lg mb-8" style={{ color: "#fff", opacity: 0.92 }}>
+                <p className="text-lg mb-8" style={{ color: "var(--area-section-main-muted)" }}>
                   This event has already taken place. Check out photos from the event below.
                 </p>
                 <NextLink
                   href={`/events/${eventKsuid}/media`}
                   className="inline-block px-8 py-3 font-semibold rounded-lg transition-colors mb-12"
                   style={{
-                    background: "#fff",
-                    color: "var(--highlight-color)",
+                    background: "var(--brand-primary)",
+                    color: "var(--brand-primary-text)",
                   }}
                 >
                   View Event Photos
@@ -502,11 +514,11 @@ export default function Event({
               <section className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
                 <div
                   className="p-6"
-                  style={{ color: "var(--scheme-surface-text)" }}
+                  style={{ color: "var(--area-page-text)" }}
                 >
                   <p
                     className="text-xs font-semibold uppercase tracking-[0.28em]"
-                    style={{ color: "var(--scheme-surface-muted)" }}
+                    style={{ color: "var(--area-page-muted)" }}
                   >
                     About this event
                   </p>
@@ -514,16 +526,16 @@ export default function Event({
                     What you&apos;re booking
                   </h2>
                   <div
-                    className="prose mt-6 max-w-none prose-headings:font-black prose-li:mb-0 [&_li_p]:my-1 [&_mark]:bg-[var(--highlight-color)] [&_mark]:text-[var(--scheme-page-bg-start)]"
+                    className="prose mt-6 max-w-none prose-headings:font-black prose-li:mb-0 [&_li_p]:my-1 [&_mark]:bg-[var(--brand-accent)] [&_mark]:text-[var(--brand-accent-text)]"
                     style={
                       {
-                        color: "var(--scheme-surface-text)",
-                        "--tw-prose-body": "var(--scheme-surface-text)",
-                        "--tw-prose-headings": "var(--scheme-prose-strong)",
-                        "--tw-prose-links": "var(--scheme-prose-links)",
-                        "--tw-prose-bold": "var(--scheme-prose-strong)",
-                        "--tw-prose-bullets": "var(--highlight-color)",
-                        "--tw-prose-counters": "var(--scheme-surface-muted)",
+                        color: "var(--area-page-text)",
+                        "--tw-prose-body": "var(--area-page-text)",
+                        "--tw-prose-headings": "var(--area-page-text)",
+                        "--tw-prose-links": "var(--brand-primary-on-page)",
+                        "--tw-prose-bold": "var(--area-page-text)",
+                        "--tw-prose-bullets": "var(--brand-accent-on-page)",
+                        "--tw-prose-counters": "var(--area-page-muted)",
                       } as CSSProperties
                     }
                     dangerouslySetInnerHTML={{ __html: eventDescription }}
@@ -531,7 +543,7 @@ export default function Event({
                   <div className="mt-8 px-5 py-4">
                     <p
                       className="text-xs font-semibold uppercase tracking-[0.24em]"
-                      style={{ color: "var(--scheme-surface-muted)" }}
+                      style={{ color: "var(--area-page-muted)" }}
                     >
                       Schedule
                     </p>
@@ -545,14 +557,14 @@ export default function Event({
                     {isDateTbc ? (
                       <p
                         className="text-sm"
-                        style={{ color: "var(--scheme-surface-muted)" }}
+                        style={{ color: "var(--area-page-muted)" }}
                       >
                         Ends TBC
                       </p>
                     ) : endDate ? (
                       <p
                         className="text-sm"
-                        style={{ color: "var(--scheme-surface-muted)" }}
+                        style={{ color: "var(--area-page-muted)" }}
                       >
                         Ends {format(endDate, "h:mmaaa")}
                       </p>
@@ -562,12 +574,12 @@ export default function Event({
 
                 <div
                   className="p-3"
-                  style={{ color: "var(--scheme-surface-text)" }}
+                  style={{ color: "var(--area-page-text)" }}
                 >
                   <div className="px-3 pb-5">
                     <p
                       className="text-xs font-semibold uppercase tracking-[0.24em]"
-                      style={{ color: "var(--scheme-surface-muted)" }}
+                      style={{ color: "var(--area-page-muted)" }}
                     >
                       Venue
                     </p>
@@ -577,7 +589,7 @@ export default function Event({
                     {event.location?.address ? (
                       <p
                         className="mt-2 whitespace-pre-line text-sm leading-6"
-                        style={{ color: "var(--scheme-surface-muted)" }}
+                        style={{ color: "var(--area-page-muted)" }}
                       >
                         {event.location.address}
                       </p>
@@ -591,8 +603,8 @@ export default function Event({
                         className="flex h-[320px] w-full items-center justify-center rounded-md border text-sm font-medium"
                         style={{
                           background: "#fff",
-                          borderColor: "var(--scheme-surface-muted)",
-                          color: "var(--scheme-surface-muted)",
+                          borderColor: "var(--area-page-muted)",
+                          color: "var(--area-page-muted)",
                         }}
                       >
                         Map Placeholder (lat: {event.location.lat}, lng: {event.location.lng})
@@ -603,7 +615,7 @@ export default function Event({
                   ) : (
                     <div
                       className="flex h-[320px] items-center justify-center text-sm"
-                      style={{ color: "var(--scheme-surface-muted)" }}
+                      style={{ color: "var(--area-page-muted)" }}
                     >
                       Venue map unavailable
                     </div>
@@ -616,14 +628,14 @@ export default function Event({
                         target="_blank"
                         rel="noreferrer"
                         className="cursor-pointer text-sm font-semibold underline underline-offset-4"
-                        style={{ color: "var(--highlight-color)" }}
+                        style={{ color: "var(--brand-primary-on-page)" }}
                       >
                         Get directions
                       </a>
                     ) : (
                       <p
                         className="text-sm"
-                        style={{ color: "var(--scheme-surface-muted)" }}
+                        style={{ color: "var(--area-page-muted)" }}
                       >
                         Directions will appear once a venue location is available.
                       </p>

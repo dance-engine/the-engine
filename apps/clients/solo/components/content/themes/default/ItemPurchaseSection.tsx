@@ -6,11 +6,12 @@ import type { SectionProps } from "../types";
 import PlainOrRichText from "../PlainOrRichText";
 import { HeadingText } from "../HeadingText";
 import { Eyebrow } from "../Eyebrow";
-import { defaultEyebrow, defaultPrimaryButton } from "./styles";
+import { isSoldOnItsOwn } from "@dance-engine/ui/event/lib/eventPricing";
+import { defaultEyebrow, defaultPrimaryButton, cardArea } from "./styles";
 
 // One of the org's items as a purchase card, beside the section's own text (label, heading, body) selling it.
 // The card is the item as Dance Engine has it (name, description, prices), loaded on the server.
-// With no heading or body the card is shown on its own, centred. Items that aren't live (or no longer exist) render nothing.
+// With no heading or body the card is shown on its own, centred. Items that aren't live, aren't sold on their own (or no longer exist) render nothing.
 export default function ItemPurchaseSection(props: SectionProps<"itemPurchaseSection">) {
   return ItemPurchaseLayout(props);
 }
@@ -53,9 +54,9 @@ export async function ItemPurchaseLayout(
   ) : titles;
 
   const card = (
-    <div className={`w-full max-w-md rounded-2xl bg-white p-8 text-center text-slate-900 shadow-lg ring-1 ring-slate-900/5 ${cardDecoration ? "relative" : ""}`}>
+    <div className={`w-full max-w-md rounded-2xl bg-[var(--org-custom-surface-light,var(--color-white))] ${cardArea} text-(--area-text,var(--color-slate-900)) p-8 text-center shadow-lg ring-1 ring-(--area-border,rgb(15_23_42/0.05)) ${cardDecoration ? "relative" : ""}`}>
       <h3 className="text-2xl font-bold">{item.name}</h3>
-      {item.description && <p className="mt-3 whitespace-pre-line text-slate-600">{item.description}</p>}
+      {item.description && <p className="mt-3 whitespace-pre-line text-(--area-muted,var(--color-slate-600))">{item.description}</p>}
       <div className="mt-6">
         <ItemPurchaseCard item={item} org={org} buttonLabel={section.buttonLabel || "Buy now"} buttonClassName={defaultPrimaryButton} />
       </div>
@@ -93,8 +94,9 @@ export async function getPublicCatalogueItem(organisation: string, ksuid: string
       { next: { revalidate: 60 } },
     );
     if (!response.ok) return null;
-    const data = (await response.json()) as { item?: PurchasableItem | null };
-    return data.item?.ksuid ? data.item : null;
+    const data = (await response.json()) as { item?: (PurchasableItem & { not_purchaseable?: boolean }) | null };
+    // An item that isn't sold on its own (or costs £0) can't be bought from a card.
+    return data.item?.ksuid && isSoldOnItsOwn(data.item) ? data.item : null;
   } catch {
     return null;
   }

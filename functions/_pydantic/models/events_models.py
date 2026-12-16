@@ -27,6 +27,82 @@ class EventThemeObject(BaseModel):
     colour_background_light: Optional[str] = None
     colour_surface_light: Optional[str] = None
     colour_surface_dark: Optional[str] = None
+    palette_version: Optional[int] = Field(
+        None,
+        description='2 when the theme uses the palette fields; the older colour_background_* and colour_surface_* fields are then ignored',
+    )
+    colour_accent: Optional[str] = Field(
+        None,
+        description='Accent colour: thin lines and small marks (rules, bullets, highlighted text)',
+    )
+    colour_page: Optional[str] = Field(None, description='Page background colour')
+    colour_card: Optional[str] = Field(
+        None, description='Colour of cards and panels on the page'
+    )
+    colour_section_main: Optional[str] = Field(
+        None,
+        description='Colour of the prominent bands: hero, events list, call to action, footer',
+    )
+    colour_section_alt: Optional[str] = Field(
+        None, description='Colour of the other bands: callouts and labels'
+    )
+    colour_header: Optional[str] = Field(
+        None,
+        description='Colour of the band at the top of the site, behind the logo (the alternate section colour if not set)',
+    )
+    colour_primary_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_primary'
+    )
+    colour_secondary_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_secondary'
+    )
+    colour_accent_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_accent'
+    )
+    colour_page_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_page'
+    )
+    colour_card_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_card'
+    )
+    colour_section_main_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_section_main'
+    )
+    colour_section_alt_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_section_alt'
+    )
+    colour_header_dark: Optional[str] = Field(
+        None, description='Optional dark-mode value for colour_header'
+    )
+
+
+class PricingTableHeadingObject(BaseModel):
+    key: str = Field(
+        ...,
+        description="Readable id items use to sit in this column or row, e.g. 'saturday'. Made from the title when created and never changed, so renaming the title doesn't move items.",
+    )
+    title: str = Field(
+        ..., description="What editors and customers see, e.g. 'Saturday 13th'"
+    )
+
+
+class PricingTableObject(BaseModel):
+    enabled: Optional[bool] = Field(
+        True,
+        description='When false the event shows its items as a list, but the table is kept for later',
+    )
+    column_title: Optional[str] = Field(
+        None, description="Heading for the columns as a whole, e.g. 'Day'"
+    )
+    row_title: Optional[str] = Field(
+        None, description="Heading for the rows as a whole, e.g. 'Type'"
+    )
+    columns: Optional[List[PricingTableHeadingObject]] = Field(
+        None, description='The columns in display order'
+    )
+    rows: Optional[List[PricingTableHeadingObject]] = Field(
+        None, description='The rows in display order'
+    )
 
 
 class Status(Enum):
@@ -79,6 +155,7 @@ class EventObject(BaseModel):
         description="How many times people followed this external event's link. Counted by the API, never set by clients.",
     )
     theme: Optional[EventThemeObject] = None
+    pricing_table: Optional[PricingTableObject] = None
     name: str = Field(..., description='The name of the event.', min_length=2)
     starts_at: Optional[datetime] = None
     ends_at: Optional[datetime] = None
@@ -122,6 +199,7 @@ class EventObjectPublic(BaseModel):
         description="Button text for external_tickets events, e.g. 'Book on Fatsoma'.",
     )
     theme: Optional[EventThemeObject] = None
+    pricing_table: Optional[PricingTableObject] = None
     entity_type: Optional[str] = None
     name: str = Field(..., description='The name of the event.', min_length=2)
     starts_at: datetime

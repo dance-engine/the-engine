@@ -48,12 +48,12 @@ export default function EventFactsPanel({
         : "Time TBC";
 
   return (
-    <section className="relative z-10 mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+    <section className="relative z-10 mx-auto w-full max-w-[var(--event-page-width,80rem)] px-4 sm:px-6 lg:px-8">
       <div
         className="grid gap-6 p-4 md:grid-cols-[1.5fr_0.8fr] md:p-6"
         style={{
           backgroundColor: "transparent",
-          color: "var(--scheme-panel-text)",
+          color: "var(--area-page-text)",
         }}
       >
         <div className="grid gap-4">
@@ -61,13 +61,13 @@ export default function EventFactsPanel({
             className={factCardClasses}
             style={{ borderColor: "transparent" }}
           >
-            <div className="rounded-full bg-[var(--accent-color)] p-3 text-[var(--scheme-panel-text)]">
+            <div className="rounded-full bg-[var(--brand-accent)] p-3 text-[var(--brand-accent-text)]">
               <CalendarIcon className="h-8 w-8" />
             </div>
             <div>
               <p
                 className="text-xs font-semibold uppercase tracking-[0.26em]"
-                style={{ color: "var(--scheme-panel-muted)" }}
+                style={{ color: "var(--area-card-muted)" }}
               >
                 Date and time
               </p>
@@ -76,7 +76,7 @@ export default function EventFactsPanel({
                   <div>
                     <p
                       className="shrink-0 text-xs font-semibold uppercase tracking-wide"
-                      style={{ color: "var(--scheme-panel-muted)" }}
+                      style={{ color: "var(--area-card-muted)" }}
                     >
                       Starts
                     </p>
@@ -90,7 +90,7 @@ export default function EventFactsPanel({
                   <div>
                     <p
                       className="shrink-0 text-xs font-semibold uppercase tracking-wide"
-                      style={{ color: "var(--scheme-panel-muted)" }}
+                      style={{ color: "var(--area-page-muted)" }}
                     >
                       Ends
                     </p>
@@ -115,13 +115,13 @@ export default function EventFactsPanel({
             className={factCardClasses}
             style={{ borderColor: "transparent" }}
           >
-            <div className="rounded-full bg-[var(--accent-color)] p-3 text-[var(--scheme-panel-text)]">
+            <div className="rounded-full bg-[var(--brand-accent)] p-3 text-[var(--brand-accent-text)]">
               <MapPinIcon className="h-8 w-8" />
             </div>
             <div>
               <p
                 className="text-xs font-semibold uppercase tracking-[0.26em]"
-                style={{ color: "var(--scheme-panel-muted)" }}
+                style={{ color: "var(--area-page-muted)" }}
               >
                 Venue
               </p>
@@ -131,7 +131,7 @@ export default function EventFactsPanel({
               {event.location?.address ? (
                 <p
                   className="text-sm whitespace-pre-line"
-                  style={{ color: "var(--scheme-panel-muted)" }}
+                  style={{ color: "var(--area-page-muted)" }}
                 >
                   {event.location.address}
                 </p>
@@ -144,7 +144,7 @@ export default function EventFactsPanel({
           <div className="hidden md:flex flex-col justify-start gap-3 p-5">
             <p
               className="text-xs font-semibold uppercase tracking-[0.28em]"
-              style={{ color: "var(--scheme-panel-muted)" }}
+              style={{ color: "var(--area-page-muted)" }}
             >
               Ready to book
             </p>
@@ -152,9 +152,9 @@ export default function EventFactsPanel({
               href={`#${bookingTargetId}`}
               className="inline-flex items-center justify-center gap-3 border px-5 py-4 text-base font-semibold transition"
               style={{
-                backgroundColor: "var(--highlight-color)",
-                borderColor: "var(--highlight-color)",
-                color: "var(--scheme-action-text)",
+                backgroundColor: "var(--brand-primary)",
+                borderColor: "var(--brand-primary)",
+                color: "var(--brand-primary-text)",
               }}
             >
               <TicketIcon className="h-5 w-5" />
@@ -166,22 +166,21 @@ export default function EventFactsPanel({
             <div
               className="w-full rounded-2xl border px-6 py-8"
               style={{
-                borderColor:
-                  "color-mix(in srgb, var(--scheme-panel-text) 20%, transparent)",
-                backgroundColor:
-                  "color-mix(in srgb, var(--accent-color) 10%, transparent)",
+                borderColor: "var(--area-card-border)",
+                backgroundColor: "var(--area-card)",
+                color: "var(--area-card-text)",
               }}
             >
               <p
                 className="text-xs font-semibold uppercase tracking-[0.28em]"
-                style={{ color: "var(--scheme-panel-muted)" }}
+                style={{ color: "var(--area-page-muted)" }}
               >
                 Waitlist
               </p>
               <h3 className="mt-2 text-2xl font-semibold">Tickets open soon</h3>
               <p
                 className="mt-3 text-sm"
-                style={{ color: "var(--scheme-panel-muted)" }}
+                style={{ color: "var(--area-page-muted)" }}
               >
                 Join the list and we will contact you as soon as tickets are live.
               </p>
@@ -189,8 +188,8 @@ export default function EventFactsPanel({
                 href="/join"
                 className="mt-6 inline-flex items-center justify-center rounded-lg px-5 py-2.5 text-sm font-semibold transition-opacity hover:opacity-90"
                 style={{
-                  backgroundColor: "var(--highlight-color)",
-                  color: "white",
+                  backgroundColor: "var(--brand-primary)",
+                  color: "var(--brand-primary-text)",
                 }}
               >
                 Let me know when tickets are available

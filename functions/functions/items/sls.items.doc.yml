@@ -229,6 +229,38 @@ endpoints:
             description: Internal server error.
           responseModels:
             application/json: "ErrorResponse"
+    LAYOUT:
+      summary: "Place Items in the Pricing Table"
+      description: "Sets which pricing table column and row each item sits in. Changes nothing else, so live items can be placed too. A null column or row takes the item out of the table."
+      tags:
+        - Items
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+        - name: event
+          description: Event slug or ID
+          schema:
+            type: string
+      requestBody:
+        description: "Each item's ksuid with its column and row keys"
+      requestModels:
+        application/json: "UpdateItemLayoutRequest"
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: Items placed.
+          responseModels:
+            application/json: "ItemListResponse"
+        - statusCode: 400
+          responseBody:
+            description: Invalid input, or an item isn't part of this event.
+        - statusCode: 500
+          responseBody:
+            description: Internal server error.
+          responseModels:
+            application/json: "ErrorResponse"
   catalogue:
     GETall:
       summary: "Catalogue: Get All Items"

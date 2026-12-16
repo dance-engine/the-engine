@@ -12,6 +12,7 @@ import {
   getPriceInCents,
   getPriceName,
   getStripePriceId,
+  isPassOnlyPricingTable,
   PriceTier,
 } from "./lib/eventPricing";
 import EventCheckoutSection from "./EventCheckoutSection";
@@ -61,7 +62,7 @@ function EventTicketingContent({
   discountCode?: string;
   discount?: DiscountPreview;
 }) {
-  const { selected, included, pricingTier } = usePassSelectorState();
+  const { selected, included, requested, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier } = usePassSelectorActions();
 
   const items = getAllItems(event);
@@ -89,6 +90,7 @@ function EventTicketingContent({
       .map((item) => item.ksuid),
   );
   const includedItemIds = new Set(included.flat());
+  const requestedItemIds = new Set(requested);
 
   const lineItems = [
     ...orderedBundles
@@ -124,6 +126,22 @@ function EventTicketingContent({
   const savings = Math.max(0, directPriceTotal - checkoutTotal);
   const highlightedPassLabel = highlightBundle?.name || "Tickets";
 
+  const checkout = (compact: boolean) => (
+    <EventCheckoutSection
+      org={org}
+      lineItems={lineItems}
+      checkoutTotal={checkoutTotal}
+      savings={savings}
+      highlightedPassLabel={highlightedPassLabel}
+      salesDisabled={salesDisabled}
+      discountCode={discountCode}
+      discount={discount}
+      compact={compact}
+    />
+  );
+  // Pass-only events show the order summary under the dot grid, beside the passes.
+  const passOnly = isPassOnlyPricingTable(event.pricing_table, items);
+
   return hasTicketItems ? (
     <div className="space-y-8">
       <EventTicketOptionsSection
@@ -134,6 +152,7 @@ function EventTicketingContent({
         selectedBundleIds={selectedBundleIds}
         selectedItemIds={selectedItemIds}
         includedItemIds={includedItemIds}
+        requestedItemIds={requestedItemIds}
         pricingTier={pricingTier}
         onToggleBundle={(bundle: BundleTypeExtended) =>
           toggleBundle(bundle, event.items || {})
@@ -143,18 +162,10 @@ function EventTicketingContent({
           setPricingTier(pricingTier === "student" ? "standard" : "student")
         }
         discount={discount}
+        checkout={passOnly ? checkout(true) : undefined}
       />
 
-      <EventCheckoutSection
-        org={org}
-        lineItems={lineItems}
-        checkoutTotal={checkoutTotal}
-        savings={savings}
-        highlightedPassLabel={highlightedPassLabel}
-        salesDisabled={salesDisabled}
-        discountCode={discountCode}
-        discount={discount}
-      />
+      {passOnly ? null : checkout(false)}
     </div>
   ) : null
 }

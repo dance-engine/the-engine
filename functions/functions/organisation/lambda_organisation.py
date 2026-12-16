@@ -65,9 +65,12 @@ def update_organisation(request_data: UpdateOrganisationRequest, organisation_sl
             theme_model = OrganisationThemeModel.model_validate({
                 **org_data.theme.model_dump(mode="json", exclude_unset=True),
                 "organisation": organisation_slug,
+                "created_at": current_time,
                 "updated_at": current_time
             })
-            theme_response = theme_model.upsert(table, ["created_at"])
+            # Only the fields sent are written, and a field sent as null is removed, so the theme editor can
+            # clear a colour. Fields not sent (e.g. the pre-palette colours) are left as they are.
+            theme_response = theme_model.upsert(table, ["created_at"], explicit_fields_only=True)
 
         org_response = org_model.upsert(table, ["organisation", "created_at"])
 
@@ -201,9 +204,11 @@ def eventbridge_handler(event, context):
         theme_model = OrganisationThemeModel.model_validate({
             **theme_data,
             "organisation": organisation_slug,
+            "created_at": current_time,
             "updated_at": current_time,
         })
-        theme_response = theme_model.upsert(core_table, ["created_at"])
+        # Matches the org table: colours cleared in the theme editor (null here) are removed from the copy too.
+        theme_response = theme_model.upsert(core_table, ["created_at"], explicit_fields_only=True)
         if not theme_response.success:
             raise RuntimeError(theme_response.error or "Failed to upsert organisation theme")
 

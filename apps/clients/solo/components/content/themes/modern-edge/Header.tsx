@@ -1,22 +1,22 @@
 import Link from "next/link";
 import TopLevelNavigation from "@/components/header/TopLevelNavigation";
 import type { NavigationColours } from "@/components/header/TopLevelNavigation";
-import { getOrganisationTheme, readableText } from "@dance-engine/ui/event/lib/organisationTheme";
 import type { HeaderProps } from "../types";
+import { headerBackground, headerText } from "../default/styles";
 
 // Menu colours come from the org's theme in the core app (Settings → Theme):
 // secondary is the menu bar; primary is for interaction (the hover block and the mobile menu button).
-// Text picks white or near-black for contrast. Orgs without theme colours get the shared defaults
-// from getOrganisationTheme.
-function menuColours(org: HeaderProps["org"]): NavigationColours {
-  const { primary, secondary } = getOrganisationTheme(org);
+// Text picks white or near-black for contrast. Orgs without theme colours get the shared defaults.
+// They're the --org-color-* variables (always set, on the org-colours element around the header), so the
+// core theme editor's preview can change them as colours are picked.
+function menuColours(): NavigationColours {
   return {
-    background: secondary,
-    text: readableText(secondary),
-    hoverBackground: primary,
-    hoverText: readableText(primary),
-    buttonBackground: primary,
-    buttonText: readableText(primary),
+    background: "var(--org-color-secondary)",
+    text: "var(--org-color-secondary-text)",
+    hoverBackground: "var(--org-color-primary)",
+    hoverText: "var(--org-color-primary-text)",
+    buttonBackground: "var(--org-color-primary)",
+    buttonText: "var(--org-color-primary-text)",
   };
 }
 
@@ -29,12 +29,12 @@ function menuColours(org: HeaderProps["org"]): NavigationColours {
 // Keep the two skew-y values in sync.
 export default function Header({ org, links }: HeaderProps) {
   return (
-    <header className="relative z-30 w-full text-white">
+    <header className={`relative z-30 w-full ${headerText}`}>
       <div className="relative flex justify-center">
         {/* Extends upwards (-top-[10vw]) so the skew never pulls the top edge into view. */}
         {/* -bottom-1 runs the black 4px under the menu, so the menu's anti-aliased top edge
             blends into black instead of showing a light seam. */}
-        <div aria-hidden="true" className="absolute inset-x-0 -top-[10vw] -bottom-1 origin-right -skew-y-[2.5deg] bg-black" />
+        <div aria-hidden="true" className={`absolute inset-x-0 -top-[10vw] -bottom-1 origin-right -skew-y-[2.5deg] ${headerBackground}`} />
         <div className="relative max-w-6xl w-full px-4 uppercase font-black md:px-0 py-3">
           {/* The skew drops the band's bottom edge by (distance from the right) × tan(2.5deg) under the
               logo, while its top stays off-screen. Moving the logo down by half that drop centres it
@@ -50,7 +50,7 @@ export default function Header({ org, links }: HeaderProps) {
       {/* Desktop only: on mobile the menu is an absolutely positioned button + dropdown, so it stays upright. */}
       {links.length > 0 && (
         <div className="md:origin-right md:-skew-y-[2.5deg]">
-          <TopLevelNavigation links={links} colours={menuColours(org)} textSizeClassName="text-base md:text-lg"
+          <TopLevelNavigation links={links} colours={menuColours()} textSizeClassName="text-base md:text-lg"
             // Undo the wrapper's skew, then rotate by the same angle, so the words are written along the
             // slope without being distorted. One transform list keeps the order exact (skew-y-* and
             // rotate-* are separate CSS properties and would apply the other way round).

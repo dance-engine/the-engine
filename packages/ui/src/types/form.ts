@@ -139,6 +139,8 @@ export interface DynamicFormProps<T extends ZodObject<ZodRawShape>> {
   resolverSchema?: ZodTypeAny;
   metadata?: MetaData;
   onSubmit: (data: FieldValues) => void;
+  /** A second save button beside Save, e.g. "Save and add another": validated and submitted the same way, then passed to its own handler. */
+  secondarySubmit?: { label: string; onSubmit: (data: FieldValues) => void };
   onValuesChange?: (context: {
     values: FieldValues;
     dirtyFields: Partial<Record<string, unknown>>;

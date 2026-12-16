@@ -8,7 +8,7 @@ import { HeadingText } from "../HeadingText";
 import { Eyebrow } from "../Eyebrow";
 import VideoEmbed, { sectionVideoUrl } from "../VideoEmbed";
 import SectionButtons from "../SectionButtons";
-import { defaultEyebrow, defaultOutlineButton, defaultPrimaryButton } from "./styles";
+import { defaultEyebrow, defaultOutlineButton, defaultPrimaryButton, cardArea, areaText, areaProse } from "./styles";
 
 /** The classes for a section's "Primary" and "Secondary" buttons. */
 export type ButtonStyles = { primary: string; secondary: string };
@@ -108,7 +108,7 @@ export function ImageTextLayout(
   } as const;
 
   return (
-    <section className={compact ? "h-full bg-(--section-bg,var(--color-slate-50)) p-6" : `bg-(--section-bg,var(--color-slate-50)) px-6 py-14 sm:px-10 ${overhangSpace}`}>
+    <section className={compact ? `h-full bg-(--section-bg,var(--org-custom-surface-light,var(--color-slate-50))) ${cardArea} ${areaText} p-6` : `bg-(--section-bg,var(--org-custom-surface-light,var(--color-slate-50))) ${cardArea} ${areaText} px-6 py-14 sm:px-10 ${overhangSpace}`}>
       <div className={`mx-auto grid max-w-6xl items-start ${compact ? "gap-6" : stacked ? "gap-10" : `gap-10 ${columns} ${alignText}`}`}>
         {videoSrc ? (
           <VideoEmbed src={videoSrc} title={section.heading} className={`rounded-2xl ${imageOrder} ${overhang}`} />
@@ -129,7 +129,7 @@ export function ImageTextLayout(
             </a>
           )
         )}
-        <div className={`prose prose-slate ${stacked ? "max-w-none" : ""} ${textOrder}`}>
+        <div className={`${areaProse} ${stacked ? "max-w-none" : ""} ${textOrder}`}>
           <Eyebrow section={section} className={defaultEyebrow} />
           {section.heading && <h2 className="!mt-0"><HeadingText section={section} /></h2>}
           {section.body && <PortableText value={section.body} />}

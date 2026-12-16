@@ -5,6 +5,7 @@ import { useOrgContext } from "@dance-engine/utils/OrgContext";
 import { useAuth } from '@clerk/nextjs'
 import Spinner from "@dance-engine/ui/general/Spinner";
 import { IoCloudOffline } from "react-icons/io5";
+import { MdCheckCircle, MdPublish, MdSync, MdUnpublished } from "react-icons/md";
 import { CorsError } from "@dance-engine/utils/clerkSWR";
 import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import dynamic from "next/dynamic";
@@ -13,6 +14,49 @@ import { useLayoutSearch } from "../../../components/LayoutSearchContext";
 const BasicList = dynamic(() => import('@dance-engine/ui/list/BasicList'), {
   ssr: false,
 });
+
+type StatusAction = "set-live" | "set-draft" | "live";
+
+const statusActionStyles: Record<StatusAction, { className: string; icon: React.ReactNode; label: string }> = {
+  // Publishing is the main thing to do with a draft: brand colour.
+  "set-live": { className: "bg-cerise-on-light text-white hover:opacity-90", icon: <MdPublish className="h-4 w-4" />, label: "Set Live" },
+  // Taking something off sale: amber, as a caution.
+  "set-draft": { className: "bg-amber-500 text-amber-950 hover:bg-amber-400", icon: <MdUnpublished className="h-4 w-4" />, label: "Set Draft" },
+  // Already live and can't go back: a green badge rather than a button.
+  "live": {
+    className: "bg-green-100 text-green-800 ring-1 ring-inset ring-green-600/30 dark:bg-green-500/15 dark:text-green-300 dark:ring-green-400/30",
+    icon: <MdCheckCircle className="h-4 w-4" />,
+    label: "Live",
+  },
+};
+
+/** The publish control on a bundle or item row: colour and icon show what it does (or that it's live). */
+const StatusActionButton = ({
+  action,
+  pending,
+  onClick,
+  title,
+}: {
+  action: StatusAction;
+  pending: boolean;
+  onClick?: () => void;
+  title?: string;
+}) => {
+  const style = statusActionStyles[action];
+  const isBadge = action === "live";
+  return (
+    <button
+      type="button"
+      className={`flex items-center justify-center gap-1 rounded px-2 py-1.5 z-0 text-xs font-semibold leading-none disabled:opacity-60 ${style.className} ${isBadge ? "cursor-default" : ""}`}
+      onClick={onClick}
+      disabled={pending || isBadge}
+      title={title}
+    >
+      {pending ? <MdSync className="h-4 w-4 animate-spin" /> : style.icon}
+      <span>{pending ? "Saving…" : style.label}</span>
+    </button>
+  );
+};
 
 interface BundlesClientProps {
   ksuid: string;
@@ -33,6 +77,7 @@ const PageBundlesClient = ({ ksuid }: BundlesClientProps) => {
   const [bundles, setBundles] = useState<BundleTypeExtended[]>([]);
   const [items, setItems] = useState<ItemType[]>([]);
   const [pendingActionByRecord, setPendingActionByRecord] = useState<Record<string, boolean>>({});
+  const [actionError, setActionError] = useState<string | null>(null);
 
   useEffect(() => {
     if (eventData?.event) {
@@ -67,6 +112,7 @@ const PageBundlesClient = ({ ksuid }: BundlesClientProps) => {
         : { [entityType]: [recordKsuid] }
 
       setPendingActionByRecord((previous) => ({ ...previous, [recordKsuid]: true }))
+      setActionError(null)
 
       try {
         const response = await fetch(requestUrl, {
@@ -79,6 +125,10 @@ const PageBundlesClient = ({ ksuid }: BundlesClientProps) => {
         })
 
         if (!response.ok) {
+          // The API says why (e.g. an item sold on its own needs a price): show that.
+          const result = await response.json().catch(() => ({}))
+          const reason = result?.failed_items?.[0]?.reason || result?.message
+          setActionError(`${String(record?.name || 'This')} couldn't be ${isLive ? 'set to draft' : 'made live'}: ${reason || `the server said ${response.status}`}`)
           throw new Error(`Status toggle failed with status ${response.status}`)
         }
 
@@ -102,14 +152,11 @@ const PageBundlesClient = ({ ksuid }: BundlesClientProps) => {
       const isPending = Boolean(pendingActionByRecord[recordKsuid])
 
       return (
-        <button
-          type="button"
-          className="text-white flex items-center justify-center gap-1 bg-dark-background px-1.5 py-1.5 rounded z-0 disabled:opacity-60"
+        <StatusActionButton
+          action={isLive ? "set-draft" : "set-live"}
+          pending={isPending}
           onClick={() => toggleLiveState('bundles', record)}
-          disabled={isPending}
-        >
-          <span className="text-xs font-medium leading-none">{isPending ? 'Saving...' : isLive ? 'Set Draft' : 'Set Live'}</span>
-        </button>
+        />
       )
     },
     [pendingActionByRecord, toggleLiveState]
@@ -123,18 +170,13 @@ const PageBundlesClient = ({ ksuid }: BundlesClientProps) => {
       const status = String(record?.status || 'draft').toLowerCase()
       const isLive = status === 'live'
       const isPending = Boolean(pendingActionByRecord[recordKsuid])
-      const disabled = isPending || isLive
-
       return (
-        <button
-          type="button"
-          className="text-white flex items-center justify-center gap-1 bg-dark-background px-1.5 py-1.5 rounded z-0 disabled:opacity-60"
+        <StatusActionButton
+          action={isLive ? "live" : "set-live"}
+          pending={isPending}
           onClick={() => toggleLiveState('items', record)}
-          disabled={disabled}
           title={isLive ? 'Items currently support publish from draft to live only.' : undefined}
-        >
-          <span className="text-xs font-medium leading-none">{isPending ? 'Saving...' : isLive ? 'Live' : 'Set Live'}</span>
-        </button>
+        />
       )
     },
     [pendingActionByRecord, toggleLiveState]
@@ -163,6 +205,12 @@ const PageBundlesClient = ({ ksuid }: BundlesClientProps) => {
 
   return (
     <div className="w-full space-y-8">
+      {actionError ? (
+        <div role="alert" className="mx-4 lg:mx-8 flex items-start justify-between gap-4 rounded-md bg-red-50 px-4 py-3 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-200">
+          <span>{actionError}</span>
+          <button type="button" className="font-semibold underline" onClick={() => setActionError(null)}>Dismiss</button>
+        </div>
+      ) : null}
       {/* Bundles Section */}
       <div className="space-y-4">
         <h2 className="text-lg font-semibold text-gray-900 dark:text-white px-4 lg:px-8">Bundles ({bundles.length})</h2>

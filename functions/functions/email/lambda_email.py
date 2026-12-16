@@ -1,6 +1,7 @@
 ## python libraries
 import os
 import json
+import re
 import boto3 # not a python library but is included in lambda without need to install it
 import logging
 import sys
@@ -36,10 +37,110 @@ BREVO_API_KEY = os.environ.get('BREVO_API_KEY') or (_ for _ in ()).throw(KeyErro
 ORG_TABLE_NAME_TEMPLATE = os.environ.get('ORG_TABLE_NAME_TEMPLATE') or (_ for _ in ()).throw(KeyError("Environment variable 'ORG_TABLE_NAME_TEMPLATE' not found"))
 MAILDEV_IP = os.environ.get('MAILDEV_IP', "localhost")
 
-def _default_branding_params():
+def _theme_as_dict(theme):
+    if theme is None:
+        return {}
+    if hasattr(theme, "model_dump"):
+        return theme.model_dump(mode="json", exclude_none=True)
+    return theme if isinstance(theme, dict) else {}
+
+# The theme palette (core → Theme), as in packages/ui/src/theme/palette.ts: keep the two in step.
+PALETTE_VERSION = 2
+PALETTE_ROLES = ["primary", "secondary", "accent", "page", "card", "section_main", "section_alt", "header"]
+# Themes saved before the palette (no palette_version) are read through these; the first name found wins.
+LEGACY_PALETTE_FIELDS = {
+    "colour_primary": "primary",
+    "colour_secondary": "secondary",
+    "colour_background_light": "page",
+    "colour_background_alt": "page",
+    "colour_surface_light": "card",
+    "colour_background_dark": "section_main",
+    "colour_background": "section_main",
+    "colour_surface_dark": "section_alt",
+}
+
+def _normalise_hex(value):
+    if not isinstance(value, str):
+        return None
+    value = value.strip()
+    value = value if value.startswith("#") else f"#{value}"
+    if re.fullmatch(r"#[0-9a-fA-F]{3}", value):
+        value = "#" + "".join(c * 2 for c in value[1:])
+    return value.lower() if re.fullmatch(r"#[0-9a-fA-F]{6}", value) else None
+
+def _resolve_palette(theme: dict) -> dict:
+    """The light-mode colours a stored theme sets, by palette role (only the ones set)."""
+    palette = {}
+    if (theme.get("palette_version") or 0) >= PALETTE_VERSION:
+        for role in PALETTE_ROLES:
+            value = _normalise_hex(theme.get(f"colour_{role}"))
+            if value:
+                palette[role] = value
+        return palette
+    for field, role in LEGACY_PALETTE_FIELDS.items():
+        value = _normalise_hex(theme.get(field))
+        if value and role not in palette:
+            palette[role] = value
+    return palette
+
+def _readable_text(hex_colour: str) -> str:
+    """White or near-black, whichever contrasts more with the colour (same as readableText in the site)."""
+    def channel(c):
+        c = c / 255
+        return c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4
+    def luminance(h):
+        r, g, b = (int(h[i:i + 2], 16) for i in (1, 3, 5))
+        return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b)
+    def contrast(a, b):
+        la, lb = luminance(a), luminance(b)
+        return (max(la, lb) + 0.05) / (min(la, lb) + 0.05)
+    return "#ffffff" if contrast("#ffffff", hex_colour) >= contrast("#0f172a", hex_colour) else "#0f172a"
+
+def _email_branding_params(organisation_settings: OrganisationModel, event_theme=None, event_logo_url=None):
+    organisation_theme = _theme_as_dict(getattr(organisation_settings, "theme", None))
+    event_theme = _theme_as_dict(event_theme)
+
+    inherit_organisation_theme = event_theme.get("inherit_organisation_theme", True)
+    # Each side is resolved on its own (either may still be in the pre-palette format), then the event's
+    # colours win and the organisation fills the rest unless the event turns inheriting off.
+    palette = dict(_resolve_palette(organisation_theme)) if inherit_organisation_theme else {}
+    palette.update(_resolve_palette(event_theme))
+
+    # Email templates consume css_vars: the palette as --brand-* / --area-* with a readable "-text" partner,
+    # and the older --org-color-* names templates already use. Then any custom CSS for the theme.
+    legacy_names = {
+        "primary": "--org-color-primary",
+        "secondary": "--org-color-secondary",
+        "page": "--org-color-background-light",
+        "section_main": "--org-color-background-dark",
+        "card": "--org-color-surface-light",
+        "section_alt": "--org-color-surface-dark",
+    }
+    declarations = []
+    for role in PALETTE_ROLES:
+        value = palette.get(role)
+        if not value:
+            continue
+        group = "brand" if role in ("primary", "secondary", "accent") else "area"
+        name = f"--{group}-{role.replace('_', '-')}"
+        declarations.append(f"{name}: {value};")
+        declarations.append(f"{name}-text: {_readable_text(value)};")
+        if role in legacy_names:
+            declarations.append(f"{legacy_names[role]}: {value};")
+    css_vars = ""
+    if declarations:
+        css_vars = ":root { " + " ".join(declarations) + " }"
+
+    custom_css = event_theme.get("css_vars") if (event_theme.get("css_vars") or "").strip() else None
+    if not custom_css and inherit_organisation_theme:
+        custom_css = organisation_theme.get("css_vars")
+    if custom_css:
+        css_vars = f"{css_vars}\n{custom_css}" if css_vars else custom_css
+
     return {
-        "brand_background_colour": "000",
-        "brand_logo_url": ""
+        "css_vars": css_vars,
+        "brand_name": getattr(organisation_settings, "name", "Dance Engine Ticketing"),
+        "brand_logo_url": event_logo_url or getattr(organisation_settings, "logo", None),
     }
 
 def _build_brevo_idempotency_key(idempotency_key: str) -> str:
@@ -72,11 +173,11 @@ def _render_tempalte_preview(request: EmailJob):
     logger.info(f"Rendering template preview for template_id: {request.template} with params: {request.params}")
 
     organisation_settings = get_organisation_settings(request.organisation)
-    branding_params = {"css_vars": getattr(organisation_settings, "css_vars", _default_branding_params()), 
-                       "brand_name": getattr(organisation_settings, "name", "Dance Engine Ticketing"),
-                       "brand_logo_url": organisation_settings.logo}
     try:
-        template_params = {**request.params, **branding_params}
+        template_params = dict(request.params)
+        event_theme = template_params.pop("_event_theme", None)
+        event_logo_url = template_params.pop("_event_logo_url", None)
+        template_params.update(_email_branding_params(organisation_settings, event_theme, event_logo_url))
 
         try:
             url = "https://api.brevo.com/v3/smtp/template/preview"
@@ -133,12 +234,11 @@ def send_email(request: EmailJob):
     logger.info(f"Sending email with details: {request}")
 
     organisation_settings = get_organisation_settings(request.organisation)
-    branding_params = {"css_vars": getattr(organisation_settings, "css_vars", _default_branding_params()), 
-                       "brand_name": getattr(organisation_settings, "name", "Dance Engine Ticketing"),
-                       "brand_logo_url": organisation_settings.logo}
-
     try:
-        template_params = {**request.params, **branding_params}
+        template_params = dict(request.params)
+        event_theme = template_params.pop("_event_theme", None)
+        event_logo_url = template_params.pop("_event_logo_url", None)
+        template_params.update(_email_branding_params(organisation_settings, event_theme, event_logo_url))
 
         try:
             logger.info("Attempting to send email via Brevo")

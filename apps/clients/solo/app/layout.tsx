@@ -2,6 +2,8 @@ import { draftMode, headers } from 'next/headers';
 import { VisualEditing } from 'next-sanity/visual-editing';
 import { Geist, Geist_Mono, Luckiest_Guy, Oswald, Yesteryear, Caveat_Brush, Reenie_Beanie, Shadows_Into_Light_Two, Cormorant_Garamond, Inter, Permanent_Marker} from "next/font/google";
 import "./globals.css";
+import ThemePreviewBridge from "@/components/ThemePreviewBridge";
+import { THEME_PREVIEW_HEADER } from "@/lib/themePreview";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
@@ -101,6 +103,8 @@ export default async function RootLayout({
   children: React.ReactNode;
 }>) {
   const draftModeStore = await draftMode();
+  // Opened by the core theme editor's preview frame (middleware sets this from ?theme-preview=).
+  const themePreview = Boolean((await headers()).get(THEME_PREVIEW_HEADER));
 
   return (
     <html lang="en">
@@ -111,6 +115,7 @@ export default async function RootLayout({
       >
         {children}
         {draftModeStore.isEnabled && <VisualEditing />}
+        {themePreview && <ThemePreviewBridge />}
       </body>
     </html>
   )

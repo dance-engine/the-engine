@@ -54,6 +54,119 @@
           },
           "colour_surface_dark": {
             "type": "string"
+          },
+          "palette_version": {
+            "type": "integer",
+            "description": "2 when the theme uses the palette fields; the older colour_background_* and colour_surface_* fields are then ignored"
+          },
+          "colour_accent": {
+            "type": "string",
+            "description": "Accent colour: thin lines and small marks (rules, bullets, highlighted text)"
+          },
+          "colour_page": {
+            "type": "string",
+            "description": "Page background colour"
+          },
+          "colour_card": {
+            "type": "string",
+            "description": "Colour of cards and panels on the page"
+          },
+          "colour_section_main": {
+            "type": "string",
+            "description": "Colour of the prominent bands: hero, events list, call to action, footer"
+          },
+          "colour_section_alt": {
+            "type": "string",
+            "description": "Colour of the other bands: callouts and labels"
+          },
+          "colour_header": {
+            "type": "string",
+            "description": "Colour of the band at the top of the site, behind the logo (the alternate section colour if not set)"
+          },
+          "colour_primary_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_primary"
+          },
+          "colour_secondary_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_secondary"
+          },
+          "colour_accent_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_accent"
+          },
+          "colour_page_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_page"
+          },
+          "colour_card_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_card"
+          },
+          "colour_section_main_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_section_main"
+          },
+          "colour_section_alt_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_section_alt"
+          },
+          "colour_header_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_header"
+          }
+        },
+        "x-internal-group": "events",
+        "x-internal-path": "_pydantic/models"
+      },
+      "PricingTableHeadingObject": {
+        "type": "object",
+        "required": [
+          "key",
+          "title"
+        ],
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Readable id items use to sit in this column or row, e.g. 'saturday'. Made from the title when created and never changed, so renaming the title doesn't move items."
+          },
+          "title": {
+            "type": "string",
+            "description": "What editors and customers see, e.g. 'Saturday 13th'"
+          }
+        },
+        "x-internal-group": "events",
+        "x-internal-path": "_pydantic/models"
+      },
+      "PricingTableObject": {
+        "type": "object",
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "default": true,
+            "description": "When false the event shows its items as a list, but the table is kept for later"
+          },
+          "column_title": {
+            "type": "string",
+            "description": "Heading for the columns as a whole, e.g. 'Day'"
+          },
+          "row_title": {
+            "type": "string",
+            "description": "Heading for the rows as a whole, e.g. 'Type'"
+          },
+          "columns": {
+            "type": "array",
+            "description": "The columns in display order",
+            "items": {
+              "$ref": "#/components/schemas/PricingTableHeadingObject"
+            }
+          },
+          "rows": {
+            "type": "array",
+            "description": "The rows in display order",
+            "items": {
+              "$ref": "#/components/schemas/PricingTableHeadingObject"
+            }
           }
         },
         "x-internal-group": "events",
@@ -114,6 +227,9 @@
           },
           "theme": {
             "$ref": "#/components/schemas/EventThemeObject"
+          },
+          "pricing_table": {
+            "$ref": "#/components/schemas/PricingTableObject"
           },
           "name": {
             "type": "string",
@@ -248,6 +364,9 @@
           },
           "theme": {
             "$ref": "#/components/schemas/EventThemeObject"
+          },
+          "pricing_table": {
+            "$ref": "#/components/schemas/PricingTableObject"
           },
           "entity_type": {
             "type": "string"
@@ -637,6 +756,66 @@
           "colour_surface_dark": {
             "type": "string",
             "description": "Dark surface colour for the organisation theme"
+          },
+          "palette_version": {
+            "type": "integer",
+            "description": "2 when the theme uses the palette fields; the older colour_background_* and colour_surface_* fields are then ignored"
+          },
+          "colour_accent": {
+            "type": "string",
+            "description": "Accent colour: thin lines and small marks (rules, bullets, highlighted text)"
+          },
+          "colour_page": {
+            "type": "string",
+            "description": "Page background colour"
+          },
+          "colour_card": {
+            "type": "string",
+            "description": "Colour of cards and panels on the page"
+          },
+          "colour_section_main": {
+            "type": "string",
+            "description": "Colour of the prominent bands: hero, events list, call to action, footer"
+          },
+          "colour_section_alt": {
+            "type": "string",
+            "description": "Colour of the other bands: callouts and labels"
+          },
+          "colour_header": {
+            "type": "string",
+            "description": "Colour of the band at the top of the site, behind the logo (the alternate section colour if not set)"
+          },
+          "colour_primary_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_primary"
+          },
+          "colour_secondary_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_secondary"
+          },
+          "colour_accent_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_accent"
+          },
+          "colour_page_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_page"
+          },
+          "colour_card_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_card"
+          },
+          "colour_section_main_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_section_main"
+          },
+          "colour_section_alt_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_section_alt"
+          },
+          "colour_header_dark": {
+            "type": "string",
+            "description": "Optional dark-mode value for colour_header"
           }
         },
         "x-internal-group": "organisation",
@@ -806,24 +985,27 @@
             ]
           },
           "column": {
-            "description": "??",
-            "type": "number"
+            "description": "Key of the pricing table column this item sits in (see the event's pricing_table), e.g. 'saturday'. Missing means the item isn't in the table.",
+            "type": "string"
           },
           "row": {
-            "description": "??",
-            "type": "number"
+            "description": "Key of the pricing table row this item sits in (see the event's pricing_table), e.g. 'classes'. Missing means the item isn't in the table.",
+            "type": "string"
           },
           "primary_price": {
             "description": "Primary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "secondary_price": {
             "description": "Secondary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "tertiary_price": {
             "description": "Tertiary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "primary_price_name": {
             "description": "Name of primary price",
@@ -837,8 +1019,8 @@
             "description": "Name of tertiary price",
             "type": "string"
           },
-          "individually_purchaseable": {
-            "description": "Would you like people to purchase this on it's own",
+          "not_purchaseable": {
+            "description": "True for an item that is only sold as part of a bundle: it can't be picked or bought on its own, and publishing it creates no Stripe product. Missing means it's sold on its own as usual.",
             "type": "boolean"
           },
           "stripe_price_id": {
@@ -901,24 +1083,27 @@
             ]
           },
           "column": {
-            "description": "??",
-            "type": "number"
+            "description": "Key of the pricing table column this item sits in (see the event's pricing_table), e.g. 'saturday'. Missing means the item isn't in the table.",
+            "type": "string"
           },
           "row": {
-            "description": "??",
-            "type": "number"
+            "description": "Key of the pricing table row this item sits in (see the event's pricing_table), e.g. 'classes'. Missing means the item isn't in the table.",
+            "type": "string"
           },
           "primary_price": {
             "description": "Primary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "secondary_price": {
             "description": "Secondary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "tertiary_price": {
             "description": "Tertiary price of the item in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "primary_price_name": {
             "description": "Name of primary price",
@@ -932,8 +1117,8 @@
             "description": "Name of tertiary price",
             "type": "string"
           },
-          "individually_purchaseable": {
-            "description": "Would you like people to purchase this on it's own",
+          "not_purchaseable": {
+            "description": "True for an item that is only sold as part of a bundle: it can't be picked or bought on its own, and publishing it creates no Stripe product. Missing means it's sold on its own as usual.",
             "type": "boolean"
           },
           "stripe_price_id": {
@@ -1006,6 +1191,41 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/ItemObject"
+            }
+          }
+        },
+        "x-internal-group": "items",
+        "x-internal-path": "_pydantic/models"
+      },
+      "ItemLayoutObject": {
+        "type": "object",
+        "required": [
+          "ksuid"
+        ],
+        "properties": {
+          "ksuid": {
+            "type": "string"
+          },
+          "column": {
+            "type": "string"
+          },
+          "row": {
+            "type": "string"
+          }
+        },
+        "x-internal-group": "items",
+        "x-internal-path": "_pydantic/models"
+      },
+      "UpdateItemLayoutRequest": {
+        "type": "object",
+        "required": [
+          "items"
+        ],
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ItemLayoutObject"
             }
           }
         },
@@ -1094,15 +1314,18 @@
           },
           "primary_price": {
             "description": "Primary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "secondary_price": {
             "description": "Secondary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "tertiary_price": {
             "description": "Tertiary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "primary_price_name": {
             "description": "Name of primary price",
@@ -1178,15 +1401,18 @@
           },
           "primary_price": {
             "description": "Primary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "secondary_price": {
             "description": "Secondary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "tertiary_price": {
             "description": "Tertiary price of the bundle in pennies",
-            "type": "number"
+            "type": "integer",
+            "minimum": 0
           },
           "primary_price_name": {
             "description": "Name of primary price",
@@ -1464,6 +1690,220 @@
           }
         },
         "x-internal-group": "checkout",
+        "x-internal-path": "_pydantic/models"
+      },
+      "EposLineItemObject": {
+        "type": "object",
+        "required": [
+          "ksuid",
+          "entity_type"
+        ],
+        "properties": {
+          "ksuid": {
+            "type": "string",
+            "description": "The ksuid of the item or bundle"
+          },
+          "entity_type": {
+            "type": "string",
+            "description": "ITEM or BUNDLE (the event's, making a ticket), or ORG_ITEM (an organisation item such as a class pass, sold without a ticket)"
+          }
+        },
+        "x-internal-group": "epos",
+        "x-internal-path": "_pydantic/models"
+      },
+      "EposCustomerObject": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string",
+            "description": "Name to put on the ticket. Required when the sale makes a ticket."
+          },
+          "email": {
+            "type": "string",
+            "description": "Email the ticket and Stripe receipt are sent to. Required when the sale makes a ticket."
+          },
+          "phone": {
+            "type": "string",
+            "description": "Optional phone number, stored on the customer record"
+          }
+        },
+        "x-internal-group": "epos",
+        "x-internal-path": "_pydantic/models"
+      },
+      "EposQuoteRequest": {
+        "type": "object",
+        "required": [
+          "line_items"
+        ],
+        "properties": {
+          "event_ksuid": {
+            "type": "string",
+            "description": "The event being sold. Needed for the event's items and bundles; leave out for organisation items alone."
+          },
+          "pricing_tier": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "student"
+            ],
+            "default": "standard",
+            "description": "Student uses each line's secondary price when it is named Student"
+          },
+          "coupon_code": {
+            "type": "string",
+            "description": "Promotion code or coupon ID. Only plain percent or amount off codes without limits work on the till."
+          },
+          "line_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EposLineItemObject"
+            }
+          }
+        },
+        "x-internal-group": "epos",
+        "x-internal-path": "_pydantic/models"
+      },
+      "StartEposSaleRequest": {
+        "type": "object",
+        "required": [
+          "line_items",
+          "reader_id"
+        ],
+        "properties": {
+          "event_ksuid": {
+            "type": "string",
+            "description": "The event being sold. Needed for the event's items and bundles; leave out for organisation items alone."
+          },
+          "pricing_tier": {
+            "type": "string",
+            "enum": [
+              "standard",
+              "student"
+            ],
+            "default": "standard",
+            "description": "Student uses each line's secondary price when it is named Student"
+          },
+          "coupon_code": {
+            "type": "string",
+            "description": "Promotion code or coupon ID"
+          },
+          "line_items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EposLineItemObject"
+            }
+          },
+          "reader_id": {
+            "type": "string",
+            "description": "The Stripe Terminal reader (till) to take the payment on"
+          },
+          "customer": {
+            "$ref": "#/components/schemas/EposCustomerObject"
+          }
+        },
+        "x-internal-group": "epos",
+        "x-internal-path": "_pydantic/models"
+      },
+      "EposSimulateRequest": {
+        "type": "object",
+        "properties": {
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "approve",
+              "decline"
+            ],
+            "default": "approve"
+          }
+        },
+        "x-internal-group": "epos",
+        "x-internal-path": "_pydantic/models"
+      },
+      "EposLocationObject": {
+        "type": "object",
+        "required": [
+          "display_name",
+          "line1",
+          "city",
+          "postal_code"
+        ],
+        "properties": {
+          "display_name": {
+            "type": "string"
+          },
+          "line1": {
+            "type": "string"
+          },
+          "line2": {
+            "type": "string"
+          },
+          "city": {
+            "type": "string"
+          },
+          "postal_code": {
+            "type": "string"
+          },
+          "country": {
+            "type": "string",
+            "default": "GB"
+          }
+        },
+        "x-internal-group": "epos",
+        "x-internal-path": "_pydantic/models"
+      },
+      "RegisterReaderRequest": {
+        "type": "object",
+        "required": [
+          "registration_code"
+        ],
+        "properties": {
+          "registration_code": {
+            "type": "string",
+            "description": "Pairing code from the till (Settings > Generate pairing code). Use simulated-wpe for a test till."
+          },
+          "label": {
+            "type": "string",
+            "description": "Friendly name, e.g. Front desk"
+          },
+          "location_id": {
+            "type": "string",
+            "description": "Existing Stripe Terminal location to pair the till to"
+          },
+          "location": {
+            "$ref": "#/components/schemas/EposLocationObject"
+          },
+          "splashscreen": {
+            "type": "string",
+            "description": "Base64 PNG (720x1280) to show on the venue's tills when idle. Kept out if the venue or account already has a screen."
+          }
+        },
+        "x-internal-group": "epos",
+        "x-internal-path": "_pydantic/models"
+      },
+      "SetReaderScreenRequest": {
+        "type": "object",
+        "required": [
+          "splashscreen"
+        ],
+        "properties": {
+          "splashscreen": {
+            "type": "string",
+            "description": "Base64 PNG (720x1280) to show on the tills at this till's venue when idle. Replaces any screen already there."
+          }
+        },
+        "x-internal-group": "epos",
+        "x-internal-path": "_pydantic/models"
+      },
+      "CollectCustomerDetailsRequest": {
+        "type": "object",
+        "properties": {
+          "ticket": {
+            "type": "boolean",
+            "default": true,
+            "description": "Whether the sale makes a ticket: then the name and email are required on the till. Phone is always optional."
+          }
+        },
+        "x-internal-group": "epos",
         "x-internal-path": "_pydantic/models"
       },
       "CustomerObject": {
@@ -1946,6 +2386,12 @@
       "ksuid": {
         "type": "string"
       },
+      "reader": {
+        "type": "string"
+      },
+      "payment_intent": {
+        "type": "string"
+      },
       "organisationId": {
         "type": "string"
       }
@@ -2073,7 +2519,7 @@
       "post": {
         "summary": "Use a Ticket",
         "description": "Marks a ticket as used and checked in. This should be used when a ticket is scanned for entry to an event.",
-        "operationId": "tickets-05355828-90f4-4cd2-a371-23f23dfc4fa8",
+        "operationId": "tickets-c0d1e059-9f49-4d2e-b1d8-c8722f763932",
         "parameters": [
           {
             "name": "organisation",
@@ -2176,7 +2622,7 @@
       "post": {
         "summary": "Unuse a Ticket",
         "description": "Marks a ticket as unused and not checked in. This can be used to undo a mistaken scan or check-in.",
-        "operationId": "tickets-cf10649d-888a-4030-bb8b-27e2dbd07247",
+        "operationId": "tickets-7414cb00-dc20-447f-b4ea-9c3a75c7478e",
         "parameters": [
           {
             "name": "organisation",
@@ -2268,7 +2714,7 @@
       "post": {
         "summary": "Create a Ticket",
         "description": "Requests creation of a ticket for the selected event. The request is queued and processed asynchronously.",
-        "operationId": "tickets-2a1ed921-469c-495f-a142-b841337bd0ea",
+        "operationId": "tickets-e7d3db1f-68a6-48f4-b15d-7654ae7c973b",
         "parameters": [
           {
             "name": "organisation",
@@ -2353,7 +2799,7 @@
       "get": {
         "summary": "Get All Tickets",
         "description": "Returns a list of all tickets for a given organisation and event.",
-        "operationId": "tickets-21ab4015-8455-4590-93b7-2f515b022dda",
+        "operationId": "tickets-6aeea1e5-68a0-42f5-8961-191baa0bcee4",
         "parameters": [
           {
             "name": "organisation",
@@ -2409,7 +2855,7 @@
       "delete": {
         "summary": "Delete All Tickets For Event",
         "description": "Permanently delete all tickets for the selected organisation and event, including related ticket child rows and idempotency records. Requires super admin privileges.",
-        "operationId": "tickets-b615f947-61e7-4c5d-afbc-3828da6cbb5f",
+        "operationId": "tickets-139272b5-8be0-4f61-83f2-4869f8b22298",
         "parameters": [
           {
             "name": "organisation",
@@ -2460,7 +2906,7 @@
       "get": {
         "summary": "Get Single Ticket",
         "description": "Fetch details of a specific ticket by its KSUID.",
-        "operationId": "tickets-5b4fd522-331a-4d35-8e8f-fea350888aa2",
+        "operationId": "tickets-eca64ddc-e915-46f7-a2fa-b9c352c5b83b",
         "parameters": [
           {
             "name": "organisation",
@@ -2525,7 +2971,7 @@
       "put": {
         "summary": "Update a Ticket",
         "description": "Update an existing Ticket and its location",
-        "operationId": "tickets-ef0d8a28-e394-4077-b33f-306928439b28",
+        "operationId": "tickets-c047dfb6-984a-436a-abe2-7fd2c49b440d",
         "parameters": [
           {
             "name": "organisation",
@@ -2600,7 +3046,7 @@
       "post": {
         "summary": "Send Tickets",
         "description": "Sends tickets emails for tickets that already exist.",
-        "operationId": "tickets-bf228ced-a40c-440d-86e7-f7399dc2f769",
+        "operationId": "tickets-69aa2853-af2f-457e-a931-9b57f5a8d447",
         "parameters": [
           {
             "name": "organisation",
@@ -2662,7 +3108,7 @@
       "post": {
         "summary": "Import Tickets",
         "description": "Requests bulk creation of tickets for an event. Set preview=true to validate the event, the referenced line items and likely duplicate tickets, and return the tickets that would be created without creating them.",
-        "operationId": "tickets-5229b72e-ff65-4fc5-9c1e-ba066378c153",
+        "operationId": "tickets-cdf23907-9129-42f9-8c4a-ccb9140727ed",
         "parameters": [
           {
             "name": "organisation",
@@ -2773,6 +3219,662 @@
         }
       }
     },
+    "/{organisation}/epos/readers": {
+      "get": {
+        "summary": "List tills",
+        "description": "Tills (Stripe Terminal readers) and venues on the organisation's Stripe account.",
+        "operationId": "epos",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "Conflict, see message",
+            "headers": {}
+          }
+        }
+      },
+      "post": {
+        "summary": "Pair a till",
+        "description": "Pair a till to the organisation using the pairing code shown on it.",
+        "operationId": "epos-7c208b63-2f91-47d4-ab12-8317b9920c61",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "Conflict, see message",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/readers/{reader}": {
+      "delete": {
+        "summary": "Release a till",
+        "description": "Unpair a till from the organisation so it can be paired to another.",
+        "operationId": "epos-fdb89e53-af80-4016-a9d6-1365904bfbf4",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "reader",
+            "in": "path",
+            "description": "Stripe Terminal reader ID of the till",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/reader"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "Conflict, see message",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/readers/{reader}/screen": {
+      "post": {
+        "summary": "Set till screen",
+        "description": "Put the branded idle screen on the tills at this till's venue, replacing any screen already there.",
+        "operationId": "epos-a758b50a-384b-42fb-b727-3cae276ec44b",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "reader",
+            "in": "path",
+            "description": "Stripe Terminal reader ID of the till",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/reader"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "404": {
+            "description": "Till not found",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/readers/{reader}/details": {
+      "post": {
+        "summary": "Ask customer for details",
+        "description": "Show a form on the till for the customer to type their name, email and optional phone before paying.",
+        "operationId": "epos-1725618b-384b-48fb-a104-1ac439be1cea",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "reader",
+            "in": "path",
+            "description": "Stripe Terminal reader ID of the till",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/reader"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "201": {
+            "description": "Form shown on the till",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "The till is busy or offline",
+            "headers": {}
+          }
+        }
+      },
+      "get": {
+        "summary": "Customer details status",
+        "description": "What the customer has typed on the till: waiting, succeeded (with name, email and phone), failed, or gone.",
+        "operationId": "epos-42afd97c-8fb6-477f-8d7f-aace544bcdc3",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "reader",
+            "in": "path",
+            "description": "Stripe Terminal reader ID of the till",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/reader"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "404": {
+            "description": "Till not found",
+            "headers": {}
+          }
+        }
+      },
+      "delete": {
+        "summary": "Cancel customer details",
+        "description": "Take the details form off the till if it is still showing. Never cancels a payment.",
+        "operationId": "epos-54d60cd1-a9ab-471b-b7c0-9c049ea067c7",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "reader",
+            "in": "path",
+            "description": "Stripe Terminal reader ID of the till",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/reader"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/readers/{reader}/details/simulate": {
+      "post": {
+        "summary": "Simulate customer details",
+        "description": "Test mode only: fill in the details form on a simulated till with test answers.",
+        "operationId": "epos-af465df8-4be2-4b45-a23f-688fcde77b02",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "reader",
+            "in": "path",
+            "description": "Stripe Terminal reader ID of the till",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/reader"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Not a simulated till",
+            "headers": {}
+          },
+          "404": {
+            "description": "Not available in production",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/quote": {
+      "post": {
+        "summary": "Price a basket",
+        "description": "Price a basket from the database, including a discount code if given.",
+        "operationId": "epos-2f925732-8da2-4f13-a2e5-0e1fdaafd8ef",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "Conflict, see message",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/sales": {
+      "post": {
+        "summary": "Start a sale",
+        "description": "Reserve a place and send the payment to a till.",
+        "operationId": "epos-07c0c506-6466-4a74-94d3-f34517c0d538",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "Conflict, see message",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/sales/{payment_intent}": {
+      "get": {
+        "summary": "Sale status",
+        "description": "Whether the customer has paid on the till yet.",
+        "operationId": "epos-7afe77f5-701e-4619-abca-153e650f3a1e",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "payment_intent",
+            "in": "path",
+            "description": "Stripe PaymentIntent ID of the sale",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/payment_intent"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "Conflict, see message",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/sales/{payment_intent}/retry": {
+      "post": {
+        "summary": "Retry a sale",
+        "description": "Send a failed payment back to the till.",
+        "operationId": "epos-cbee598b-2ec5-44d7-8e51-6ccca25779e6",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "payment_intent",
+            "in": "path",
+            "description": "Stripe PaymentIntent ID of the sale",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/payment_intent"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "Conflict, see message",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/sales/{payment_intent}/cancel": {
+      "post": {
+        "summary": "Cancel a sale",
+        "description": "Cancel an unpaid sale and clear the till.",
+        "operationId": "epos-0687d013-83fc-4f2a-957e-fc37870be4e1",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "payment_intent",
+            "in": "path",
+            "description": "Stripe PaymentIntent ID of the sale",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/payment_intent"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "Conflict, see message",
+            "headers": {}
+          }
+        }
+      }
+    },
+    "/{organisation}/epos/sales/{payment_intent}/simulate": {
+      "post": {
+        "summary": "Simulate a card",
+        "description": "Test mode only: tap a test card on a simulated till.",
+        "operationId": "epos-75b896a6-1cfa-4442-a9bf-b62c39e32db8",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "payment_intent",
+            "in": "path",
+            "description": "Stripe PaymentIntent ID of the sale",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/payment_intent"
+            }
+          }
+        ],
+        "tags": [
+          "EPOS"
+        ],
+        "security": [
+          {}
+        ],
+        "responses": {
+          "200": {
+            "description": "Success",
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input",
+            "headers": {}
+          },
+          "403": {
+            "description": "Missing the EPOS role",
+            "headers": {}
+          },
+          "409": {
+            "description": "Conflict, see message",
+            "headers": {}
+          }
+        }
+      }
+    },
     "/{organisation}/{event}/bundles": {
       "get": {
         "summary": "Get All Bundles",
@@ -2833,7 +3935,7 @@
       "post": {
         "summary": "Create Bundles",
         "description": "Creates a new bundle and stores it for the given event.",
-        "operationId": "bundles-d0b07b99-138b-495b-959d-1e714e598c8b",
+        "operationId": "bundles-18063385-8aae-4dfe-9292-ea3f3d4e861d",
         "parameters": [
           {
             "name": "organisation",
@@ -2901,7 +4003,7 @@
       "put": {
         "summary": "Update Bundles",
         "description": "Update existing bundles for a given event.",
-        "operationId": "bundles-6f716304-b3cd-4844-8b22-e0f5441b1f3a",
+        "operationId": "bundles-91d83c11-410f-41a6-9df2-9a8c9537b8fe",
         "parameters": [
           {
             "name": "organisation",
@@ -2967,7 +4069,7 @@
       "get": {
         "summary": "Get Single Bundle",
         "description": "Fetch details of a specific bundle by its KSUID.",
-        "operationId": "bundles-844ffdeb-778e-44db-9036-86e85167a7e0",
+        "operationId": "bundles-6cb397d1-dcde-4059-a8e5-5c6bb29a3714",
         "parameters": [
           {
             "name": "organisation",
@@ -3034,7 +4136,7 @@
       "post": {
         "summary": "Publish Bundles",
         "description": "Publishes one or more draft bundles: validates includes, creates Stripe product/prices and sets status to live.",
-        "operationId": "bundles-27d83f85-e3e5-4863-a7ab-773c79db171e",
+        "operationId": "bundles-fc399ed1-54ca-4809-988e-97c862016c3e",
         "parameters": [
           {
             "name": "organisation",
@@ -3097,7 +4199,7 @@
       "get": {
         "summary": "Public Get Bundles",
         "description": "Public endpoint to get a specific bundle by its KSUID.",
-        "operationId": "bundles-94ef2dce-504b-410b-aeb0-e3c839352519",
+        "operationId": "bundles-5a668081-bbac-4142-a84a-1cc0459bca23",
         "parameters": [
           {
             "name": "organisation",
@@ -3168,7 +4270,7 @@
       "get": {
         "summary": "Public Get All Bundles",
         "description": "Public endpoint to get all bundles for a given organisation and event.",
-        "operationId": "bundles-fd2d2fd8-0499-45b8-b8d5-115a56afe28a",
+        "operationId": "bundles-dd7822b0-b177-4785-9182-5bab567d58d2",
         "parameters": [
           {
             "name": "organisation",
@@ -3286,7 +4388,7 @@
       "post": {
         "summary": "Create Item",
         "description": "Creates a new item and stores it for the given event.",
-        "operationId": "items-969cac0b-80c5-4e30-a8de-83b086972b4d",
+        "operationId": "items-99caea97-8ad1-4798-9ca7-696945bd2bc8",
         "parameters": [
           {
             "name": "organisation",
@@ -3354,7 +4456,7 @@
       "put": {
         "summary": "Update Items",
         "description": "Update existing items for a given event.",
-        "operationId": "items-c7f0a558-df9d-45db-af7d-ef93929e6727",
+        "operationId": "items-10503822-db2a-423b-8985-3ef453eee9d2",
         "parameters": [
           {
             "name": "organisation",
@@ -3420,7 +4522,7 @@
       "get": {
         "summary": "Get Single Item",
         "description": "Fetch details of a specific item by its KSUID.",
-        "operationId": "items-e5ef2e1a-adb6-4ff6-b5e2-bb5d22ec682e",
+        "operationId": "items-3a430dfc-e91d-48a2-bbf9-8cdfe1ea55a7",
         "parameters": [
           {
             "name": "organisation",
@@ -3487,7 +4589,7 @@
       "post": {
         "summary": "Publish Items",
         "description": "Publishes one or more draft items: creates Stripe product/prices and sets status to live.",
-        "operationId": "items-b162d9c9-9e01-429b-ac3f-091084f05f08",
+        "operationId": "items-10714c60-c337-4980-a31b-8e5065a8dfdb",
         "parameters": [
           {
             "name": "organisation",
@@ -3546,11 +4648,80 @@
         }
       }
     },
+    "/{organisation}/{event}/items/layout": {
+      "put": {
+        "summary": "Place Items in the Pricing Table",
+        "description": "Sets which pricing table column and row each item sits in. Changes nothing else, so live items can be placed too. A null column or row takes the item out of the table.",
+        "operationId": "items-dbccbfc1-30eb-440f-bb03-e56ccab7c6c2",
+        "parameters": [
+          {
+            "name": "organisation",
+            "in": "path",
+            "description": "Organisation slug",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/organisation"
+            }
+          },
+          {
+            "name": "event",
+            "in": "path",
+            "description": "Event slug or ID",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/event"
+            }
+          }
+        ],
+        "tags": [
+          "Items"
+        ],
+        "requestBody": {
+          "description": "Each item's ksuid with its column and row keys",
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateItemLayoutRequest"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Items placed.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemListResponse"
+                }
+              }
+            },
+            "headers": {}
+          },
+          "400": {
+            "description": "Invalid input, or an item isn't part of this event.",
+            "headers": {}
+          },
+          "500": {
+            "description": "Internal server error.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorResponse"
+                }
+              }
+            },
+            "headers": {}
+          }
+        }
+      }
+    },
     "/public/{organisation}/{event}/items/{ksuid}": {
       "get": {
         "summary": "Public Get Item",
         "description": "Public endpoint to get a specific item by its KSUID.",
-        "operationId": "items-4959f2d4-7cf6-4efa-8600-26fc40f70f02",
+        "operationId": "items-760b7c4e-3fce-410b-ae32-4b530775647d",
         "parameters": [
           {
             "name": "organisation",
@@ -3621,7 +4792,7 @@
       "get": {
         "summary": "Public Get All Items",
         "description": "Public endpoint to get all items for a given organisation and event.",
-        "operationId": "items-b17691a3-8fa6-41d6-be4d-c6ef893f2f7b",
+        "operationId": "items-23bcb655-da2f-4a24-9ee5-1f47c52a2e60",
         "parameters": [
           {
             "name": "organisation",
@@ -3683,7 +4854,7 @@
       "get": {
         "summary": "Catalogue: Get All Items",
         "description": "Returns a list of all items for a given organisation that are not tied to an event.",
-        "operationId": "items-4eb72ebd-9a60-4f28-bf96-0be6b6e409cc",
+        "operationId": "items-4010a252-10de-4a36-a03d-7e770ce94b84",
         "parameters": [
           {
             "name": "organisation",
@@ -3730,7 +4901,7 @@
       "post": {
         "summary": "Catalogue: Create Item",
         "description": "Creates a new item and stores it for the organisation.",
-        "operationId": "items-06d08a39-a350-4485-9cb0-8d5f801052f4",
+        "operationId": "items-67c1fca1-c301-4d56-b879-47c37dd081fa",
         "parameters": [
           {
             "name": "organisation",
@@ -3789,7 +4960,7 @@
       "put": {
         "summary": "Catalogue: Update Items",
         "description": "Update existing organisation-level items.",
-        "operationId": "items-1b5d25ce-abb2-46dc-b99d-4ca12d00c292",
+        "operationId": "items-5016b067-e67b-4945-9554-7d13b18e520d",
         "parameters": [
           {
             "name": "organisation",
@@ -3846,7 +5017,7 @@
       "get": {
         "summary": "Catalogue: Get Single Item",
         "description": "Fetch details of a specific item by its KSUID.",
-        "operationId": "items-3da7616e-9025-4153-945a-d586489ba388",
+        "operationId": "items-a9069f42-8810-4659-b1f5-5125d6b6a682",
         "parameters": [
           {
             "name": "organisation",
@@ -3904,7 +5075,7 @@
       "post": {
         "summary": "Catalogue: Publish Items",
         "description": "Publishes one or more draft items: creates Stripe product/prices and sets status to live.",
-        "operationId": "items-5191f3fe-5d3d-4c55-b910-a6ea6b92d560",
+        "operationId": "items-6052aa77-8af3-41f5-aefd-4a66cc9e9d30",
         "parameters": [
           {
             "name": "organisation",
@@ -3958,7 +5129,7 @@
       "get": {
         "summary": "Catalogue: Public Get Item",
         "description": "Public endpoint to get a specific item by its KSUID.",
-        "operationId": "items-186efe2f-e2a4-4ed2-aed9-df0bdcf54e3b",
+        "operationId": "items-6cb910c0-bece-4e2e-9ad1-895fd9712f6b",
         "parameters": [
           {
             "name": "organisation",
@@ -4020,7 +5191,7 @@
       "get": {
         "summary": "Catalogue: Public Get All Items",
         "description": "Public endpoint to get all items for a given organisation that are not tied to an event.",
-        "operationId": "items-7ae3aa3a-9c0d-4d6c-a20a-10a7d4642d75",
+        "operationId": "items-d6928f81-67b1-460f-9f92-b495248228ed",
         "parameters": [
           {
             "name": "organisation",
@@ -4103,7 +5274,7 @@
       "post": {
         "summary": "POST organisations",
         "description": "Handle POST requests for /organisations",
-        "operationId": "organisations-789674f4-c5b6-43f6-a22a-d1f48d8a5ef8",
+        "operationId": "organisations-e958e6f2-c441-4eb0-ab4a-a52544eacccd",
         "parameters": [],
         "tags": [
           "Organisations"
@@ -4139,7 +5310,7 @@
       "get": {
         "summary": "Public Get Organisations",
         "description": "Public endpoint to get all organisations.",
-        "operationId": "organisations-6178b237-eaba-49ee-a745-3a74132a5adc",
+        "operationId": "organisations-e86fc4ac-cfc3-4f8b-b090-860a3d762224",
         "parameters": [],
         "tags": [
           "Public",
@@ -4182,7 +5353,7 @@
       "get": {
         "summary": "Get organisation stack status",
         "description": "Returns CloudFormation provisioning or teardown progress for an organisation.",
-        "operationId": "organisations-dce4347f-4848-4616-93c4-e569c25468f2",
+        "operationId": "organisations-f02c807d-d944-4c97-94dc-8c5f4003285a",
         "parameters": [
           {
             "name": "organisationId",
@@ -4249,7 +5420,7 @@
       "post": {
         "summary": "Initiate organisation stack deletion",
         "description": "Starts CloudFormation stack deletion for an organisation and marks it offboarding.",
-        "operationId": "organisations-83d0d590-98f0-4fba-b988-987a770f7129",
+        "operationId": "organisations-ab96a999-e605-44d9-a1c6-facdcb4e588d",
         "parameters": [
           {
             "name": "organisationId",
@@ -4384,7 +5555,7 @@
       "get": {
         "summary": "Trigger an event",
         "description": "Trigger and event.",
-        "operationId": "eventbridge-68e0dfb3-698e-464f-a1db-1881b762045f",
+        "operationId": "eventbridge-491d1b23-1f7b-4550-a17f-60ec4d19e9f0",
         "parameters": [],
         "tags": [
           "Event_Brdige"
@@ -4456,7 +5627,7 @@
       "post": {
         "summary": "Create Event",
         "description": "Creates a new event and stores its location.",
-        "operationId": "events-ca29e35e-e39c-453e-92e9-1ea3f9a08823",
+        "operationId": "events-3ad4b933-2936-4c62-b02d-420a452300e2",
         "parameters": [
           {
             "name": "organisation",
@@ -4513,7 +5684,7 @@
       "get": {
         "summary": "Get Single Event",
         "description": "Fetch details of a specific event by its KSUID.",
-        "operationId": "events-57d60a5b-98b7-483a-9573-5870c1a7afc7",
+        "operationId": "events-6ce63099-e923-44d7-bafd-87286b693dae",
         "parameters": [
           {
             "name": "organisation",
@@ -4569,7 +5740,7 @@
       "put": {
         "summary": "Update an Event",
         "description": "Update an existing event and its location",
-        "operationId": "events-a8f47476-b855-4425-aff7-f1b0f087aeac",
+        "operationId": "events-06d298c6-f9d0-4777-b164-39d31bf31453",
         "parameters": [
           {
             "name": "organisation",
@@ -4633,7 +5804,7 @@
       "delete": {
         "summary": "Delete an Event",
         "description": "Permanently delete an event and its related entities. Requires super admin privileges.",
-        "operationId": "events-708e89df-f04e-499a-a0fa-8a73caa72bd7",
+        "operationId": "events-0e3664ea-7546-4010-8aac-47b897a27d4d",
         "parameters": [
           {
             "name": "organisation",
@@ -4699,7 +5870,7 @@
       "get": {
         "summary": "Public Get Event",
         "description": "Public endpoint to get a specific event by its KSUID.",
-        "operationId": "events-ed7a3972-af8b-4af8-85d7-90eb87b38725",
+        "operationId": "events-492e6c66-63e2-4c99-804d-4eea9c406618",
         "parameters": [
           {
             "name": "organisation",
@@ -4761,7 +5932,7 @@
       "post": {
         "summary": "Public Record External Click",
         "description": "Counts one click through to a live external event's link (listing or external_tickets). Called by client sites before redirecting.",
-        "operationId": "events-7561a621-af0d-4536-b8fd-72691bbfec6b",
+        "operationId": "events-389fc957-a0d0-4e3c-a008-f090d28b4bac",
         "parameters": [
           {
             "name": "organisation",
@@ -4816,7 +5987,7 @@
       "get": {
         "summary": "Public Get ALL Events",
         "description": "Public endpoint to get a specific event by its KSUID.",
-        "operationId": "events-66aaf35f-f9ae-4d11-8905-1c482e4a9cb0",
+        "operationId": "events-81cbf5d7-6ef5-4ebe-ab50-bedfaa31f68b",
         "parameters": [
           {
             "name": "organisation",
@@ -4915,7 +6086,7 @@
       "post": {
         "summary": "Generate Presigned Download URL",
         "description": "Generates a presigned GET URL to allow users to download a file from S3.",
-        "operationId": "presigned_url-daf48d12-3294-40bd-836e-69d2e7d63ce2",
+        "operationId": "presigned_url-ac4caf62-144f-4997-8d6d-b5366c97b1b9",
         "parameters": [],
         "tags": [
           "S3"
@@ -4998,7 +6169,7 @@
       "post": {
         "summary": "Create Customer",
         "description": "Creates a new customer record under a specific organisation.",
-        "operationId": "customers-7ee1e253-eb7b-44f7-aa80-6153e58bf21c",
+        "operationId": "customers-4c6f71a8-13c7-45d2-bef8-9e51e14a9c00",
         "parameters": [
           {
             "name": "organisation",
@@ -5055,7 +6226,7 @@
       "get": {
         "summary": "Get Single Customer",
         "description": "Fetch details of a specific customer by their ksuid in a given organisation.",
-        "operationId": "customers-52cc4ba3-621c-4560-923d-7498a31deb9e",
+        "operationId": "customers-34fa810b-b365-4a37-829a-50ecf6511eca",
         "parameters": [
           {
             "name": "organisation",
@@ -5111,7 +6282,7 @@
       "put": {
         "summary": "Update a Customer",
         "description": "Update an existing customer and its location",
-        "operationId": "customers-927afb55-4158-488d-a753-e76df97298fa",
+        "operationId": "customers-7fb3909b-0d50-4976-841d-6c7c73f19be0",
         "parameters": [
           {
             "name": "organisation",
@@ -5224,7 +6395,7 @@
       "put": {
         "summary": "Update Organisation Settings",
         "description": "Update settings for a specific organisation by its slug.",
-        "operationId": "organisation-5fe9e066-6aab-48a5-80c7-68dad17a0df6",
+        "operationId": "organisation-dfc4720b-f509-4062-b1a8-f3f870e92134",
         "parameters": [
           {
             "name": "organisation",
@@ -5288,7 +6459,7 @@
       "get": {
         "summary": "Public Get Organisation Settings",
         "description": "Public endpoint to get the settings for a given organisation.",
-        "operationId": "organisation-658a1227-0283-41cf-a59b-8e4efb16c74a",
+        "operationId": "organisation-da69b5a6-5e96-4fe3-8da2-7e3c97478cc4",
         "parameters": [
           {
             "name": "organisation",

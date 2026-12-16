@@ -78,7 +78,7 @@ const ErrorStateDialog = ({
         className="text-xl w-10/12 flex items-center justify-center max-w-2xl min-h-64 rounded px-6 py-4 text-center bg-de-background-dark font-bold"
         style={{
           // backgroundColor: 'var(--accent-color, var(--org-color-secondary, #2d5b87))',
-          color: 'var(--primary-color, var(--scheme-action-text, #ffffff))',
+          color: 'var(--primary-color, #ffffff)',
         }}
       >
         {message}

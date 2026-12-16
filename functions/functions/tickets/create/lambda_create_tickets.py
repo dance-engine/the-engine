@@ -156,6 +156,8 @@ def create_ticket(request_data: EventBridgeEvent, organisation_slug: str, actor:
             "ksuid": str(KsuidMs()),
             "email": data.get("customer_email"),
             "name": data.get("name_on_ticket"),
+            # From EPOS sales, and online checkouts where the buyer is the ticket holder.
+            "phone": data.get("customer_phone"),
             "organisation": organisation_slug,
             "created_at": current_time,
             "updated_at": current_time,

@@ -1,325 +1,204 @@
 import { OrganisationType } from "@dance-engine/schemas/organisation";
 import type { EventThemeType } from "@dance-engine/schemas/events";
+import {
+  type Palette,
+  type PaletteRole,
+  type ThemeFields,
+  isDark,
+  mergePalettes,
+  mix,
+  mutedText,
+  paletteField,
+  readableOn,
+  readableText,
+  resolvePalette,
+  upgradeTheme,
+  withAlpha,
+} from "../../theme/palette";
 
-type RGB = { r: number; g: number; b: number };
+export { readableText } from "../../theme/palette";
 
-type OrganisationThemeFields = Partial<OrganisationTheme> & {
-  logo?: string;
-  logo_secondary_url?: string;
-  logo_icon_url?: string;
-  colour_primary?: string;
-  colour_secondary?: string;
-  colour_background_light?: string;
-  colour_background_dark?: string;
-  colour_surface_light?: string;
-  colour_surface_dark?: string;
-  colour_background_alt?: string;
-  colour_background?: string;
-  css_vars?: string;
-  inherit_organisation_theme?: boolean;
-};
-
-type OrganisationThemeSource = OrganisationThemeFields & {
-  theme?: OrganisationThemeFields;
-};
+/** Every palette role filled in, for one colour scheme. */
+export type SchemeColours = Record<PaletteRole, string>;
 
 export type OrganisationTheme = {
+  /** The colours actually chosen (org and/or event), before defaults. */
+  palette: Palette;
+  light: SchemeColours;
+  dark: SchemeColours;
+  /** Light-scheme brand colours, for components that only need one value. */
   primary: string;
   secondary: string;
-  backgroundLight: string;
-  backgroundDark: string;
-  surfaceLight: string;
-  surfaceDark: string;
+  accent: string;
   logoUrl?: string;
   logoSecondaryUrl?: string;
   logoIconUrl?: string;
   inheritOrganisationTheme: boolean;
   cssText: string;
+  /**
+   * The event's own theme colours (palette format, no custom CSS) as JSON, for the style element's
+   * data-theme-preview-event attribute: the core theme editor's live preview lays the colours being edited
+   * under them. "{}" for an organisation theme.
+   */
+  previewEventTheme: string;
+};
+
+type LogoFields = {
+  logo?: string;
+  logo_secondary_url?: string;
+  logo_icon_url?: string;
 };
 
 const defaults = {
   primary: "#e76f51",
   secondary: "#2d5b87",
-  backgroundLight: "#f8fafc",
-  backgroundDark: "#0f172a",
+  page: "#f8fafc",
+  sectionMain: "#0f172a",
 };
 
-const clamp = (value: number, min = 0, max = 255) =>
-  Math.min(max, Math.max(min, Math.round(value)));
+/** A surface a touch off its background: lighter on dark, darker on light. */
+const deriveSurface = (background: string) =>
+  mix(background, isDark(background) ? "#ffffff" : "#000000", isDark(background) ? 0.08 : 0.04);
 
-const normalizeHex = (value?: string) => {
-  if (!value) return undefined;
-  const trimmed = value.trim();
-  if (!trimmed.startsWith("#")) return undefined;
+/**
+ * Fills in every role for light and dark. Light: the chosen colour or a default. Dark: the colour's dark value
+ * if one is set, otherwise the same as light (as on the Sanity pages), except the accent, which follows a dark
+ * primary when it has none of its own and defaults to the primary.
+ */
+export const resolveSchemes = (palette: Palette): { light: SchemeColours; dark: SchemeColours } => {
+  const primary = palette.colour_primary || defaults.primary;
+  const secondary = palette.colour_secondary || defaults.secondary;
+  const page = palette.colour_page || defaults.page;
+  const sectionMain = palette.colour_section_main || defaults.sectionMain;
 
-  if (trimmed.length === 4) {
-    return `#${trimmed[1]}${trimmed[1]}${trimmed[2]}${trimmed[2]}${trimmed[3]}${trimmed[3]}`.toLowerCase();
-  }
-
-  if (trimmed.length === 7) {
-    return trimmed.toLowerCase();
-  }
-
-  return undefined;
-};
-
-const toRgb = (value: string): RGB => {
-  const hex = normalizeHex(value) || defaults.backgroundDark;
-  return {
-    r: parseInt(hex.slice(1, 3), 16),
-    g: parseInt(hex.slice(3, 5), 16),
-    b: parseInt(hex.slice(5, 7), 16),
+  const light: SchemeColours = {
+    primary,
+    secondary,
+    accent: palette.colour_accent || primary,
+    page,
+    card: palette.colour_card || deriveSurface(page),
+    section_main: sectionMain,
+    section_alt: palette.colour_section_alt || deriveSurface(sectionMain),
+    header: palette.colour_header || palette.colour_section_alt || deriveSurface(sectionMain),
   };
+
+  const darkOf = (role: PaletteRole) => palette[paletteField(role, true)];
+
+  const dark: SchemeColours = {
+    primary: darkOf("primary") || light.primary,
+    secondary: darkOf("secondary") || light.secondary,
+    accent: darkOf("accent") || (palette.colour_accent ? light.accent : darkOf("primary") || light.accent),
+    page: darkOf("page") || light.page,
+    card: darkOf("card") || light.card,
+    section_main: darkOf("section_main") || light.section_main,
+    section_alt: darkOf("section_alt") || light.section_alt,
+    header: darkOf("header") || (palette.colour_header ? light.header : darkOf("section_alt") || light.header),
+  };
+
+  return { light, dark };
 };
 
-const toHex = ({ r, g, b }: RGB) =>
-  `#${clamp(r).toString(16).padStart(2, "0")}${clamp(g).toString(16).padStart(2, "0")}${clamp(b).toString(16).padStart(2, "0")}`;
+const cssName = (role: PaletteRole) => role.replace("_", "-");
 
-const mix = (from: string, to: string, weight: number) => {
-  const a = toRgb(from);
-  const b = toRgb(to);
-  return toHex({
-    r: a.r + (b.r - a.r) * weight,
-    g: a.g + (b.g - a.g) * weight,
-    b: a.b + (b.b - a.b) * weight,
+/**
+ * One scheme's variables: each palette colour with readable partners, the same set the Sanity pages get.
+ * Brand colours: --brand-<role>, -text (on the colour), -on-page and -on-card (the colour, adjusted to read as
+ * text on those). Areas: --area-<role>, -text, -muted and -border, for things that sit on that area.
+ */
+const buildSchemeCss = (colours: SchemeColours) => {
+  const { primary, secondary, accent, page, card } = colours;
+
+  const lines = (Object.keys(colours) as PaletteRole[]).flatMap((role) => {
+    const value = colours[role];
+    const brand = ["primary", "secondary", "accent"].includes(role);
+    const name = `--${brand ? "brand" : "area"}-${cssName(role)}`;
+    const text = readableText(value);
+    return brand
+      ? [
+          `${name}: ${value};`,
+          `${name}-text: ${text};`,
+          `${name}-on-page: ${readableOn(value, page)};`,
+          `${name}-on-card: ${readableOn(value, card)};`,
+        ]
+      : [
+          `${name}: ${value};`,
+          `${name}-text: ${text};`,
+          `${name}-muted: ${mutedText(value, text)};`,
+          `${name}-border: ${withAlpha(text, 0.15)};`,
+        ];
   });
-};
 
-const withAlpha = (value: string, alpha: number) => {
-  const { r, g, b } = toRgb(value);
-  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-};
-
-const luminance = (value: string) => {
-  const { r, g, b } = toRgb(value);
-  const channel = (channelValue: number) => {
-    const normalized = channelValue / 255;
-    return normalized <= 0.03928
-      ? normalized / 12.92
-      : ((normalized + 0.055) / 1.055) ** 2.4;
-  };
-
-  return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
-};
-
-const contrastRatio = (a: string, b: string) => {
-  const lighter = Math.max(luminance(a), luminance(b));
-  const darker = Math.min(luminance(a), luminance(b));
-  return (lighter + 0.05) / (darker + 0.05);
-};
-
-const isDark = (value: string) => luminance(value) < 0.42;
-
-/** White or near-black, whichever contrasts more with the given hex background. */
-export const readableText = (background: string) =>
-  contrastRatio("#ffffff", background) >= contrastRatio("#0f172a", background)
-    ? "#ffffff"
-    : "#0f172a";
-
-const mutedText = (background: string, text: string) =>
-  mix(text, background, isDark(background) ? 0.3 : 0.42);
-
-const readableAccent = (accent: string, background: string) => {
-  if (contrastRatio(accent, background) >= 3) {
-    return accent;
-  }
-
-  return mix(accent, readableText(background), 0.28);
-};
-
-const deriveSurface = (background: string, accent: string) =>
-  mix(
-    mix(
-      background,
-      isDark(background) ? "#ffffff" : "#000000",
-      isDark(background) ? 0.08 : 0.04,
-    ),
-    accent,
-    isDark(background) ? 0.06 : 0.04,
+  // Older names, still read by solo's own pages (events index, artists, legacy payment pages) and by
+  // organisations' custom CSS.
+  lines.push(
+    `--highlight-color: ${primary};`,
+    `--highlight-text: ${readableText(primary)};`,
+    `--accent-color: ${secondary};`,
+    `--org-color-accent: ${accent};`,
   );
 
-const getThemeFields = (
-  source: OrganisationThemeSource,
-): OrganisationThemeFields => ({
-  ...source,
-  ...source.theme,
-});
-
-const getThemeInputs = (
-  source: OrganisationThemeSource,
-): Omit<OrganisationTheme, "cssText"> => {
-  const themeFields = getThemeFields(source);
-  const primary =
-    normalizeHex(themeFields.primary || themeFields.colour_primary) ||
-    defaults.primary;
-  const secondary =
-    normalizeHex(themeFields.secondary || themeFields.colour_secondary) ||
-    defaults.secondary;
-  const backgroundLight =
-    normalizeHex(
-      themeFields.backgroundLight ||
-        themeFields.colour_background_light ||
-        themeFields.colour_background_alt,
-    ) || defaults.backgroundLight;
-  const backgroundDark =
-    normalizeHex(
-      themeFields.backgroundDark ||
-        themeFields.colour_background_dark ||
-        themeFields.colour_background,
-    ) || defaults.backgroundDark;
-  const surfaceLight =
-    normalizeHex(
-      themeFields.surfaceLight || themeFields.colour_surface_light,
-    ) || deriveSurface(backgroundLight, primary);
-  const surfaceDark =
-    normalizeHex(themeFields.surfaceDark || themeFields.colour_surface_dark) ||
-    deriveSurface(backgroundDark, secondary);
-
-  return {
-    primary,
-    secondary,
-    backgroundLight,
-    backgroundDark,
-    surfaceLight,
-    surfaceDark,
-    logoUrl: source.logoUrl || source.logo || source.logo_secondary_url,
-    logoSecondaryUrl:
-      source.logoSecondaryUrl || source.logo_secondary_url || source.logo,
-    logoIconUrl:
-      source.logoIconUrl ||
-      source.logo_icon_url ||
-      source.logo ||
-      source.logo_secondary_url,
-    inheritOrganisationTheme:
-      themeFields.inherit_organisation_theme !== false,
-  };
+  return lines.map((line) => `      ${line}`).join("\n");
 };
 
-const buildSchemeCss = ({
-  background,
-  surface,
-  primary,
-  secondary,
-}: {
-  background: string;
-  surface: string;
-  primary: string;
-  secondary: string;
-}) => {
-  const pageText = readableText(background);
-  const pageMuted = mutedText(background, pageText);
-  const surfaceText = readableText(surface);
-  const surfaceMuted = mutedText(surface, surfaceText);
-  const panelBg = mix(surface, secondary, isDark(background) ? 0.22 : 0.14);
-  const panelText = readableText(panelBg);
-  const panelMuted = mutedText(panelBg, panelText);
-  const panelSoft = mix(panelBg, background, isDark(background) ? 0.18 : 0.26);
-  const actionText = readableText(primary);
-  const actionTextSubtle = mutedText(primary, actionText);
-  const secondaryActionText = readableText(secondary);
-  const linkColor = readableAccent(primary, surface);
-  const heroOverlayStart = mix(
-    background,
-    primary,
-    isDark(background) ? 0.56 : 0.34,
-  );
-  const heroOverlayEnd = mix(
-    background,
-    secondary,
-    isDark(background) ? 0.34 : 0.18,
-  );
-
-  return `
-      --scheme-page-bg-start: ${background};
-      --scheme-page-bg-mid: ${background};
-      --scheme-page-bg-end: ${background};
-      --scheme-page-text: ${pageText};
-      --scheme-page-text-muted: ${pageMuted};
-
-      --scheme-surface-bg: transparent;
-      --scheme-surface-bg-strong: ${surface};
-      --scheme-surface-bg-soft: ${mix(surface, primary, isDark(background) ? 0.12 : 0.06)};
-      --scheme-surface-border: ${withAlpha(pageText, 0.1)};
-      --scheme-surface-text: ${surfaceText};
-      --scheme-surface-muted: ${surfaceMuted};
-
-      --scheme-panel-bg: ${panelBg};
-      --scheme-panel-bg-soft: ${panelSoft};
-      --scheme-panel-text: ${panelText};
-      --scheme-panel-muted: ${panelMuted};
-
-      --scheme-hero-text: ${readableText(heroOverlayStart)};
-      --scheme-hero-muted: ${mutedText(heroOverlayStart, readableText(heroOverlayStart))};
-      --scheme-hero-overlay: linear-gradient(90deg, ${withAlpha(heroOverlayStart, 0.88)} 0%, ${withAlpha(heroOverlayStart, 0.56)} 52%, ${withAlpha(heroOverlayEnd, 0.72)} 100%);
-
-      --scheme-prose-strong: ${surfaceText};
-      --scheme-prose-links: ${linkColor};
-
-      --scheme-action-text: ${actionText};
-      --scheme-action-text-muted: ${actionTextSubtle};
-      --scheme-accent-action-text: ${secondaryActionText};
-    `;
-};
-
+/**
+ * The event-page theme for a palette: every colour filled in for light and dark, and the CSS for them.
+ * Light is the default; dark applies under prefers-color-scheme: dark, or when <html data-dev-color-scheme>
+ * forces one (the dev theme panel and the core theme preview).
+ */
 export const buildOrganisationTheme = (
-  source: OrganisationThemeSource,
+  palette: Palette,
+  extras: LogoFields & { inheritOrganisationTheme?: boolean } = {},
 ): OrganisationTheme => {
-  const theme = getThemeInputs(source);
+  const { light, dark } = resolveSchemes(palette);
 
   const cssText = `
     :root {
-      --org-color-primary: ${theme.primary};
-      --org-color-secondary: ${theme.secondary};
-      --org-color-background-light: ${theme.backgroundLight};
-      --org-color-background-dark: ${theme.backgroundDark};
-      --org-color-surface-light: ${theme.surfaceLight};
-      --org-color-surface-dark: ${theme.surfaceDark};
-
-      --highlight-color: var(--org-color-primary);
-      --accent-color: var(--org-color-secondary);
+      --org-color-primary: ${light.primary};
+      --org-color-secondary: ${light.secondary};
+      --org-color-background-light: ${light.page};
+      --org-color-background-dark: ${light.section_main};
+      --org-color-surface-light: ${light.card};
+      --org-color-surface-dark: ${light.section_alt};
     }
 
     :root,
     :root[data-dev-color-scheme="light"] {
-${buildSchemeCss({
-  background: theme.backgroundLight,
-  surface: theme.surfaceLight,
-  primary: theme.primary,
-  secondary: theme.secondary,
-}).trimEnd()}
+${buildSchemeCss(light).trimEnd()}
     }
 
     @media (prefers-color-scheme: dark) {
       :root:not([data-dev-color-scheme]) {
-${buildSchemeCss({
-  background: theme.backgroundDark,
-  surface: theme.surfaceDark,
-  primary: theme.primary,
-  secondary: theme.secondary,
-}).trimEnd()}
+${buildSchemeCss(dark).trimEnd()}
       }
     }
 
     :root[data-dev-color-scheme="dark"] {
-${buildSchemeCss({
-  background: theme.backgroundDark,
-  surface: theme.surfaceDark,
-  primary: theme.primary,
-  secondary: theme.secondary,
-}).trimEnd()}
+${buildSchemeCss(dark).trimEnd()}
     }
   `;
 
   return {
-    ...theme,
+    palette,
+    light,
+    dark,
+    primary: light.primary,
+    secondary: light.secondary,
+    accent: light.accent,
+    logoUrl: extras.logo || extras.logo_secondary_url,
+    logoSecondaryUrl: extras.logo_secondary_url || extras.logo,
+    logoIconUrl: extras.logo_icon_url || extras.logo || extras.logo_secondary_url,
+    inheritOrganisationTheme: extras.inheritOrganisationTheme !== false,
     cssText,
+    previewEventTheme: "{}",
   };
 };
 
-export const getOrganisationTheme = (
-  org: OrganisationType,
-): OrganisationTheme =>
-  buildOrganisationTheme(org as OrganisationType & OrganisationThemeSource);
+type OrgWithTheme = OrganisationType & LogoFields & { theme?: ThemeFields };
+
+export const getOrganisationTheme = (org: OrganisationType): OrganisationTheme => {
+  const source = org as OrgWithTheme;
+  return buildOrganisationTheme(resolvePalette(source.theme), source);
+};
 
 export const getEventTheme = (
   org: OrganisationType,
@@ -327,32 +206,20 @@ export const getEventTheme = (
 ): OrganisationTheme => {
   if (!eventTheme) return getOrganisationTheme(org);
 
-  const { inherit_organisation_theme = true, ...eventThemeFields } = eventTheme;
-  const themeOverrides = Object.fromEntries(
-    Object.entries(eventThemeFields).filter(
-      ([, value]) => typeof value !== "string" || value.trim().length > 0,
-    ),
+  const source = org as OrgWithTheme;
+  const inherit = eventTheme.inherit_organisation_theme !== false;
+  const resolved = buildOrganisationTheme(
+    mergePalettes(source.theme, eventTheme as ThemeFields),
+    { ...(inherit ? source : {}), inheritOrganisationTheme: inherit },
   );
-  const source: OrganisationThemeSource = inherit_organisation_theme
-    ? {
-        ...org,
-        theme: {
-          ...(org as OrganisationType & OrganisationThemeSource).theme,
-          ...themeOverrides,
-          inherit_organisation_theme,
-        },
-      }
-    : {
-        theme: { ...themeOverrides, inherit_organisation_theme },
-      };
 
-  const resolved = buildOrganisationTheme(source);
-  const organisationThemeFields = (org as OrganisationType & OrganisationThemeSource).theme;
   const cssVars =
-    eventThemeFields.css_vars ||
-    (inherit_organisation_theme ? organisationThemeFields?.css_vars : undefined);
+    (eventTheme.css_vars?.trim() ? eventTheme.css_vars : undefined) ||
+    (inherit ? source.theme?.css_vars || undefined : undefined);
 
-  return cssVars
-    ? { ...resolved, cssText: `${resolved.cssText}\n${cssVars}` }
-    : resolved;
+  const eventColours = upgradeTheme(eventTheme as ThemeFields);
+  delete eventColours.css_vars;
+  const withEvent = { ...resolved, previewEventTheme: JSON.stringify(eventColours) };
+
+  return cssVars ? { ...withEvent, cssText: `${resolved.cssText}\n${cssVars}` } : withEvent;
 };

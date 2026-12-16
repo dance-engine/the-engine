@@ -34,8 +34,9 @@ type CheckoutStep =
   | "ticket"
   | "payment";
 
+// Theme colours, so the fields suit light and dark cards alike.
 const inputClassName =
-  "mt-1 block w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-base text-gray-900 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-2 focus:ring-blue-500";
+  "mt-1 block w-full rounded-md border border-(--area-card-border) bg-(--area-card) px-3 py-2 text-base text-(--area-card-text) shadow-sm focus:border-(--brand-primary) focus:outline-none focus:ring-2 focus:ring-(--brand-primary)";
 
 export default function EventCheckoutSection({
   org,
@@ -260,7 +261,7 @@ export default function EventCheckoutSection({
               <p className="text-xs font-semibold uppercase tracking-[0.28em]">
                 Buyer details
               </p>
-              <p className="mt-2 text-sm text-gray-600">
+              <p className="mt-2 text-sm text-(--area-card-muted)">
                 Enter the contact details for the person purchasing these tickets.
               </p>
               <form
@@ -322,7 +323,7 @@ export default function EventCheckoutSection({
                 <div className="flex justify-between gap-3 pt-2">
                   <button
                     type="button"
-                    className="rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold"
+                    className="rounded-lg border border-(--area-card-border) px-4 py-3 text-sm font-semibold"
                     onClick={() => setCheckoutStep("summary")}
                   >
                     Back to order
@@ -345,7 +346,7 @@ export default function EventCheckoutSection({
               <p className="text-xs font-semibold uppercase tracking-[0.28em]">
                 Ticket details
               </p>
-              <p className="mt-2 text-sm text-gray-600">
+              <p className="mt-2 text-sm text-(--area-card-muted)">
                 These details will appear on the ticket and receive its email.
               </p>
               <form className={compact ? "mt-4 space-y-3" : "mt-6 space-y-4"} onSubmit={startCheckout}>
@@ -402,14 +403,14 @@ export default function EventCheckoutSection({
                     </label>
                   </>
                 ) : (
-                  <p className="rounded-md bg-gray-100 p-3 text-sm text-gray-700">
+                  <p className="rounded-md border border-(--area-card-border) p-3 text-sm text-(--area-card-text)">
                     Ticket for {buyerDetails.name} · {buyerDetails.email}
                   </p>
                 )}
                 <div className="flex justify-between gap-3 pt-2">
                   <button
                     type="button"
-                    className="rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold"
+                    className="rounded-lg border border-(--area-card-border) px-4 py-3 text-sm font-semibold"
                     onClick={() => setCheckoutStep("buyer")}
                   >
                     Back
@@ -457,7 +458,7 @@ export default function EventCheckoutSection({
                 Secure checkout
               </p>
               {checkoutLoading ? (
-                <p className="mt-4 text-sm text-gray-600">Preparing secure payment form…</p>
+                <p className="mt-4 text-sm text-(--area-card-muted)">Preparing secure payment form…</p>
               ) : (
                 <>
                   <p className="mt-4 text-sm text-red-700" role="alert">
@@ -465,7 +466,7 @@ export default function EventCheckoutSection({
                   </p>
                   <button
                     type="button"
-                    className="mt-5 rounded-lg border border-gray-300 px-4 py-3 text-sm font-semibold"
+                    className="mt-5 rounded-lg border border-(--area-card-border) px-4 py-3 text-sm font-semibold"
                     onClick={() => {
                       setCheckoutError(null);
                       setCheckoutStep("ticket");

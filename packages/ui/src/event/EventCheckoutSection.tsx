@@ -1,7 +1,7 @@
 "use client";
 
 import NextLink from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
 import { useMemo, useState, type FormEvent } from "react";
@@ -48,6 +48,9 @@ export default function EventCheckoutSection({
   discountCode,
   discount,
   compact = false,
+  checkoutHref,
+  backHref,
+  discountResetHref,
 }: {
   /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
   discountCode?: string;
@@ -62,8 +65,14 @@ export default function EventCheckoutSection({
   salesDisabled?: boolean;
   /** One narrow column (e.g. under the pass selector, beside the passes) rather than the full-width layout. */
   compact?: boolean;
+  /** Navigate to the event checkout page when supplied. */
+  checkoutHref?: string;
+  /** Return to the event from the dedicated checkout page. */
+  backHref?: string;
+  discountResetHref?: string;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const accountId = org.account_id || "acct_1Ry9rvDqtDds31FK";
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
   const stripePromise = useMemo(
@@ -79,7 +88,7 @@ export default function EventCheckoutSection({
   } | null>(null);
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [checkoutError, setCheckoutError] = useState<string | null>(null);
-  const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>("summary")
+  const [checkoutStep, setCheckoutStep] = useState<CheckoutStep>(backHref ? "buyer" : "summary")
   const [buyerDetails, setBuyerDetails] = useState<BuyerDetails>({
     name: "",
     email: "",
@@ -173,7 +182,7 @@ export default function EventCheckoutSection({
   };
   return (
     <section id="checkout" className={compact ? undefined : "p-6"}>
-      <div className={compact ? "grid gap-4" : "grid gap-8 lg:grid-cols-[1.2fr_0.8fr]"}>
+      <div className={compact ? "grid gap-4" : backHref ? "grid gap-8" : "grid gap-8 lg:grid-cols-[1.2fr_0.8fr]"}>
         <div>
           {compact ? null : (
             <p
@@ -250,6 +259,22 @@ export default function EventCheckoutSection({
                 : "Select a pass or item above to start your order."}
             </div>
           )}
+          {backHref ? (
+            <div className="mt-6" style={{ color: "var(--area-page-text)" }}>
+              <p className="text-sm">Total price</p>
+              <p className="text-3xl font-black">
+                {formatPounds(discountApplies && estimate.kind === "saving" ? estimate.total : checkoutTotal)}
+              </p>
+              {discountCode ? (
+                <p className="mt-2 text-sm">
+                  Code {discountCode}{" · "}
+                  <NextLink href={discountResetHref || pathname} className="underline">
+                    Remove code
+                  </NextLink>
+                </p>
+              ) : null}
+            </div>
+          ) : null}
         </div>
 
         <div
@@ -321,13 +346,22 @@ export default function EventCheckoutSection({
                   />
                 </label>
                 <div className="flex justify-between gap-3 pt-2">
-                  <button
-                    type="button"
-                    className="rounded-lg border border-(--area-card-border) px-4 py-3 text-sm font-semibold"
-                    onClick={() => setCheckoutStep("summary")}
-                  >
-                    Back to order
-                  </button>
+                  {backHref ? (
+                    <NextLink
+                      href={backHref}
+                      className="rounded-lg border border-(--area-card-border) px-4 py-3 text-sm font-semibold"
+                    >
+                      Back to event
+                    </NextLink>
+                  ) : (
+                    <button
+                      type="button"
+                      className="rounded-lg border border-(--area-card-border) px-4 py-3 text-sm font-semibold"
+                      onClick={() => setCheckoutStep("summary")}
+                    >
+                      Back to order
+                    </button>
+                  )}
                   <button
                     type="submit"
                     className="rounded-lg px-5 py-3 text-sm font-semibold"
@@ -552,7 +586,7 @@ export default function EventCheckoutSection({
                       )}
                       {/* Dropping ?code= clears it, so Stripe shows its own promo code box instead. */}
                       <NextLink
-                        href={`${pathname}#checkout`}
+                        href={discountResetHref || `${pathname}#checkout`}
                         className="mt-1 block w-fit cursor-pointer font-semibold underline underline-offset-4"
                         style={{ color: "var(--brand-primary-on-card)" }}
                       >
@@ -573,7 +607,11 @@ export default function EventCheckoutSection({
                 }}
                 onClick={() => {
                   setCheckoutError(null);
-                  setCheckoutStep("buyer")
+                  if (checkoutHref) {
+                    router.push(checkoutHref);
+                  } else {
+                    setCheckoutStep("buyer");
+                  }
                 }}
               >
                 {checkoutLoading

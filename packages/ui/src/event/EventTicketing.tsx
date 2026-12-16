@@ -47,6 +47,7 @@ const buildCheckoutItem = <T extends ItemType | BundleTypeExtended>(
 
 function EventTicketingContent({
   event,
+  eventKsuid,
   org,
   hasTicketItems,
   isFutureEvent,
@@ -55,6 +56,7 @@ function EventTicketingContent({
   discount,
 }: {
   event: EventModelType;
+  eventKsuid?: string;
   org: OrganisationType;
   hasTicketItems: boolean;
   isFutureEvent: boolean;
@@ -126,6 +128,15 @@ function EventTicketingContent({
   const savings = Math.max(0, directPriceTotal - checkoutTotal);
   const highlightedPassLabel = highlightBundle?.name || "Tickets";
 
+  const checkoutQuery = new URLSearchParams({
+    items: lineItems.map((item) => item.ksuid).join(","),
+    tier: pricingTier,
+  });
+  if (discountCode) checkoutQuery.set("code", discountCode);
+  const checkoutHref = eventKsuid
+    ? `/events/${encodeURIComponent(eventKsuid)}/checkout?${checkoutQuery}`
+    : undefined;
+
   const checkout = (compact: boolean) => (
     <EventCheckoutSection
       org={org}
@@ -137,6 +148,7 @@ function EventTicketingContent({
       discountCode={discountCode}
       discount={discount}
       compact={compact}
+      checkoutHref={checkoutHref}
     />
   );
   // Pass-only events show the order summary under the dot grid, beside the passes.
@@ -172,6 +184,7 @@ function EventTicketingContent({
 
 export default function EventTicketing({
   event,
+  eventKsuid,
   org,
   hasTicketItems,
   isFutureEvent,
@@ -180,6 +193,7 @@ export default function EventTicketing({
   discount,
 }: {
   event: EventModelType;
+  eventKsuid?: string;
   org: OrganisationType;
   hasTicketItems: boolean;
   isFutureEvent: boolean;
@@ -193,6 +207,7 @@ export default function EventTicketing({
     <PassSelectorProvider event={event} org={org}>
       <EventTicketingContent
         event={event}
+        eventKsuid={eventKsuid || event.ksuid}
         org={org}
         hasTicketItems={hasTicketItems}
         isFutureEvent={isFutureEvent}

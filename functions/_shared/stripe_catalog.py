@@ -40,6 +40,8 @@ def create_stripe_catalog(organisation: str, event_id: str | None, item, account
 
     logger.info(f"Creating Stripe catalog for item: {item.name} (event_id={event_id}, organisation={organisation}), type={getattr(item, 'entity_type', 'unknown')}")
 
+    _forget_ids_missing_from_account(item, account_id, stripe)
+
     # 1. Create the product
     if not getattr(item, "stripe_product_id", None):
         product_params = dict(
@@ -103,6 +105,39 @@ def create_stripe_catalog(organisation: str, event_id: str | None, item, account
             item.stripe_price_id = price.id
 
     return item, created
+
+def _forget_ids_missing_from_account(item, account_id, stripe) -> None:
+    """
+    Clears saved Stripe ids that the org's current Stripe account doesn't have, so they're created again
+    below. That happens when the item was published under another account (it was moved, or the org changed
+    account) or the product or price was deleted in Stripe. Without this the saved ids were trusted, the
+    item went live with nothing in the new account, and checkout failed with "No such price".
+    Any other Stripe error is raised, so publishing fails rather than going live unchecked.
+    """
+    product_id = getattr(item, "stripe_product_id", None)
+    if product_id and not _exists_in_stripe(stripe.Product, product_id, account_id):
+        logger.info(f"Stripe product {product_id} for {item.ksuid} isn't in account {account_id}: creating it again")
+        # The prices belong to the missing product, so they go too.
+        for field in STRIPE_CATALOG_FIELDS:
+            setattr(item, field, None)
+        return
+
+    for tier in ("primary", "secondary", "tertiary"):
+        price_id = getattr(item, f"stripe_{tier}_price_id", None)
+        if price_id and not _exists_in_stripe(stripe.Price, price_id, account_id):
+            logger.info(f"Stripe {tier} price {price_id} for {item.ksuid} isn't in account {account_id}: creating it again")
+            setattr(item, f"stripe_{tier}_price_id", None)
+            if tier == "primary" and getattr(item, "stripe_price_id", None) == price_id:
+                item.stripe_price_id = None
+
+def _exists_in_stripe(resource, object_id: str, account_id) -> bool:
+    try:
+        resource.retrieve(object_id, stripe_account=account_id)
+        return True
+    except Exception as e:
+        if _missing_in_stripe(e):
+            return False
+        raise
 
 def rollback_stripe_created(created_list: list[StripeCreated], account_id, stripe) -> None:
     for created in reversed(created_list):

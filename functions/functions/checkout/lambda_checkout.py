@@ -83,6 +83,46 @@ def _items_not_sold_alone(table, line_items, organisation_slug: str) -> list[str
             refused.append(line.name or line.ksuid)
     return refused
 
+def _bundle_includes(table, event_ksuid: str, line_metadata: dict) -> list[str]:
+    """
+    The item ids a bought pass includes, for its ticket. Read from the stored bundle: they no longer go in
+    the line item's Stripe metadata, where a big pass passed the 500-character limit. Sessions started
+    before that change still carry them in metadata, so that's used when present.
+    """
+    if line_metadata.get("includes") is not None:
+        return json.loads(line_metadata.get("includes") or "[]")
+    if str(line_metadata.get("entity_type", "")).upper() != "BUNDLE":
+        return []
+    stored = table.get_item(Key={"PK": f"BUNDLE#{line_metadata.get('ksuid')}", "SK": f"EVENT#{event_ksuid}"}).get("Item")
+    if not stored:
+        logger.warning("Bundle %s from a completed checkout isn't stored: its ticket lists no included items.", line_metadata.get("ksuid"))
+        return []
+    return list(stored.get("includes") or [])
+
+
+def _checkout_failure(error: Exception) -> str:
+    """
+    What the buyer is told when Stripe won't create the checkout session. Nothing has been charged and the
+    place is released. Stripe's own message is technical (and logged), so known problems get a plain
+    reason. Stripe's request id is added: the organiser can find it in their Stripe dashboard's logs.
+    """
+    code = getattr(error, "code", None)
+    param = getattr(error, "param", None) or ""
+    if code == "resource_missing" and "price" in param:
+        reason = "One of the tickets isn't set up for payment in the organiser's Stripe account yet."
+    elif code == "resource_missing":
+        reason = "Something in this order isn't set up in the organiser's Stripe account."
+    elif code in ("account_invalid", "platform_account_required") or "account" in param:
+        reason = "The organiser's Stripe account can't take payments right now."
+    elif isinstance(error, stripe.error.StripeError) and not isinstance(error, stripe.error.InvalidRequestError):
+        reason = "Stripe didn't respond as expected."
+    else:
+        reason = "Stripe refused to start the payment."
+    message = f"We couldn't start the payment: {reason} You haven't been charged. Please try again, or contact the organiser if it keeps happening."
+    request_id = getattr(error, "request_id", None)
+    return f"{message} (Reference: {request_id})" if request_id else message
+
+
 def start(validated_request: CreateCheckoutRequest, organisation_slug: str, actor: str):
     logger.info("Starting checkout process for organisation: %s", organisation_slug)
 
@@ -235,11 +275,12 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             {
                 "quantity": item.quantity or 1,
                 "price": item.price_id,
+                # No "includes": a big pass's item ids passed Stripe's 500-character limit for a metadata
+                # value and the session was refused. completed() reads them from the stored bundle instead.
                 "metadata": {
                     "ksuid": item.ksuid,
                     "entity_type": item.entity_type,
                     "name": item.name,
-                    "includes": json.dumps(item.includes or []),
                 }
             } for item in line_items
         ]
@@ -282,6 +323,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         })
     
     except Exception as e:
+        failure = _checkout_failure(e)
         logger.error("Stripe checkout session creation failed: %s", str(e))
         logger.error(traceback.format_exc())
 
@@ -300,7 +342,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             logger.error(traceback.format_exc())
 
         return make_response(500, {
-            "message": "Failed to create Stripe checkout session.",
+            "message": failure,
             "error": str(e),
             "note": "Reservation rollback was attempted.",
             "ignored_checkouts": ignored_checkouts if ignored_checkouts else None
@@ -431,7 +473,7 @@ def completed(stripe_event: dict):
                 "ksuid": it.get("metadata", {}).get("ksuid"),
                 "entity_type":  it.get("metadata", {}).get("entity_type"),
                 "name":  it.get("metadata", {}).get("name"),
-                "includes": json.loads(it.get("metadata", {}).get("includes", "[]")),
+                "includes": _bundle_includes(table, event_ksuid, it.get("metadata", {})),
             } for it in stripe_checkout.get("line_items", {}).get("data", [])
         ]
 

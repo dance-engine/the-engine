@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 from types import SimpleNamespace
@@ -128,3 +129,69 @@ def test_bundles_and_items_sold_alone_still_check_out(start):
     bundle = {"ksuid": "b1", "entity_type": "BUNDLE", "name": "Full pass", "price_id": "price_b", "event_ksuid": "e1", "includes": ["t9"]}
     assert run(_request(TICKET))["statusCode"] == 201
     assert run(_request(bundle))["statusCode"] == 201
+
+
+# --- Big passes: included items aren't sent to Stripe ---
+
+BIG_PASS = {"ksuid": "b1", "entity_type": "BUNDLE", "name": "Premium pass", "price_id": "price_b", "event_ksuid": "e1",
+            "includes": [f"3NTTycyTxmSXZKYf69fRLWPDbx{i:02d}" for i in range(26)]}
+
+
+def test_pass_includes_are_not_put_in_stripe_metadata(start):
+    # 26 item ids came to 713 characters and Stripe refused the session (limit 500 per value).
+    run, create, _ = start
+    assert run(_request(BIG_PASS))["statusCode"] == 201
+    metadata = create.call_args.kwargs["line_items"][0]["metadata"]
+    assert metadata == {"ksuid": "b1", "entity_type": "BUNDLE", "name": "Premium pass"}
+    assert all(len(str(v)) <= 500 for v in metadata.values())
+
+
+def _completed_line_items(line_metadata, rows):
+    session = {"id": "cs_1", "metadata": {"organisation": "demo", "event_ksuid": "e1"},
+               "line_items": {"data": [{"metadata": line_metadata}]}, "payment_intent": {"id": "pi_1"}}
+    with mock.patch.object(lambda_checkout.stripe.checkout.Session, "retrieve", return_value=session), \
+         mock.patch.object(lambda_checkout, "db") as db, \
+         mock.patch.object(lambda_checkout, "_event_capacity_mutation"), \
+         mock.patch.object(lambda_checkout, "trigger_eventbridge_event") as emit:
+        db.Table.return_value.get_item.side_effect = _stored(rows)
+        assert lambda_checkout.completed(_stripe_event({}))["statusCode"] == 200
+    return emit.call_args.kwargs["data"]["line_items"]
+
+
+def test_completed_pass_reads_its_includes_from_the_stored_bundle():
+    line = _completed_line_items({"ksuid": "b1", "entity_type": "BUNDLE", "name": "Premium pass"},
+                                 {("BUNDLE#b1", "EVENT#e1"): {"includes": ["i1", "i2"]}})
+    assert line[0]["includes"] == ["i1", "i2"]
+
+
+def test_sessions_started_before_the_change_keep_their_metadata_includes():
+    line = _completed_line_items({"ksuid": "b1", "entity_type": "BUNDLE", "name": "Pass", "includes": '["i9"]'}, {})
+    assert line[0]["includes"] == ["i9"]
+
+
+def test_completed_item_and_missing_bundle_have_no_includes():
+    assert _completed_line_items({"ksuid": "t1", "entity_type": "ITEM", "name": "Ticket"}, {})[0]["includes"] == []
+    assert _completed_line_items({"ksuid": "b1", "entity_type": "BUNDLE", "name": "Pass"}, {})[0]["includes"] == []
+
+
+# --- What the buyer is told when Stripe refuses the session ---
+
+def _stripe_error(code=None, param=None):
+    return lambda_checkout.stripe.error.InvalidRequestError("No such price: 'price_old'", param, code=code)
+
+
+@pytest.mark.parametrize("error, reason", [
+    (_stripe_error("resource_missing", "line_items[0][price]"), "isn't set up for payment in the organiser's Stripe account"),
+    (_stripe_error(None, "line_items[0][metadata]"), "Stripe refused to start the payment"),
+])
+def test_failed_session_says_why_and_releases_the_place(start, error, reason):
+    run, create, reserve = start
+    error.request_id = "req_123"
+    create.side_effect = error
+    response = run(_request(TICKET))
+
+    assert response["statusCode"] == 500
+    message = json.loads(response["body"])["message"]
+    assert reason in message
+    assert "haven't been charged" in message and "(Reference: req_123)" in message
+    assert reserve.call_count == 2  # reserved, then released

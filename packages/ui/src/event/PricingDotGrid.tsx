@@ -54,16 +54,18 @@ export default function PricingDotGrid({
                 className={`${headingClass} @container flex self-end justify-center border-b-2 px-1 pb-2 text-center [clip-path:inset(-100vh_-100vw_0_-100vw)]`}
                 style={{ color: "var(--area-page-text)", borderColor: "var(--brand-primary)" }}
               >
-                {/* Until the column is wide enough for the heading to lie flat (6rem inside its padding: the 6.5rem columns have
-                    from sm up), it reads bottom to top, leaned 20° to the right, on a block of the underline's colour.
-                    The block reaches 0.625rem below the cell (-mb-5 undoes the cell's padding and border and that much
-                    again; pb-5 puts the text back 0.5rem above the line), so when the tilt pivots on its bottom both
-                    lower corners stay under the line, where the clip hides them: it looks like it rises from the line. */}
-                <span className="-mb-5 inline-block origin-bottom rotate-20 rounded-t-md bg-(--brand-primary) px-1.5 pb-5 pt-1.5 text-(--brand-primary-text) @min-[6rem]:m-0 @min-[6rem]:rotate-0 @min-[6rem]:rounded-none @min-[6rem]:bg-transparent @min-[6rem]:p-0 @min-[6rem]:text-inherit">
-                  <span className="block max-h-28 rotate-180 text-left [writing-mode:vertical-rl] @min-[6rem]:max-h-none @min-[6rem]:rotate-0 @min-[6rem]:text-center @min-[6rem]:[writing-mode:horizontal-tb]">
+                {/* Until the column is wide enough for the heading to lie flat (6rem inside its padding: the 6.5rem
+                    columns have from sm up), it's a label of the underline's colour turned to read upwards, 20° off
+                    vertical, rising out of the line. Plain horizontal text turned 70° (writing-mode text doesn't size
+                    its box reliably, so the colour came out beside the words), up to 7rem a line, two lines at most.
+                    Turned on its bottom-left corner, which sits 16px below the cell (bottom: -26px is that plus the
+                    cell's padding and border); the 28px start padding brings the words back above the line, and the
+                    cell's clip hides what's under it. The box reaches up to 128px high, hence the h-32 here. */}
+                <div className="relative h-32 w-full @min-[6rem]:h-auto">
+                  <span className="absolute -bottom-[26px] left-[calc(50%+0.75rem)] line-clamp-2 w-max max-w-[9.25rem] origin-bottom-left -rotate-70 rounded-r-md bg-(--brand-primary) py-1 pl-7 pr-2 text-left tracking-[0.06em] text-(--brand-primary-text) @min-[6rem]:static @min-[6rem]:block @min-[6rem]:w-auto @min-[6rem]:max-w-none @min-[6rem]:rotate-0 @min-[6rem]:rounded-none @min-[6rem]:bg-transparent @min-[6rem]:p-0 @min-[6rem]:text-center @min-[6rem]:tracking-[0.18em] @min-[6rem]:text-inherit @min-[6rem]:[-webkit-line-clamp:unset]">
                     {column.title}
                   </span>
-                </span>
+                </div>
               </div>
             ))}
           </div>

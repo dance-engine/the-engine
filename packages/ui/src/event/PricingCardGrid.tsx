@@ -143,11 +143,11 @@ function CellItems({ items, columns = false, ...state }: CellState & { items: It
 }
 
 function CellItem({ item, ...state }: CellState & { item: ItemType }) {
-  const { isRequested, isIncluded, isPreviewed, soldOut, passOnly, canToggle, status, hint } = itemCellState(item, state);
+  const { isRequested, isIncluded, isPreviewed, soldOut, passOnly, canToggle, status, hint, note } = itemCellState(item, state, { showValue: true });
   const description = item.description?.trim();
   const info = useItemPopover();
   const showDescription = (target: HTMLElement) => {
-    if (description || hint) info.show(target);
+    if (description || hint || note) info.show(target);
   };
   // The (i): opens the description without picking the item (on phones it's the only way to see it).
   const toggleInfo = (e: React.SyntheticEvent<HTMLElement>) => {
@@ -165,7 +165,7 @@ function CellItem({ item, ...state }: CellState & { item: ItemType }) {
       onMouseLeave={info.hide}
       onFocus={(e) => showDescription(e.currentTarget)}
       onBlur={info.hide}
-      aria-describedby={description || hint ? info.id : undefined}
+      aria-describedby={description || hint || note ? info.id : undefined}
       onClick={() => canToggle && state.onToggleItem(item)}
       disabled={!canToggle}
       aria-pressed={canToggle ? isRequested : undefined}
@@ -192,8 +192,9 @@ function CellItem({ item, ...state }: CellState & { item: ItemType }) {
     >
       <span className="flex min-w-0 items-start gap-1.5">
         <span className="font-semibold leading-snug">{item.name}</span>
-        {description ? (
+        {description || note ? (
           // The card is a button, so the (i) can't be one: a focusable span that works from the keyboard.
+          // Shown for a note too, as on phones it's the only way to open the info.
           <span
             role="button"
             tabIndex={0}
@@ -228,12 +229,12 @@ function CellItem({ item, ...state }: CellState & { item: ItemType }) {
         {status}
       </span>
     </button>
-    {description || hint ? (
+    {description || hint || note ? (
       <span id={info.id} className="sr-only">
-        {[description, hint].filter(Boolean).join(" ")}
+        {[description, hint, note].filter(Boolean).join(" ")}
       </span>
     ) : null}
-    <ItemPopover popover={info.popover} description={description} hint={hint} />
+    <ItemPopover popover={info.popover} description={description} hint={hint} note={note} />
     </>
   );
 }

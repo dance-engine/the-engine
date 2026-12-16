@@ -13,9 +13,14 @@ const fetcher = (url: string) => fetch(url).then(res => res.json());
 const isTbcDateValue = (value?: string): boolean =>
   typeof value === 'string' && value.startsWith('1900-01-01');
 
-export default function EventList({ fallbackData, org, event_ksuid, theme}: { fallbackData: EventResponseType[], org: string, event_ksuid?: string, theme: string}) {
+/**
+ * `preview` (the page was opened with ?preview, see lib/preview.ts): draft events are listed too, marked
+ * "Draft", and every event links to its page with ?preview so drafts open.
+ */
+export default function EventList({ fallbackData, org, event_ksuid, theme, preview = false }: { fallbackData: EventResponseType[], org: string, event_ksuid?: string, theme: string, preview?: boolean }) {
+  const query = preview ? '?preview' : '';
   const { data, isLoading, error} = useSWR(
-    event_ksuid ? `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${org}/events/${event_ksuid}` : `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${org}/events`,
+    event_ksuid ? `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${org}/events/${event_ksuid}${query}` : `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${org}/events${query}`,
     fetcher,
     { fallbackData }
   );
@@ -50,7 +55,8 @@ export default function EventList({ fallbackData, org, event_ksuid, theme}: { fa
   if (error) return <p>Error...{theme}</p>
 
   const eventData = data.events as EventResponseType[];
-  const events = eventData ? eventData.filter((event) => event.status === "live").map((item) => { return createEvent(item) }) : []
+  const shown = (status?: string) => status === "live" || (preview && status === "draft");
+  const events = eventData ? eventData.filter((event) => shown(event.status)).map((item) => { return createEvent(item) }) : []
 
   // The full-width tinted band only when there are events; the empty message has its own box.
   return <div className={events.length > 0 ? "w-full bg-black/20" : "w-full"}>
@@ -63,12 +69,23 @@ export default function EventList({ fallbackData, org, event_ksuid, theme}: { fa
             {events.map((event) => {
               const isDateTbc = isTbcDateValue(event.starts_at);
               // "Redirect to Event Site" events open the organiser's site in a new tab; the card looks the same.
-              const link = getEventLink(event);
+              // In preview, drafts (and our own pages) open with ?preview: /go only knows live events, and the
+              // event page with ?preview sends a draft redirect event straight on to the organiser's site.
+              const isDraft = event.status === "draft";
+              const ownLink = getEventLink(event);
+              const link = preview && (isDraft || !ownLink.external)
+                ? { href: `/events/${event.ksuid}?preview`, external: false }
+                : ownLink;
               const cardProps = {
                 style: {'--image-url': `url(${event.banner})`} as React.CSSProperties,
-                className: 'mb-12 rounded-lg bg-[image:var(--image-url)] flex items-end bg-cover bg-center aspect-square min-w-0 w-full max-h-64',
+                className: 'relative mb-12 rounded-lg bg-[image:var(--image-url)] flex items-end bg-cover bg-center aspect-square min-w-0 w-full max-h-64',
               };
-              const cardContent = (
+              const cardContent = (<>
+                {isDraft && (
+                  <span className='absolute left-3 top-3 rounded-full bg-amber-400 px-2.5 py-0.5 text-xs font-bold uppercase tracking-wide text-black shadow'>
+                    Draft
+                  </span>
+                )}
                 <div className='p-3 w-full bg-black/50 rounded-b-lg '>
                   {event.category && <div className='flex gap-1 flex-wrap'>
                     {event.category.map((cat) => {return (<span key={cat} className='bg-[var(--org-custom-accent,var(--color-cerise-on-light))] text-[var(--org-custom-accent-text,var(--color-white))] text-xs px-2 py-0 rounded-full'>{cat}</span>)})}
@@ -80,6 +97,7 @@ export default function EventList({ fallbackData, org, event_ksuid, theme}: { fa
                       : `${format(event.starts_at, 'do MMM yyyy, HH:mm')} - ${format(event.ends_at, 'HH:mm')}`}
                   </p>
                 </div>
+              </>
               );
 
               return (

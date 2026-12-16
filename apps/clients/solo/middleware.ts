@@ -66,6 +66,11 @@ export async function middleware(request: NextRequest) {
   headers.set('x-site-theme', theme);
   headers.set('x-site-domain', hostname);
 
+  // ?preview on any page: event listings include draft events (lib/preview.ts). Always overwritten, like the
+  // theme preview below, so a visitor can't send the header themselves.
+  headers.delete('x-site-preview');
+  if (request.nextUrl.searchParams.has('preview')) headers.set('x-site-preview', '1');
+
   // The core theme editor's preview: the colours being edited, for withThemePreview (lib/themePreview.ts).
   // Always overwritten, so a visitor can't send the header themselves. Previews aren't for search engines.
   headers.delete('x-theme-preview');

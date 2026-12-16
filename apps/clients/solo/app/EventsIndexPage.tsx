@@ -2,6 +2,7 @@ import { headers } from 'next/headers';
 import EventList from '../components/EventList'
 import DanceEngineFooter from '../components/footer/DanceEngine';
 import Header from '@/components/header/Header';
+import { isPreview, previewQuery } from '@/lib/preview';
 import RebelHero from '../components/legacy/RebelHero';
 import PowHero from '../components/legacy/PowHero';
 
@@ -50,9 +51,11 @@ export default async function EventsIndexPage() {
   const theme = h.get('x-site-theme') || 'default';
   const domain = h.get('x-site-domain') || 'unknown';
   const coreEvent = orgSlug == 'demo2' ? "2vOyCJojl8ozmjx11c1tqwViE5O" : "cheese" ;
+  // ?preview lists draft events too (marked as drafts).
+  const preview = await isPreview();
 
 
-  const EVENTS_API_URL = coreEvent == "cheese" ? `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/events` : `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/events/${coreEvent}`
+  const EVENTS_API_URL = coreEvent == "cheese" ? `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/events${previewQuery(preview)}` : `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/events/${coreEvent}${previewQuery(preview)}`
   const events_res = await fetch(EVENTS_API_URL, { next: { revalidate: 60 } });
   const ORGS_API_URL = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/organisations`
   const orgs_res = await fetch(ORGS_API_URL, { next: { revalidate: 120 } });
@@ -134,14 +137,14 @@ export default async function EventsIndexPage() {
           {
             {
               // 'rebel-sbk': <div className='hidden'><RebelPayment org={org} /></div>,
-              'demo': <div className='mb-12 bg-[var(--alternate-bg-color)] dark:bg-[var(--alternate-dark-bg-color)]'>{ eventsServerData && <EventList fallbackData={eventsServerData} org={orgSlug} theme={theme} /> } </div>,
-              'latin-soul': <div className='mb-12 bg-[var(--alternate-bg-color)] dark:bg-[var(--alternate-dark-bg-color)]'>{ eventsServerData && <EventList fallbackData={eventsServerData} org={orgSlug} theme={theme} /> } </div>,
-            }[orgSlug] || <div className='mb-12 bg-[var(--alternate-bg-color)] dark:bg-[var(--alternate-dark-bg-color)]'>{ eventsServerData && <EventList fallbackData={eventsServerData} org={orgSlug} theme={theme} /> } </div>
+              'demo': <div className='mb-12 bg-[var(--alternate-bg-color)] dark:bg-[var(--alternate-dark-bg-color)]'>{ eventsServerData && <EventList fallbackData={eventsServerData} org={orgSlug} theme={theme} preview={preview} /> } </div>,
+              'latin-soul': <div className='mb-12 bg-[var(--alternate-bg-color)] dark:bg-[var(--alternate-dark-bg-color)]'>{ eventsServerData && <EventList fallbackData={eventsServerData} org={orgSlug} theme={theme} preview={preview} /> } </div>,
+            }[orgSlug] || <div className='mb-12 bg-[var(--alternate-bg-color)] dark:bg-[var(--alternate-dark-bg-color)]'>{ eventsServerData && <EventList fallbackData={eventsServerData} org={orgSlug} theme={theme} preview={preview} /> } </div>
           }
 
           {/* {orgSlug == 'demo' || orgSlug == 'latin-soul' ? 
-            // <div className='mb-12 '>{ eventsServerData && <EventList fallbackData={eventsServerData} event_ksuid={coreEvent} org={orgSlug} theme={theme} /> } </div> 
-            <div className='mb-12 '>{ eventsServerData && <EventList fallbackData={eventsServerData} org={orgSlug} theme={theme} /> } </div> 
+            // <div className='mb-12 '>{ eventsServerData && <EventList fallbackData={eventsServerData} event_ksuid={coreEvent} org={orgSlug} theme={theme} preview={preview} /> } </div> 
+            <div className='mb-12 '>{ eventsServerData && <EventList fallbackData={eventsServerData} org={orgSlug} theme={theme} preview={preview} /> } </div> 
           : orgSlug == 'rebel-sbk' ? 
             <div className='hidden'><RebelPayment org={org} /></div>
           :

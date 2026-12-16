@@ -223,7 +223,7 @@ def delete_event(organisation_slug: str, event_id: str, actor: str = "unknown"):
         return make_response(500, {"message": "Failed to delete event.",
                                    "warning": "This is experimental and may not work as expected."})
 
-def get_events(organisationSlug: str, public: bool = False):
+def get_events(organisationSlug: str, public: bool = False, preview: bool = False):
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisationSlug)
     table = db.Table(TABLE_NAME)
     logger.info(f"Getting events for {organisationSlug} from {TABLE_NAME}")
@@ -245,7 +245,9 @@ def get_events(organisationSlug: str, public: bool = False):
         events = [events]
 
     if public:
-        events = [i for i in events if getattr(i, "status", None) == Status.live]
+        # ?preview also lists drafts, so the website's event listings can be checked before they go live.
+        allowed_statuses = {Status.live, Status.draft} if preview else {Status.live}
+        events = [i for i in events if getattr(i, "status", None) in allowed_statuses]
 
     return [e.to_public() if public else e for e in events]
 
@@ -390,7 +392,7 @@ def lambda_handler(event, context):
         organisationSlug = event.get("pathParameters", {}).get("organisation")
         eventId          = event.get("pathParameters", {}).get("ksuid",None)
         is_public        = event.get("rawPath", "").startswith("/public")
-        # ?preview (any value, or none) on GET /public/{organisation}/events/{ksuid}: include draft events.
+        # ?preview (any value, or none) on GET /public/{organisation}/events[/{ksuid}]: include draft events.
         is_preview       = "preview" in (event.get("queryStringParameters") or {})
         actor            = event.get("requestContext", {}).get("accountId", "unknown")
 
@@ -417,7 +419,7 @@ def lambda_handler(event, context):
                     return make_response(404, {"message": "Event not found."})
                 response = response_cls(event=result)
             else:
-                result = get_events(organisationSlug, public=is_public)
+                result = get_events(organisationSlug, public=is_public, preview=is_preview)
                 response = list_response_cls(events=result)
             
             return make_response(200, response.model_dump(mode="json", exclude_none=True))                

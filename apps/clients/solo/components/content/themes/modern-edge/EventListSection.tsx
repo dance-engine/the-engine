@@ -1,6 +1,7 @@
 import type { CSSProperties } from "react";
 import EventList from "@/components/EventList";
 import { getPublicEvents } from "../default/EventListSection";
+import { isPreview } from "@/lib/preview";
 import type { SectionProps } from "../types";
 import PlainOrRichText from "../PlainOrRichText";
 import { HeadingText } from "../HeadingText";
@@ -8,7 +9,8 @@ import { HeadingText } from "../HeadingText";
 // Same as the default events section, on the org's secondary colour instead of the dark navy.
 // Only the Prev/Next buttons use the primary colour, as they're clickable.
 export default async function EventListSection({ section, organisation }: SectionProps<"eventListSection">) {
-  const events = await getPublicEvents(organisation);
+  const preview = await isPreview();
+  const events = await getPublicEvents(organisation, preview);
 
   return (
     <section
@@ -26,7 +28,7 @@ export default async function EventListSection({ section, organisation }: Sectio
           <PlainOrRichText value={section.body} className="mx-auto mt-4 max-w-2xl opacity-80" />
         </div>
       )}
-      <EventList fallbackData={events} org={organisation} theme="content" />
+      <EventList fallbackData={events} org={organisation} theme="content" preview={preview} />
     </section>
   );
 }

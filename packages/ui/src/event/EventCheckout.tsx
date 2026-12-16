@@ -5,8 +5,9 @@ import { createEvent, type EventResponseType } from "@dance-engine/schemas/event
 import type { BundleTypeExtended } from "@dance-engine/schemas/bundle";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getEventTheme } from "./lib/organisationTheme";
-import { getPriceInCents, getPriceName, getStripePriceId, type PriceTier } from "./lib/eventPricing";
+import { getPriceInCents, getPriceName, getStripePriceId } from "./lib/eventPricing";
 import type { DiscountPreview } from "./lib/discount";
+import { useTicketCart } from "./contexts/TicketCartContext";
 import EventHeroBanner from "./EventHeroBanner";
 import EventFooter from "./EventFooter";
 import EventCheckoutSection from "./EventCheckoutSection";
@@ -15,39 +16,46 @@ export default function EventCheckout({
   eventData,
   org,
   eventKsuid,
-  items,
-  tier,
   discountCode,
   discount,
 }: {
   eventData: { event: EventResponseType };
   org: OrganisationType;
   eventKsuid: string;
-  items: string[];
-  tier: PriceTier;
   discountCode?: string;
   discount?: DiscountPreview;
 }) {
+  const cart = useTicketCart();
   const event = createEvent(eventData.event);
   const theme = getEventTheme(org, event.theme);
   const products = [...(event.bundles || []), ...Object.values(event.items || {})];
-  const selected = items.map((id) => products.find((product) => product.ksuid === id && product.status === "live"));
-  const validSelection = items.length > 0 && new Set(items).size === items.length && selected.every(Boolean);
-  const lineItems = selected.filter((product) => product !== undefined).map((product) => ({
-    ...product,
-    // Public event products may omit their parent event ID.
-    parent_event_ksuid: eventKsuid,
-    checkout_price: getPriceInCents(product, tier),
-    checkout_price_id: getStripePriceId(product, tier),
-    checkout_price_name: getPriceName(product, tier),
-  }));
+  const tickets = cart.entries.flatMap((entry) => {
+    const selected = entry.productIds.map((id) =>
+      products.find((product) => product.ksuid === id && product.status === "live"),
+    );
+    if (!selected.length || selected.some((product) => !product)) return [];
+    const lineItems = selected.filter((product) => product !== undefined).map((product) => ({
+      ...product,
+      parent_event_ksuid: eventKsuid,
+      checkout_price: getPriceInCents(product, entry.tier),
+      checkout_price_id: getStripePriceId(product, entry.tier),
+      checkout_price_name: getPriceName(product, entry.tier),
+    }));
+    const includedCount = new Set(lineItems.flatMap((item) =>
+      item.entity_type === "BUNDLE" ? ((item as BundleTypeExtended).includes || []) : [],
+    )).size;
+    return entry.ticketIds.map((id) => ({
+      id,
+      tier: entry.tier,
+      lineItems,
+      includedCount,
+    }));
+  }).map((ticket, index) => ({ ...ticket, label: `Ticket ${index + 1} · ${ticket.tier === "student" ? "Student" : "Standard"}` }));
+  const lineItems = tickets.flatMap((ticket) => ticket.lineItems);
   const total = lineItems.reduce((sum, item) => sum + item.checkout_price, 0);
-  const included = new Set(lineItems.flatMap((item) =>
-    item.entity_type === "BUNDLE" ? (item as BundleTypeExtended).includes || [] : [item.ksuid],
-  ));
-  const directTotal = Array.from(included).reduce((sum, id) => sum + getPriceInCents(event.items?.[id], tier), 0);
+  const validCart = tickets.length > 0 &&
+    tickets.length === cart.entries.reduce((sum, entry) => sum + entry.ticketIds.length, 0);
   const eventHref = `/events/${encodeURIComponent(eventKsuid)}${discountCode ? `?code=${encodeURIComponent(discountCode)}` : ""}`;
-  const resetQuery = new URLSearchParams({ items: items.join(","), tier });
 
   return (
     <div className="w-full">
@@ -56,17 +64,16 @@ export default function EventCheckout({
         <EventHeroBanner event={event} org={org} theme={theme} />
         <main className="mx-auto mt-10 w-full max-w-4xl px-4 pb-16 sm:px-6 lg:px-8">
           <h1 className="text-4xl font-black tracking-tight">Checkout</h1>
-          {validSelection ? (
+          {validCart ? (
             <EventCheckoutSection
               org={org}
+              tickets={tickets}
               lineItems={lineItems}
               checkoutTotal={total}
-              savings={Math.max(0, directTotal - total)}
-              highlightedPassLabel="Tickets"
               discountCode={discountCode}
               discount={discount}
               backHref={eventHref}
-              discountResetHref={`/events/${encodeURIComponent(eventKsuid)}/checkout?${resetQuery}`}
+              discountResetHref={`/events/${encodeURIComponent(eventKsuid)}/checkout`}
             />
           ) : (
             <p className="mt-6">

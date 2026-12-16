@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import { EventModelType } from "@dance-engine/schemas/events";
@@ -33,7 +33,6 @@ export default function EventTicketOptionsSection({
   requestedItemIds,
   onTogglePricingTier,
   discount,
-  checkout,
 }: {
   event: EventModelType;
   orderedBundles: BundleTypeExtended[];
@@ -50,8 +49,6 @@ export default function EventTicketOptionsSection({
   onTogglePricingTier: () => void;
   /** ?code= discount, shown on the cards it applies to. */
   discount?: DiscountPreview;
-  /** The order summary, shown under the dot grid when the passes sit beside it (pass-only events). */
-  checkout?: ReactNode;
 }) {
   /**
    * `fullValue` is what the card would cost without any saving: for a bundle,
@@ -194,7 +191,7 @@ export default function EventTicketOptionsSection({
             href="#checkout"
             className="text-sm font-semibold text-[var(--brand-primary-on-page)]"
           >
-            Jump to checkout
+            Jump to cart
           </Link>
         </div>
 
@@ -332,7 +329,6 @@ export default function EventTicketOptionsSection({
               requestedItemIds={requestedItemIds ?? selectedItemIds}
             />
           </div>
-          {passOnly && checkout ? <div className="mt-8">{checkout}</div> : null}
 
         </div>
       ) : !bundleFallbackAsCards && singleItems.length > 0 ? (

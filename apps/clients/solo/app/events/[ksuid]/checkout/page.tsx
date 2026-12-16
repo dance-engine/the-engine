@@ -28,8 +28,6 @@ export default async function EventCheckoutPage({
   if (!eventData.event || !organisation) notFound();
 
   const org = await withThemePreview(organisation);
-  const items = typeof query.items === "string" ? query.items.split(",").filter(Boolean) : [];
-  const tier = query.tier === "student" ? "student" : "standard";
   const code = typeof query.code === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(query.code) ? query.code : undefined;
   const discount = code && org.account_id ? await getDiscountPreview(code, org.account_id) : undefined;
 
@@ -38,8 +36,6 @@ export default async function EventCheckoutPage({
       eventData={eventData}
       org={org}
       eventKsuid={ksuid}
-      items={items}
-      tier={tier}
       discountCode={code}
       discount={discount}
     />

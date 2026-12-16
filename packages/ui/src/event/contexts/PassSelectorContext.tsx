@@ -49,6 +49,7 @@ type ActionsAPI = {
   ) => void;
   toggleItem: (item: ItemType) => void;
   setPricingTier: (tier: PriceTier) => void;
+  setSelection: (requested: string[], tier: PriceTier) => void;
   addItem: (id: string) => void;
   removeItem: (id: string) => void;
   reset: () => void;
@@ -65,6 +66,7 @@ type Action =
     }
   | { type: "toggleItem"; item: ItemType }
   | { type: "setPricingTier"; pricingTier: PriceTier }
+  | { type: "setSelection"; requested: string[]; pricingTier: PriceTier }
   | { type: "addItem"; id: string }
   | { type: "removeItem"; id: string }
   | { type: "reset" };
@@ -96,6 +98,9 @@ export function passSelectorReducer(state: PassSelectorState, action: Action): P
       if (state.requested.includes(action.id)) return state;
       return buildBestCombo({ ...state, requested: plus([action.id]) });
     }
+
+    case "setSelection":
+      return buildBestCombo({ ...state, requested: action.requested, pricingTier: action.pricingTier });
 
     case "setPricingTier":
       return buildBestCombo({ ...state, pricingTier: action.pricingTier });
@@ -138,6 +143,10 @@ export function PassSelectorProvider({
     dispatch({ type: "setPricingTier", pricingTier });
   }, []);
 
+  const setSelection = useCallback((requested: string[], pricingTier: PriceTier) => {
+    dispatch({ type: "setSelection", requested, pricingTier });
+  }, []);
+
   const addItem = useCallback((id: string) => {
     dispatch({ type: "addItem", id });
   }, []);
@@ -152,6 +161,7 @@ export function PassSelectorProvider({
     toggleBundle,
     toggleItem,
     setPricingTier,
+    setSelection,
     addItem,
     removeItem,
     reset,

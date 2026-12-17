@@ -26,6 +26,7 @@ export default function Home() {
           className="max-w-sm"
           title='EPOS'
           href="https://epos.danceengine.co.uk"
+          image={<NextImage src="/eposterminal.png" width={90} height={150} alt="EPOS Terminal" />}
           cta="Sell tickets on the door"
           colour='cerise'
         >

@@ -9,6 +9,8 @@ type JoinQuestionWithAnswers = PublicJoinQuestion & {
 
 type OrgJoinConfig = {
   passThreshold: number;
+  // No entry questions: everyone who submits the form is signed up (no WhatsApp link required).
+  signupOnly?: boolean;
   localTeacherAliases: string[];
   titleHtml?: string;
   introHtml?: string;
@@ -100,6 +102,17 @@ const ORG_CONFIGS: Record<string, OrgJoinConfig> = {
       prompt: 'What city would are you interested in?',
       acceptedAnswers: ['manchester','sheffield']
     }]
+  },
+  'dance-liverpool': {
+    passThreshold: 0,
+    signupOnly: true,
+    localTeacherAliases: [],
+    titleHtml: 'Signup to join our trip to Croatia',
+    introHtml: 'Join <strong>{{organisationName}}</strong> on our trip to the <a href="https://www.crosalsafestival.com/" target="_blank" rel="noreferrer" class="underline"><strong>Croatian Summer Salsa Festival</strong></a> and the <a href="https://www.summerbachatafestival.com/" target="_blank" rel="noreferrer" class="underline"><strong>Summer Bachata Festival</strong></a>. We have the <strong>best discounts</strong> on festival passes, so sign up below to register your interest and we&apos;ll invite you to our group.',
+    successHtml: '<h2 class="text-xl font-semibold text-emerald-900">One last step!</h2><p class="mt-2 text-sm text-emerald-800">Join the <strong>{{organisationName}}</strong> WhatsApp group below for all the information about the trip and to get alerted when ticket sales are live.</p>',
+    pendingHtml: DEFAULT_JOIN_PENDING_HTML,
+    failureMessage: 'We could not process your sign up. Please try again.',
+    questions: [],
   },
   'power-of-woman': {
     passThreshold: 0.45,
@@ -208,6 +221,10 @@ const scoreSubmittedAnswer = (orgSlug: string, config: OrgJoinConfig, question: 
 };
 
 const getOrgConfig = (orgSlug: string): OrgJoinConfig => ORG_CONFIGS[orgSlug] || ORG_CONFIGS.default;
+
+export function isSignupOnly(orgSlug: string): boolean {
+  return Boolean(getOrgConfig(orgSlug).signupOnly);
+}
 
 export function getPublicJoinQuestions(orgSlug: string): PublicJoinQuestion[] {
   return getOrgConfig(orgSlug).questions.map((question) => ({

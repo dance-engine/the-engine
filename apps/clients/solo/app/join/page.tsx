@@ -8,6 +8,7 @@ import {
   getJoinSuccessHtml,
   getJoinTitleHtml,
   getPublicJoinQuestions,
+  isSignupOnly,
 } from '@/app/join/question-bank';
 import Header from '@/components/header/Header';
 import RebelHero from '@/components/legacy/RebelHero';
@@ -76,6 +77,7 @@ export default async function JoinPage() {
         failureMessage={failureMessage}
         questionBank={questionBank}
         initialQuestions={initialQuestions}
+        signupOnly={isSignupOnly(orgSlug)}
       />
       <DanceEngineFooter org={orgSlug} mode="dark" />
     </div>

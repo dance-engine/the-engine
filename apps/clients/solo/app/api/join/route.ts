@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { evaluateJoinAnswers, getPublicJoinQuestions } from '@/app/join/question-bank';
+import { evaluateJoinAnswers, getPublicJoinQuestions, isSignupOnly } from '@/app/join/question-bank';
 
 type JoinRequestBody = {
   orgSlug?: string;
@@ -453,6 +453,27 @@ async function handleJoinRequest(req: Request) {
     const captchaOk = await verifyTurnstileToken(captchaToken);
     if (!captchaOk) {
       return NextResponse.json({ message: 'Captcha verification failed.' }, { status: 400 });
+    }
+
+    if (isSignupOnly(orgSlug)) {
+      // Everyone gets in: hand out the org's WhatsApp link if one is set, otherwise just record the signup.
+      const whatsappJoinUrl = await fetchOrganisationWhatsappJoinUrl(orgSlug, bearerToken);
+
+      await createCustomerRecord({
+        orgSlug,
+        name,
+        email,
+        phoneNumber,
+        whatsappGroupStatus: whatsappJoinUrl ? 'invited' : 'pending',
+        score: 1,
+        answers: [],
+        bearerToken,
+      });
+
+      return NextResponse.json({
+        status: 'success',
+        ...(whatsappJoinUrl ? { whatsapp_join_url: whatsappJoinUrl } : {}),
+      });
     }
 
     const publicQuestions = getPublicJoinQuestions(orgSlug);

@@ -30,6 +30,7 @@ type JoinFormProps = {
   failureMessage: string;
   questionBank: JoinQuestion[];
   initialQuestions: JoinQuestion[];
+  signupOnly?: boolean;
 };
 
 
@@ -93,6 +94,7 @@ export default function JoinForm({
   failureMessage,
   questionBank,
   initialQuestions,
+  signupOnly = false,
 }: JoinFormProps) {
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -331,7 +333,7 @@ export default function JoinForm({
       if (status === 'success') {
         const joinUrl = (body.whatsapp_join_url || '').trim();
 
-        if (!joinUrl) {
+        if (!joinUrl && !signupOnly) {
           setErrorMessage('You were approved, but no WhatsApp join URL was returned by the API.');
           return;
         }
@@ -356,19 +358,8 @@ export default function JoinForm({
   return (
     <main className="flex-grow bg-[var(--main-bg-color,#0b1020)] text-[var(--main-text-color,#f5f7ff)] bg-cover bg-bottom" style={{ backgroundImage: `url(${org.banner})` }}>
       <div className="mx-auto max-w-2xl px-4 py-10 sm:px-6 sm:py-14 flex flex-col items-center justify-center">
-        <img src={org.logo} alt={org.name || organisationName} className="" />
+        {org?.logo ? <img src={org.logo} alt={org.name || organisationName} className="" /> : null}
         <div className="rounded-2xl border border-slate-200 bg-white p-6 text-slate-900 shadow-2xl sm:p-8">
-          {org?.organisation !== 'rebel-sbk' ? (
-            <div className="mb-6 border-b border-slate-200 pb-5">
-              <Link href="/" className="mx-auto flex w-full items-center justify-center">
-                {org?.logo ? (
-                  <img src={org.logo} alt={org.name || organisationName} className="max-h-16 w-auto max-w-full sm:max-h-20" />
-                ) : (
-                  <span className="text-center text-xl font-semibold tracking-wide uppercase">{org?.name || organisationName}</span>
-                )}
-              </Link>
-            </div>
-          ) : null}
           <h1
             className="text-3xl font-semibold tracking-tight"
             suppressHydrationWarning
@@ -494,6 +485,7 @@ export default function JoinForm({
                 />
               </div>
 
+              {questions.length ? (
               <div className="grid gap-4 md:grid-cols-[1fr_auto] md:items-end">
                 <div className="space-y-4">
                   {questions.map((question) => (
@@ -532,6 +524,7 @@ export default function JoinForm({
                   </button> */}
                 </div>
               </div>
+              ) : null}
 
               <div className="space-y-2">
                 <p id="join-captcha-label" className="text-sm font-medium text-slate-800">Just checking your a real person</p>

@@ -395,69 +395,88 @@ def completed(stripe_event: dict):
             number_sold_delta=ticket_count
         )
 
-        line_items = [
-            {
-                "ksuid": it.get("metadata", {}).get("ksuid"),
-                "entity_type":  it.get("metadata", {}).get("entity_type"),
-                "name":  it.get("metadata", {}).get("name"),
-                "includes": _bundle_includes(table, event_ksuid, it.get("metadata", {})),
-            } for it in stripe_checkout.get("line_items", {}).get("data", [])
-        ]
+        stripe_line_items = stripe_checkout.get("line_items") or {}
 
-        stripe_entered_name = (
-            stripe_checkout.get("custom_fields", [{}])[0].get("text", {}).get("value") 
-            if stripe_checkout.get("custom_fields") 
-            else None
-        )
-        buyer_name = (
-            metadata.get("customer_name")
-            or (stripe_checkout.get("customer_details", {}) or {}).get("name")
-            or stripe_entered_name
-        )
-        buyer_email = (
-            metadata.get("customer_email")
-            or stripe_checkout.get("customer_email")
-            or (stripe_checkout.get("customer_details", {}) or {}).get("email")
-        )
-        buyer_phone = (
-            metadata.get("buyer_phone")
-            or (stripe_checkout.get("customer_details", {}) or {}).get("phone")
-        )
-        name_on_ticket = metadata.get("ticket_name") or stripe_entered_name or buyer_name
-        ticket_email = metadata.get("ticket_email") or buyer_email
+        if stripe_line_items.get("has_more"):
+            line_items = list(
+                stripe.checkout.Session.stripe_line_items(
+                    session_id,
+                    limit=100,
+                    stripe_account=detail.get("account")
+                ).auto_paging_iter()
+            )
+        else:
+            line_items = stripe_line_items.get("data", [])
 
-        data = {
-            "session_id": session_id,
-            "payment_provider": "stripe",
-            "payment_reference": stripe_checkout.get("payment_intent", {}).get("id"),
-            "event_ksuid": event_ksuid,
-            "line_items": line_items,
-            "customer_email": ticket_email,
-            "name_on_ticket":  name_on_ticket,
-            "buyer_name": buyer_name,
-            "buyer_email": buyer_email,
-            "buyer_phone": buyer_phone,
-            # The name the ePOS uses and ticket creation reads. The customer record it goes on is the ticket
-            # holder's, so only when the buyer is the ticket holder.
-            "customer_phone": buyer_phone if (ticket_email or "").strip().lower() == (buyer_email or "").strip().lower() else None,
-            "source_sale_type": "checkout"
-        }
+        tickets = {}
 
-        meta =  {
-            "idempotency_key": f"checkout:{session_id}",
-            "occurred_at": current_time,
-        }
+        for item in line_items:
+            metadata = item.get("metadata", {})
+            ticket_id = metadata.get("ticket_id")
 
-        # Put an EventBridge event out to say a ticket has been sold
-        trigger_eventbridge_event(eventbridge, 
-                            source="dance-engine.core" if not STAGE_NAME == "preview" else "dance-engine.core.preview", 
-                            resource_type=EventType.checkout,
-                            action=Action.completed,
-                            organisation=organisation_slug,
-                            resource_id=session_id,
-                            data=data,
-                            meta=meta,
-                            log_payload=False)
+            tickets.setdefault(ticket_id, []).append(metadata)
+
+        for ticket_id, products in tickets.items():
+            holder_name = products[0].get("holder_name")
+            holder_email = products[0].get("holder_email")
+
+            buyer_name = (
+                metadata.get("customer_name")
+                or (stripe_checkout.get("customer_details", {}) or {}).get("name")
+                or stripe_entered_name
+            )
+            buyer_email = (
+                metadata.get("customer_email")
+                or stripe_checkout.get("customer_email")
+                or (stripe_checkout.get("customer_details", {}) or {}).get("email")
+            )
+            buyer_phone = (
+                metadata.get("buyer_phone")
+                or (stripe_checkout.get("customer_details", {}) or {}).get("phone")
+            )
+
+            line_items = [
+                {
+                    "ksuid": product.get("ksuid"),
+                    "entity_type": product.get("entity_type"),
+                    "name": product.get("name"),
+                    "includes": _bundle_includes(table, event_ksuid, product),
+                } for product in products
+            ]
+
+            data = {
+                "session_id": session_id,
+                "ticket_id": ticket_id,
+                "payment_provider": "stripe",
+                "payment_reference": stripe_checkout.get("payment_intent", {}).get("id"),
+                "event_ksuid": event_ksuid,
+                "line_items": line_items,
+                "customer_email": holder_email,
+                "name_on_ticket":  holder_name,
+                "buyer_name": buyer_name,
+                "buyer_email": buyer_email,
+                "buyer_phone": buyer_phone,
+                # The name the ePOS uses and ticket creation reads. The customer record it goes on is the ticket
+                # holder's, so only when the buyer is the ticket holder.
+                "customer_phone": None,
+                "source_sale_type": "checkout"
+            }
+
+            meta =  {
+                "idempotency_key": f"checkout:{session_id}:{ticket_id}",
+                "occurred_at": current_time,
+            }
+
+            # Put an EventBridge event out to say a ticket has been sold
+            published = trigger_eventbridge_event(eventbridge, 
+                                source="dance-engine.core" if not STAGE_NAME == "preview" else "dance-engine.core.preview", 
+                                resource_type=EventType.checkout,
+                                action=Action.completed,
+                                organisation=organisation_slug,
+                                resource_id=session_id,
+                                data=data,
+                                meta=meta,
+                                log_payload=False)
 
         return make_response(200, {"message": "Checkout session completed successfully."})
 

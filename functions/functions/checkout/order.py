@@ -1,10 +1,11 @@
 from decimal import Decimal
 import re
+import json
 from typing import Literal
 
 from pydantic import BaseModel, Field
 
-from _pydantic.models.checkout_models import ValidateCheckoutOrderRequest
+from _pydantic.models.checkout_models import ValidateCheckoutOrderRequest, CreateCheckoutRequest
 
 
 class OrderProduct(BaseModel):

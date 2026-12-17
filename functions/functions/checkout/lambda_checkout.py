@@ -106,6 +106,10 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
 
     ticket_count = len(order.tickets)
 
+    # Multi-ticket fulfilment is still pending. Allow Stripe test sessions.
+    if ticket_count > 1 and not STRIPE_API_KEY.startswith(("sk_test_", "rk_test_")):
+        return make_response(409, {"message": "Multi-ticket checkout is available in Stripe test mode only."})
+
     try:
         # TODO: fix organisatinal items purchases
         # Organisation items (no event) have no event capacity to reserve.
@@ -165,28 +169,24 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         organisation: OrganisationModel = get_organisation_settings(organisation_slug, db, OrganisationModel, ORG_TABLE_NAME_TEMPLATE)
         account_id = organisation.account_id
 
-        stripe_customer_fields = { "customer_email": checkout.email }
+        stripe_customer_fields = { "customer_email": order.buyer_email }
         extra_metadata = {
-            "customer_name": checkout.name,
-            "customer_email": checkout.email
+            "customer_name":  order.buyer_name,
+            "customer_email": order.buyer_email
         }
-        if checkout.phone:
-            extra_metadata["buyer_phone"] = checkout.phone
-        if checkout.ticket_name:
-            extra_metadata["ticket_name"] = checkout.ticket_name
-        if checkout.ticket_email:
-            extra_metadata["ticket_email"] = checkout.ticket_email
+        if order.buyer_phone:
+            extra_metadata["buyer_phone"] = order.buyer_phone
+        if ticket_count == 1:
+            extra_metadata["ticket_name"] = order.tickets[0].holder.name
+            extra_metadata["ticket_email"] = order.tickets[0].holder.email
 
         payment_intent_data = {
-            "application_fee_amount": checkout.application_fee_amount if checkout.application_fee_amount else 0
+            "application_fee_amount": validated_request.application_fee_amount if validated_request.application_fee_amount else 0
         }
-        if checkout.email:
-            # Ask Stripe to send its own payment receipt to the checkout email when available.
-            payment_intent_data["receipt_email"] = checkout.email
 
         stripe_line_items = build_stripe_line_items(order)
 
-        expires_at = int(time.time()) + 30 * 60  # 30 minutes 
+        expires_at = int(time.time()) + 35 * 60
 
         session_params = dict(
             mode="payment",
@@ -195,7 +195,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             payment_intent_data=payment_intent_data,
             expires_at=expires_at,
             stripe_account = account_id,
-            metadata={"organisation": organisation_slug, "ticket_count": ticket_count, **({"event_ksuid": order.event_ksuid} if order.event_ksuid else {}), **extra_metadata},
+            metadata={"organisation": organisation_slug, "ticket_count": str(ticket_count), **({"event_ksuid": order.event_ksuid} if order.event_ksuid else {}), **extra_metadata},
             **stripe_customer_fields
         )
         if validated_request.embedded:
@@ -217,7 +217,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             # The code exists but Stripe won't apply it to this order (e.g. below its
             # minimum spend, or limited to first-time customers). Don't fail the
             # checkout, let the customer continue with the promo code box instead.
-            logger.info("Discount %s rejected by Stripe, retrying without it: %s", checkout.coupon_code, str(e))
+            logger.info("Discount %s rejected by Stripe, retrying without it: %s", validated_request.coupon_code, str(e))
             session = stripe.checkout.Session.create(**session_params, allow_promotion_codes=True)
 
         return make_response(201, {
@@ -235,7 +235,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         logger.error(traceback.format_exc())
 
         try:
-            if event_ksuid:
+            if order.event_ksuid:
                 _event_capacity_mutation(
                     table, 
                     organisation_slug=organisation_slug, 
@@ -252,7 +252,6 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             "message": "Failed to create Stripe checkout session.",
             "error": str(e),
             "note": "Reservation rollback was attempted.",
-            "ignored_checkouts": ignored_checkouts if ignored_checkouts else None
         })
     
 def unreserve(stripe_event: dict):

@@ -96,50 +96,25 @@ export default function EventCheckoutSection({
       })),
     };
 
+    if (!publishableKey) {
+      setError("Checkout is temporarily unavailable.");
+      return;
+    }
+
     setLoading(true);
+    setPaymentStarted(true);
     const controller = new AbortController();
-    let timeoutId = window.setTimeout(() => controller.abort(), 15000);
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
-      const validation = await fetch("/api/checkout/validate", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        signal: controller.signal,
-        body: JSON.stringify(orderRequest),
-      });
-      if (!validation.ok) {
-        const data = await validation.json().catch(() => null);
-        throw new Error(typeof data?.message === "string"
-          ? data.message : "Unable to validate your order. Please try again.");
-      }
-
-      // The existing payment endpoint fulfils one ticket. Keep it guarded until Phase 4.
-      if (tickets.length > 1) {
-        setError("Order validated. Multi-ticket payment will be connected in a later phase.");
-        return;
-      }
-      if (!publishableKey) {
-        setError("Checkout is temporarily unavailable.");
-        return;
-      }
-
-      const attendee = orderRequest.tickets[0]?.holder;
-      if (!attendee) throw new Error("Please select at least one ticket.");
-      window.clearTimeout(timeoutId);
-      timeoutId = window.setTimeout(() => controller.abort(), 15000);
-      setPaymentStarted(true);
       const response = await fetch("/api/stripe/checkout_session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,
         body: JSON.stringify({
-          accountId,
-          org,
+          ...orderRequest,
           couponCode: discountCode,
-          lineItems,
           cartValue: checkoutTotal,
           embedded: true,
-          buyerDetails: buyer,
-          ticketDetails: attendee,
         }),
       });
       if (!response.ok) {

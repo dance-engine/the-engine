@@ -6,7 +6,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { useMemo, useState, type FormEvent } from "react";
 import type { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
-import { formatPounds } from "./lib/eventPricing";
+import { formatPounds, type PriceTier } from "./lib/eventPricing";
 import { estimateDiscount, type DiscountPreview } from "./lib/discount";
 import { TicketIcon } from "./Icons";
 import TicketHolderForm, { type TicketHolderDetails } from "./TicketHolderForm";
@@ -20,6 +20,7 @@ type CheckoutLineItem = (ItemType | BundleTypeExtended) & {
 export type CheckoutTicket = {
   id: string;
   label: string;
+  tier: PriceTier;
   lineItems: CheckoutLineItem[];
   includedCount: number;
 };
@@ -35,6 +36,7 @@ const primaryStyle = { backgroundColor: "var(--brand-primary)", color: "var(--br
 
 export default function EventCheckoutSection({
   org,
+  eventKsuid,
   tickets,
   lineItems,
   checkoutTotal,
@@ -44,6 +46,7 @@ export default function EventCheckoutSection({
   discountResetHref,
 }: {
   org: OrganisationType;
+  eventKsuid: string;
   tickets: CheckoutTicket[];
   lineItems: CheckoutLineItem[];
   checkoutTotal: number;
@@ -72,25 +75,58 @@ export default function EventCheckoutSection({
   const startCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     setError(null);
-    // The existing payment endpoint fulfils one ticket.
-    if (tickets.length > 1) {
-      setError("Multi-ticket payment will be connected in a later phase.");
-      return;
-    }
-    if (!publishableKey) {
-      setError("Checkout is temporarily unavailable.");
+    if (!tickets.length) {
+      setError("Please select at least one ticket.");
       return;
     }
 
-    const ticketId = tickets[0]?.id;
-    const attendee = ticketId && differentDetails[ticketId]
-      ? holders[ticketId]
-      : { name: buyer.name, email: buyer.email };
+    const orderRequest = {
+      event_ksuid: eventKsuid,
+      buyer,
+      tickets: tickets.map((ticket) => ({
+        ticket_id: ticket.id,
+        tier: ticket.tier,
+        products: ticket.lineItems.map((item) => ({
+          ksuid: item.ksuid,
+          entity_type: item.entity_type,
+        })),
+        holder: differentDetails[ticket.id]
+          ? holders[ticket.id] || { name: "", email: "" }
+          : { name: buyer.name, email: buyer.email },
+      })),
+    };
+
     setLoading(true);
-    setPaymentStarted(true);
     const controller = new AbortController();
-    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+    let timeoutId = window.setTimeout(() => controller.abort(), 15000);
     try {
+      const validation = await fetch("/api/checkout/validate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify(orderRequest),
+      });
+      if (!validation.ok) {
+        const data = await validation.json().catch(() => null);
+        throw new Error(typeof data?.message === "string"
+          ? data.message : "Unable to validate your order. Please try again.");
+      }
+
+      // The existing payment endpoint fulfils one ticket. Keep it guarded until Phase 4.
+      if (tickets.length > 1) {
+        setError("Order validated. Multi-ticket payment will be connected in a later phase.");
+        return;
+      }
+      if (!publishableKey) {
+        setError("Checkout is temporarily unavailable.");
+        return;
+      }
+
+      const attendee = orderRequest.tickets[0]?.holder;
+      if (!attendee) throw new Error("Please select at least one ticket.");
+      window.clearTimeout(timeoutId);
+      timeoutId = window.setTimeout(() => controller.abort(), 15000);
+      setPaymentStarted(true);
       const response = await fetch("/api/stripe/checkout_session", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

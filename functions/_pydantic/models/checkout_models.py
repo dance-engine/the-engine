@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
@@ -79,3 +80,42 @@ class CheckoutObjectPublic(BaseModel):
 
 class CreateCheckoutRequest(BaseModel):
     checkout: List[CheckoutObjectPublic]
+
+
+class Tier(Enum):
+    standard = 'standard'
+    student = 'student'
+
+
+class EntityType(Enum):
+    item = 'ITEM'
+    bundle = 'BUNDLE'
+
+
+class CheckoutProductPublic(BaseModel):
+    ksuid: str = Field(..., max_length=64, min_length=1)
+    entity_type: EntityType
+
+
+class CheckoutHolderPublic(BaseModel):
+    name: str = Field(..., max_length=255, min_length=2)
+    email: str = Field(..., max_length=255)
+
+
+class CheckoutBuyerPublic(BaseModel):
+    name: str = Field(..., max_length=255, min_length=2)
+    email: str = Field(..., max_length=255, min_length=1)
+    phone: str = Field(..., max_length=32, min_length=1)
+
+
+class CheckoutTicketPublic(BaseModel):
+    ticket_id: str = Field(..., max_length=64, min_length=1)
+    tier: Tier
+    products: List[CheckoutProductPublic] = Field(..., min_length=1)
+    holder: CheckoutHolderPublic
+
+
+class ValidateCheckoutOrderRequest(BaseModel):
+    event_ksuid: str = Field(..., max_length=64, min_length=1)
+    buyer: CheckoutBuyerPublic
+    tickets: List[CheckoutTicketPublic] = Field(..., min_length=1)

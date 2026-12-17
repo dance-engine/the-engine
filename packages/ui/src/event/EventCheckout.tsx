@@ -67,6 +67,7 @@ export default function EventCheckout({
           {validCart ? (
             <EventCheckoutSection
               org={org}
+              eventKsuid={eventKsuid}
               tickets={tickets}
               lineItems={lineItems}
               checkoutTotal={total}

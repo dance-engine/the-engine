@@ -1,6 +1,5 @@
 from decimal import Decimal
 import re
-import json
 from typing import Literal
 
 from pydantic import BaseModel, Field
@@ -225,7 +224,6 @@ def build_stripe_line_items(order: CheckoutOrder) -> list[dict]:
                 "ksuid": product.ksuid,
                 "entity_type": product.entity_type,
                 "name": product.name,
-                "includes": json.dumps(product.includes),
                 "holder_name": ticket.holder.name,
                 "holder_email": ticket.holder.email,
             },

@@ -84,6 +84,23 @@ def _items_not_sold_alone(table, line_items, organisation_slug: str) -> list[str
             refused.append(line.name or line.ksuid)
     return refused
 
+
+def _bundle_includes(table, event_ksuid: str, metadata: dict) -> list[str]:
+    # Older sessions stored includes in Stripe metadata.
+    if metadata.get("includes") is not None:
+        return json.loads(metadata.get("includes") or "[]")
+    if str(metadata.get("entity_type", "")).upper() != "BUNDLE":
+        return []
+    stored = table.get_item(Key={
+        "PK": f"BUNDLE#{metadata.get('ksuid')}",
+        "SK": f"EVENT#{event_ksuid}",
+    }).get("Item")
+    if not stored:
+        logger.warning("Bundle %s from completed checkout is no longer stored.", metadata.get("ksuid"))
+        return []
+    return list(stored.get("includes") or [])
+
+
 def start(validated_request: CreateCheckoutRequest, organisation_slug: str, actor: str):
     logger.info("Starting checkout process for organisation: %s", organisation_slug)
 
@@ -383,7 +400,7 @@ def completed(stripe_event: dict):
                 "ksuid": it.get("metadata", {}).get("ksuid"),
                 "entity_type":  it.get("metadata", {}).get("entity_type"),
                 "name":  it.get("metadata", {}).get("name"),
-                "includes": json.loads(it.get("metadata", {}).get("includes", "[]")),
+                "includes": _bundle_includes(table, event_ksuid, it.get("metadata", {})),
             } for it in stripe_checkout.get("line_items", {}).get("data", [])
         ]
 

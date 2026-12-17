@@ -20,9 +20,7 @@ const getHighlightBundleKsuid = (event: EventModelType) => {
 };
 
 const getAllItems = (event: EventModelType) =>
-  Object.values(event.items || {}).filter((item): item is ItemType =>
-    Boolean(item),
-  );
+  Object.values(event.items || {}).filter((item): item is ItemType => Boolean(item));
 
 function EventTicketingContent({
   event,
@@ -46,28 +44,15 @@ function EventTicketingContent({
 
   const items = getAllItems(event);
   const highlightBundleKsuid = getHighlightBundleKsuid(event);
-  const highlightBundle = (event.bundles || []).find(
-    (bundle) => bundle.ksuid === highlightBundleKsuid,
-  );
+  const highlightBundle = (event.bundles || []).find((bundle) => bundle.ksuid === highlightBundleKsuid);
   const orderedBundles = highlightBundle
-    ? [
-        highlightBundle,
-        ...(event.bundles || []).filter(
-          (bundle) => bundle.ksuid !== highlightBundle.ksuid,
-        ),
-      ]
+    ? [highlightBundle, ...(event.bundles || []).filter((bundle) => bundle.ksuid !== highlightBundle.ksuid)]
     : event.bundles || [];
 
   const selectedBundleIds = new Set(
-    orderedBundles
-      .filter((bundle) => selected.includes(bundle.ksuid))
-      .map((bundle) => bundle.ksuid),
+    orderedBundles.filter((bundle) => selected.includes(bundle.ksuid)).map((bundle) => bundle.ksuid),
   );
-  const selectedItemIds = new Set(
-    items
-      .filter((item) => selected.includes(item.ksuid))
-      .map((item) => item.ksuid),
-  );
+  const selectedItemIds = new Set(items.filter((item) => selected.includes(item.ksuid)).map((item) => item.ksuid));
   const includedItemIds = new Set(included.flat());
   const requestedItemIds = new Set(requested);
 
@@ -79,10 +64,10 @@ function EventTicketingContent({
     requestedIds: requested,
     tier: pricingTier,
   };
-  const save = () => {
+  const save = (quantity: number) => {
     if (!draft.productIds.length || salesDisabled) return;
     if (editingId && cart.entries.some((entry) => entry.id === editingId)) cart.update(editingId, draft);
-    else cart.add(draft);
+    else cart.add(draft, quantity);
     setEditingId(null);
     setSelection([], pricingTier);
   };
@@ -97,7 +82,7 @@ function EventTicketingContent({
     setEditingId(null);
     setSelection([], pricingTier);
   };
-  const checkout = (
+  return hasTicketItems ? (
     <EventCartSummary
       event={event}
       eventKsuid={eventKsuid}
@@ -109,10 +94,7 @@ function EventTicketingContent({
       salesDisabled={salesDisabled}
       discountCode={discountCode}
       discount={discount}
-    />
-  );
-  return hasTicketItems ? (
-    <div className="space-y-8">
+    >
       <EventTicketOptionsSection
         event={event}
         orderedBundles={orderedBundles}
@@ -123,19 +105,13 @@ function EventTicketingContent({
         includedItemIds={includedItemIds}
         requestedItemIds={requestedItemIds}
         pricingTier={pricingTier}
-        onToggleBundle={(bundle: BundleTypeExtended) =>
-          toggleBundle(bundle, event.items || {})
-        }
+        onToggleBundle={(bundle: BundleTypeExtended) => toggleBundle(bundle, event.items || {})}
         onToggleItem={toggleItem}
-        onTogglePricingTier={() =>
-          setPricingTier(pricingTier === "student" ? "standard" : "student")
-        }
+        onTogglePricingTier={() => setPricingTier(pricingTier === "student" ? "standard" : "student")}
         discount={discount}
       />
-
-      {checkout}
-    </div>
-  ) : null
+    </EventCartSummary>
+  ) : null;
 }
 
 export default function EventTicketing({

@@ -34,36 +34,51 @@ export default function EventCheckout({
       products.find((product) => product.ksuid === id && product.status === "live"),
     );
     if (!selected.length || selected.some((product) => !product)) return [];
-    const lineItems = selected.filter((product) => product !== undefined).map((product) => ({
-      ...product,
-      parent_event_ksuid: eventKsuid,
-      checkout_price: getPriceInCents(product, entry.tier),
-      checkout_price_id: getStripePriceId(product, entry.tier),
-      checkout_price_name: getPriceName(product, entry.tier),
-    }));
-    const includedCount = new Set(lineItems.flatMap((item) =>
-      item.entity_type === "BUNDLE" ? ((item as BundleTypeExtended).includes || []) : [],
-    )).size;
+    const lineItems = selected
+      .filter((product) => product !== undefined)
+      .map((product) => ({
+        ...product,
+        parent_event_ksuid: eventKsuid,
+        checkout_price: getPriceInCents(product, entry.tier),
+        checkout_price_id: getStripePriceId(product, entry.tier),
+        checkout_price_name: getPriceName(product, entry.tier),
+      }));
+    const inclusions = Array.from(
+      new Set(
+        lineItems.flatMap((item) =>
+          item.entity_type === "BUNDLE" ? (item as BundleTypeExtended).includes || [] : [],
+        ),
+      ),
+    )
+      .map((id) => event.items?.[id]?.name)
+      .filter((name): name is string => Boolean(name));
     return entry.ticketIds.map((id) => ({
       id,
       tier: entry.tier,
       lineItems,
-      includedCount,
+      inclusions,
+      entryId: entry.id,
     }));
-  }).map((ticket, index) => ({ ...ticket, label: `Ticket ${index + 1} · ${ticket.tier === "student" ? "Student" : "Standard"}` }));
+  });
   const lineItems = tickets.flatMap((ticket) => ticket.lineItems);
   const total = lineItems.reduce((sum, item) => sum + item.checkout_price, 0);
-  const validCart = tickets.length > 0 &&
-    tickets.length === cart.entries.reduce((sum, entry) => sum + entry.ticketIds.length, 0);
+  const validCart =
+    tickets.length > 0 && tickets.length === cart.entries.reduce((sum, entry) => sum + entry.ticketIds.length, 0);
   const eventHref = `/events/${encodeURIComponent(eventKsuid)}${discountCode ? `?code=${encodeURIComponent(discountCode)}` : ""}`;
 
   return (
     <div className="w-full">
-      <style data-theme-preview-event={theme.previewEventTheme} dangerouslySetInnerHTML={{ __html: theme.cssText }} />
-      <div className="min-h-screen" style={{ backgroundColor: "var(--area-page)", color: "var(--area-page-text)" }}>
-        <EventHeroBanner event={event} org={org} theme={theme} />
-        <main className="mx-auto mt-10 w-full max-w-4xl px-4 pb-16 sm:px-6 lg:px-8">
-          <h1 className="text-4xl font-black tracking-tight">Checkout</h1>
+      <style
+        data-theme-preview-event={theme.previewEventTheme}
+        dangerouslySetInnerHTML={{ __html: theme.cssText }}
+      />
+      <div
+        className="min-h-screen"
+        style={{ backgroundColor: "var(--area-page)", color: "var(--area-page-text)" }}
+      >
+        <EventHeroBanner compact event={event} org={org} theme={theme} />
+        <main className="mx-auto mt-6 w-full max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
+          <h1 className="text-3xl font-black tracking-tight">Checkout</h1>
           {validCart ? (
             <EventCheckoutSection
               org={org}
@@ -73,12 +88,16 @@ export default function EventCheckout({
               checkoutTotal={total}
               discountCode={discountCode}
               discount={discount}
-              backHref={eventHref}
+              backHref={eventHref + "#checkout"}
               discountResetHref={`/events/${encodeURIComponent(eventKsuid)}/checkout`}
             />
           ) : (
             <p className="mt-6">
-              Please <Link className="font-semibold underline" href={eventHref}>select your tickets again</Link>.
+              Please{" "}
+              <Link className="font-semibold underline" href={eventHref}>
+                select your tickets again
+              </Link>
+              .
             </p>
           )}
         </main>

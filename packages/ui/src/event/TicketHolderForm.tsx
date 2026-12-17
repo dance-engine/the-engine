@@ -5,8 +5,7 @@ export type TicketHolderDetails = {
   email: string;
 };
 
-const inputClassName =
-  "mt-1 block w-full rounded-md border border-(--area-card-border) bg-(--area-card) px-3 py-2 text-base text-(--area-card-text) shadow-sm focus:border-(--brand-primary) focus:outline-none focus:ring-2 focus:ring-(--brand-primary)";
+import { inputClassName } from "./checkoutStyles";
 
 export default function TicketHolderForm({
   id,
@@ -18,7 +17,7 @@ export default function TicketHolderForm({
   onChange: (value: TicketHolderDetails) => void;
 }) {
   return (
-    <div className="space-y-3">
+    <div className="grid gap-3 sm:grid-cols-2">
       <label className="block text-sm font-medium" htmlFor={`${id}-name`}>
         Ticket holder name
         <input

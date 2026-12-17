@@ -2,19 +2,31 @@
 
 import DynamicForm from "@dance-engine/ui/form/DynamicForm";
 import { organisationSchema } from "@dance-engine/schemas/organisation";
+import type { OrgSoloSettings } from "@dance-engine/utils/solo-edge-config-write";
 import { useAuth } from "@clerk/nextjs";
 import { useRouter } from "next/navigation";
 import { useCallback, useMemo, useState } from "react";
 import type { FieldValues, UseFormSetValue } from "react-hook-form";
 import ProvisioningProgress from "./ProvisioningProgress";
 
-const onboardingSchema = organisationSchema.pick({
-  name: true,
-  description: true,
-  organisation: true,
-  account_id: true,
-  status: true,
-});
+const onboardingSchema = organisationSchema
+  .pick({
+    name: true,
+    description: true,
+    organisation: true,
+    account_id: true,
+    status: true,
+  })
+  .extend({
+    // Not part of the organisation record: saved to the solo Edge Config after the org is created.
+    // Built from the schema's own optional string/boolean fields, as core doesn't depend on zod directly.
+    domain: organisationSchema.shape.account_id.describe(
+      "Website domain, e.g. example.com (optional, can be added later)",
+    ),
+    include_www: organisationSchema.shape.single_page_site.describe(
+      "Also add the www. version of the domain",
+    ),
+  });
 
 const onboardingMetadata = {
   description: { richText: true },
@@ -27,6 +39,53 @@ const slugifyOrganisation = (value: string) =>
     .trim()
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "");
+
+/** Turns a pasted URL or hostname ("https://www.Example.com/about") into a bare hostname. */
+const toHostname = (value: string) =>
+  value
+    .trim()
+    .toLowerCase()
+    .replace(/^[a-z]+:\/\//, "")
+    .replace(/[/?#].*$/, "")
+    .replace(/:\d+$/, "")
+    .replace(/\.$/, "");
+
+const isValidHostname = (value: string) => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(value);
+
+/** The hostnames to save for the domain field: the domain, plus its www. version if asked for. */
+const domainsFromForm = (domain: string, includeWww: boolean): string[] => {
+  const host = toHostname(domain);
+  if (!host) return [];
+  if (!includeWww) return [host];
+  const bare = host.startsWith("www.") ? host.slice(4) : host;
+  return [bare, `www.${bare}`];
+};
+
+/**
+ * Adds domains to the org's slice of the solo Edge Config (via the core app's API),
+ * keeping any the org already has. Returns the org's domains after the write.
+ */
+const addOrgDomains = async (organisation: string, domains: string[]): Promise<string[]> => {
+  const endpoint = `/api/solo-config/${organisation}`;
+
+  const current = await fetch(endpoint, { cache: "no-store" });
+  const currentPayload = await current.json().catch(() => ({}));
+  if (!current.ok) {
+    throw new Error(currentPayload?.error ?? `Failed to load domains (${current.status})`);
+  }
+  const existing = (currentPayload as OrgSoloSettings).domains ?? [];
+
+  const res = await fetch(endpoint, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ area: "domains", value: [...new Set([...existing, ...domains])] }),
+  });
+  const payload = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(payload?.error ?? `Failed to save domains (${res.status})`);
+  }
+  return (payload as OrgSoloSettings).domains ?? domains;
+};
 
 const extractApiErrorMessage = (
   payload: unknown,
@@ -76,6 +135,8 @@ const OnboardingStartPageClient = () => {
       account_id: "",
       status: "setup",
       version: 1,
+      domain: "",
+      include_www: true,
     }),
     [],
   );
@@ -84,6 +145,7 @@ const OnboardingStartPageClient = () => {
   const [errorMessage, setErrorMessage] = useState("");
   const [successMessage, setSuccessMessage] = useState("");
   const [createdSlug, setCreatedSlug] = useState("");
+  const [savedDomains, setSavedDomains] = useState<string[]>([]);
 
   const handleFormValuesChange = useCallback(
     ({
@@ -124,7 +186,7 @@ const OnboardingStartPageClient = () => {
       return;
     }
 
-    const { _meta, ...cleanedData } = formData;
+    const { _meta, domain, include_www, ...cleanedData } = formData;
     const organisation = slugifyOrganisation(
       String(cleanedData.organisation || ""),
     );
@@ -135,9 +197,19 @@ const OnboardingStartPageClient = () => {
       return;
     }
 
+    // Checked before anything is created, so a typo doesn't leave the org half set up.
+    const domains = domainsFromForm(String(domain || ""), include_www !== false);
+    const invalidDomain = domains.find((entry) => !isValidHostname(entry));
+    if (invalidDomain) {
+      setErrorMessage(`"${String(domain).trim()}" isn't a valid domain, e.g. example.com`);
+      setSuccessMessage("");
+      return;
+    }
+
     setErrorMessage("");
     setSuccessMessage("");
     setCreatedSlug("");
+    setSavedDomains([]);
     setIsSubmitting(true);
 
     try {
@@ -176,6 +248,19 @@ const OnboardingStartPageClient = () => {
           "Organisation setup has been initiated. AWS provisioning is now in progress.",
         ),
       );
+
+      if (domains.length > 0) {
+        try {
+          setSavedDomains(await addOrgDomains(organisation, domains));
+        } catch (domainError) {
+          setErrorMessage(
+            `The organisation was created, but its domain wasn't saved: ${
+              domainError instanceof Error ? domainError.message : String(domainError)
+            }`,
+          );
+        }
+      }
+
       router.refresh();
     } catch (error) {
       setErrorMessage(
@@ -210,6 +295,12 @@ const OnboardingStartPageClient = () => {
               <p>{successMessage}</p>
               {createdSlug ? (
                 <p className="mt-1">Organisation slug: {createdSlug}</p>
+              ) : null}
+              {savedDomains.length > 0 ? (
+                <p className="mt-1">
+                  Domains saved to Edge Config: {savedDomains.join(", ")}. Add them to the solo
+                  Vercel project and point their DNS at Vercel.
+                </p>
               ) : null}
             </div>
           ) : null}

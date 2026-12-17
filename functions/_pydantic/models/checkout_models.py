@@ -3,6 +3,7 @@
 
 from __future__ import annotations
 
+from enum import Enum
 from typing import List, Optional
 
 from pydantic import BaseModel, Field
@@ -36,14 +37,28 @@ class CheckoutObjectPublic(BaseModel):
     email: Optional[str] = Field(
         None,
         description='The email of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false',
+        max_length=255,
     )
     name: Optional[str] = Field(
         None,
         description='The name of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false',
+        max_length=255,
+    )
+    phone: Optional[str] = Field(
+        None, description='The buyer phone number', max_length=255
+    )
+    ticket_name: Optional[str] = Field(
+        None, description='The name of the person named on the ticket', max_length=255
+    )
+    ticket_email: Optional[str] = Field(
+        None, description='The email address of the ticket holder', max_length=255
     )
     collect_customer_on_stripe: Optional[bool] = Field(
         False,
         description='Whether to collect customer information on stripe during checkout',
+    )
+    embedded: Optional[bool] = Field(
+        False, description='Whether to create an embedded Stripe Checkout session'
     )
     coupon_code: Optional[str] = Field(
         None, description='The coupon code to apply to the checkout'
@@ -63,5 +78,61 @@ class CheckoutObjectPublic(BaseModel):
     line_items: List[LineItemObjectPublic]
 
 
+class Tier(Enum):
+    standard = 'standard'
+    student = 'student'
+
+
+class EntityType(Enum):
+    item = 'ITEM'
+    bundle = 'BUNDLE'
+
+
+class CheckoutProductPublic(BaseModel):
+    ksuid: str = Field(..., max_length=64, min_length=1)
+    entity_type: EntityType
+
+
+class CheckoutHolderPublic(BaseModel):
+    name: str = Field(..., max_length=255, min_length=2)
+    email: str = Field(..., max_length=255)
+
+
+class CheckoutBuyerPublic(BaseModel):
+    name: str = Field(..., max_length=255, min_length=2)
+    email: str = Field(..., max_length=255, min_length=1)
+    phone: str = Field(..., max_length=32, min_length=1)
+
+
+class CheckoutTicketPublic(BaseModel):
+    ticket_id: str = Field(..., max_length=64, min_length=1)
+    tier: Tier
+    products: List[CheckoutProductPublic] = Field(..., min_length=1)
+    holder: CheckoutHolderPublic
+
+
 class CreateCheckoutRequest(BaseModel):
-    checkout: List[CheckoutObjectPublic]
+    event_ksuid: Optional[str] = None
+    buyer: Optional[CheckoutBuyerPublic] = None
+    tickets: Optional[List[CheckoutTicketPublic]] = None
+    embedded: Optional[bool] = Field(
+        False, description='Whether to create an embedded Stripe Checkout session'
+    )
+    coupon_code: Optional[str] = Field(
+        None, description='The coupon code to apply to the checkout'
+    )
+    success_url: Optional[str] = Field(
+        None, description='The url to redirect to after a successful checkout'
+    )
+    cancel_url: Optional[str] = Field(
+        None, description='The url to redirect to after a cancelled checkout'
+    )
+    application_fee_amount: Optional[int] = Field(
+        None, description='The amount to charge as an application fee in cents'
+    )
+
+
+class ValidateCheckoutOrderRequest(BaseModel):
+    event_ksuid: str = Field(..., max_length=64, min_length=1)
+    buyer: CheckoutBuyerPublic
+    tickets: List[CheckoutTicketPublic] = Field(..., min_length=1)

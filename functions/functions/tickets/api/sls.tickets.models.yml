@@ -35,6 +35,14 @@ TicketObject:
           customer_email:
             type: string
             description: "Email of the customer who owns the ticket"
+          meta:
+            type: object
+            additionalProperties:
+              oneOf:
+                - type: string
+                - type: number
+                - type: boolean
+            description: "Additional ticket and purchaser details"
           created_at:
             type: string
             format: date-time

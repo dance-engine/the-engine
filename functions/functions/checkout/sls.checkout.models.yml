@@ -46,13 +46,31 @@ CheckoutObjectPublic:
         properties:
           email:
             type: string
+            maxLength: 255
             description: "The email of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false"
           name:
             type: string
+            maxLength: 255
             description: "The name of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false"
+          phone:
+            type: string
+            maxLength: 255
+            description: "The buyer phone number"
+          ticket_name:
+            type: string
+            maxLength: 255
+            description: "The name of the person named on the ticket"
+          ticket_email:
+            type: string
+            maxLength: 255
+            description: "The email address of the ticket holder"
           collect_customer_on_stripe:
             type: boolean
             description: "Whether to collect customer information on stripe during checkout"
+            default: false
+          embedded:
+            type: boolean
+            description: "Whether to create an embedded Stripe Checkout session"
             default: false
           coupon_code:
             type: string
@@ -85,7 +103,133 @@ CreateCheckoutRequest:
         type: object
         required: ["checkout"]
         properties:
-          checkout:
+          event_ksuid:
+            type: string
+          buyer:
+            $ref: "#/components/schemas/CheckoutBuyerPublic"
+          tickets:
             type: array
             items:
-              $ref: "#/components/schemas/CheckoutObjectPublic"
+              $ref: "#/components/schemas/CheckoutTicketPublic"
+          embedded:
+            type: boolean
+            description: "Whether to create an embedded Stripe Checkout session"
+            default: false
+          coupon_code:
+            type: string
+            description: "The coupon code to apply to the checkout"
+          success_url:
+            type: string
+            description: "The url to redirect to after a successful checkout"
+          cancel_url:
+            type: string
+            description: "The url to redirect to after a cancelled checkout"
+          application_fee_amount:
+            type: integer
+            description: "The amount to charge as an application fee in cents"
+CheckoutHolderPublic:
+  name: "CheckoutHolderPublic"
+  description: "Details of one ticket holder"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["name", "email"]
+        properties:
+          name:
+            type: string
+            minLength: 2
+            maxLength: 255
+          email:
+            type: string
+            maxLength: 255
+CheckoutProductPublic:
+  name: "CheckoutProductPublic"
+  description: "A product selected for a ticket"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["ksuid", "entity_type"]
+        properties:
+          ksuid:
+            type: string
+            minLength: 1
+            maxLength: 64
+          entity_type:
+            type: string
+            enum: ["ITEM", "BUNDLE"]
+CheckoutTicketPublic:
+  name: "CheckoutTicketPublic"
+  description: "One ticket assigned to one holder"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["ticket_id", "tier", "products", "holder"]
+        properties:
+          ticket_id:
+            type: string
+            minLength: 1
+            maxLength: 64
+          tier:
+            type: string
+            enum: ["standard", "student"]
+          products:
+            type: array
+            minItems: 1
+            items:
+              $ref: "#/components/schemas/CheckoutProductPublic"
+          holder:
+            $ref: "#/components/schemas/CheckoutHolderPublic"
+ValidateCheckoutOrderRequest:
+  name: "ValidateCheckoutOrderRequest"
+  description: "Validate a multi-ticket order for one event"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["event_ksuid", "buyer", "tickets"]
+        properties:
+          event_ksuid:
+            type: string
+            minLength: 1
+            maxLength: 64
+          buyer:
+            $ref: "#/components/schemas/CheckoutBuyerPublic"
+          tickets:
+            type: array
+            minItems: 1
+            items:
+              $ref: "#/components/schemas/CheckoutTicketPublic"
+CheckoutBuyerPublic:
+  name: "CheckoutBuyerPublic"
+  description: "Contact details for the buyer"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["name", "email", "phone"]
+        properties:
+          name:
+            type: string
+            minLength: 2
+            maxLength: 255
+          email:
+            type: string
+            minLength: 1
+            maxLength: 255
+          phone:
+            type: string
+            minLength: 1
+            maxLength: 32

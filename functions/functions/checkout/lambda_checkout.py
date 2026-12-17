@@ -1,6 +1,7 @@
 ## python libraries
 import os
 import json
+import re
 import boto3 # not a python library but is included in lambda without need to install it
 import logging
 import traceback
@@ -36,6 +37,18 @@ eventbridge = boto3.client('events')
 STAGE_NAME = os.environ.get('STAGE_NAME') or (_ for _ in ()).throw(KeyError("Environment variable 'STAGE_NAME' not found"))
 ORG_TABLE_NAME_TEMPLATE = os.environ.get('ORG_TABLE_NAME_TEMPLATE') or (_ for _ in ()).throw(KeyError("Environment variable 'ORG_TABLE_NAME_TEMPLATE' not found"))
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY') or (_ for _ in ()).throw(KeyError("Environment variable 'STRIPE_API_KEY' not found"))
+
+def _theme_colour(theme: dict, field: str) -> str | None:
+    colour = theme.get(field)
+    if field == "colour_card" and not colour and (theme.get("palette_version") or 0) < 2:
+        colour = theme.get("colour_surface_light")
+    if not isinstance(colour, str):
+        return None
+    colour = colour.strip().removeprefix("#")
+    if re.fullmatch(r"[0-9a-fA-F]{3}", colour):
+        colour = "".join(c * 2 for c in colour)
+    return f"#{colour}" if re.fullmatch(r"[0-9a-fA-F]{6}", colour) else None
+
 
 def _resolve_discount(code: str | None, account_id: str) -> dict:
     """
@@ -215,6 +228,19 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             metadata={"organisation": organisation_slug, "ticket_count": str(ticket_count), **({"event_ksuid": order.event_ksuid} if order.event_ksuid else {}), **extra_metadata},
             **stripe_customer_fields
         )
+        event_theme = order.event.get("theme") or {}
+        org_theme = {}
+        if event_theme.get("inherit_organisation_theme", True) and organisation.theme:
+            org_theme = organisation.theme.model_dump()
+
+        branding = {}
+        for setting, field in (("background_color", "colour_card"), ("button_color", "colour_primary")):
+            colour = _theme_colour(event_theme, field) or _theme_colour(org_theme, field)
+            if colour:
+                branding[setting] = colour
+        if branding:
+            session_params["branding_settings"] = branding
+
         if validated_request.embedded:
             session_params["ui_mode"] = "embedded"
             session_params["return_url"] = (

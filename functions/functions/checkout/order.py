@@ -44,6 +44,7 @@ class OrderTicket(BaseModel):
 class CheckoutOrder(BaseModel):
     organisation: str
     event_ksuid: str
+    event: dict = Field(exclude=True, repr=False)
     buyer_name: str
     buyer_email: str
     buyer_phone: str
@@ -206,6 +207,7 @@ def build_checkout_order(
     return CheckoutOrder(
         organisation=organisation_slug,
         event_ksuid=event_ksuid,
+        event=event,
         buyer_name=buyer.name,
         buyer_email=buyer.email,
         buyer_phone=phone,

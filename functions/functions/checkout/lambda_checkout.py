@@ -445,11 +445,21 @@ def completed(stripe_event: dict):
             number_sold_delta=ticket_count
         )
 
-        stripe_line_items = stripe_checkout.get("line_items") or {}
+        # The buyer is per session: the checkout form's details, put in the session metadata by start().
+        customer_details = stripe_checkout.get("customer_details", {}) or {}
+        buyer_name = metadata.get("customer_name") or customer_details.get("name")
+        buyer_email = (
+            metadata.get("customer_email")
+            or stripe_checkout.get("customer_email")
+            or customer_details.get("email")
+        )
+        buyer_phone = metadata.get("buyer_phone") or customer_details.get("phone")
 
+        # The expanded line_items hold the first 10 lines only; a bigger order is paged in.
+        stripe_line_items = stripe_checkout.get("line_items") or {}
         if stripe_line_items.get("has_more"):
             line_items = list(
-                stripe.checkout.Session.stripe_line_items(
+                stripe.checkout.Session.list_line_items(
                     session_id,
                     limit=100,
                     stripe_account=detail.get("account")
@@ -458,34 +468,17 @@ def completed(stripe_event: dict):
         else:
             line_items = stripe_line_items.get("data", [])
 
+        # Each line carries its ticket's id and holder (build_stripe_line_items): group them into tickets.
         tickets = {}
-
         for item in line_items:
-            metadata = item.get("metadata", {})
-            ticket_id = metadata.get("ticket_id")
-
-            tickets.setdefault(ticket_id, []).append(metadata)
+            item_metadata = item.get("metadata", {}) or {}
+            tickets.setdefault(item_metadata.get("ticket_id"), []).append(item_metadata)
 
         for ticket_id, products in tickets.items():
             holder_name = products[0].get("holder_name")
             holder_email = products[0].get("holder_email")
 
-            buyer_name = (
-                metadata.get("customer_name")
-                or (stripe_checkout.get("customer_details", {}) or {}).get("name")
-                or stripe_entered_name
-            )
-            buyer_email = (
-                metadata.get("customer_email")
-                or stripe_checkout.get("customer_email")
-                or (stripe_checkout.get("customer_details", {}) or {}).get("email")
-            )
-            buyer_phone = (
-                metadata.get("buyer_phone")
-                or (stripe_checkout.get("customer_details", {}) or {}).get("phone")
-            )
-
-            line_items = [
+            ticket_line_items = [
                 {
                     "ksuid": product.get("ksuid"),
                     "entity_type": product.get("entity_type"),
@@ -500,15 +493,15 @@ def completed(stripe_event: dict):
                 "payment_provider": "stripe",
                 "payment_reference": stripe_checkout.get("payment_intent", {}).get("id"),
                 "event_ksuid": event_ksuid,
-                "line_items": line_items,
+                "line_items": ticket_line_items,
                 "customer_email": holder_email,
                 "name_on_ticket":  holder_name,
                 "buyer_name": buyer_name,
                 "buyer_email": buyer_email,
                 "buyer_phone": buyer_phone,
                 # The name the ePOS uses and ticket creation reads. The customer record it goes on is the ticket
-                # holder's, so only when the buyer is the ticket holder.
-                "customer_phone": None,
+                # holder's, so only on the tickets the buyer holds themselves.
+                "customer_phone": buyer_phone if (holder_email or "").strip().lower() == (buyer_email or "").strip().lower() else None,
                 "source_sale_type": "checkout"
             }
 
@@ -518,7 +511,7 @@ def completed(stripe_event: dict):
             }
 
             # Put an EventBridge event out to say a ticket has been sold
-            published = trigger_eventbridge_event(eventbridge, 
+            trigger_eventbridge_event(eventbridge, 
                                 source="dance-engine.core" if not STAGE_NAME == "preview" else "dance-engine.core.preview", 
                                 resource_type=EventType.checkout,
                                 action=Action.completed,

@@ -19,6 +19,12 @@ Tickets:
       - !Ref AuthLambdaLayer
   events:
     - httpApi:
+        path: /{organisation}/sales
+        method: get
+        authorizer:
+          adminAuthorizer
+        documentation: ${file(functions/tickets/api/sls.tickets.doc.yml):endpoints.Tickets.Sales}
+    - httpApi:
         path: /{organisation}/{event}/tickets/{ksuid}/validate
         method: post
         authorizer:

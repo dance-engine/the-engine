@@ -5,12 +5,12 @@ import boto3 # not a python library but is included in lambda without need to in
 import logging
 import traceback
 import sys
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 import jwt
 
 ## installed packages
 from pydantic import ValidationError # layer: pydantic
-from boto3.dynamodb.conditions import Key
+from boto3.dynamodb.conditions import Key, Attr
 from botocore.exceptions import ClientError
 
 ## custom scripts
@@ -20,7 +20,7 @@ from _shared.DecimalEncoder import DecimalEncoder
 from _shared.helpers import make_response
 from _pydantic.dynamodb import transact_upsert
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action
-from _pydantic.models.tickets_models import TicketListResponse, SendTicketEmailRequest, BulkImportTicketsRequest, CreateTicketRequest, CreateTicketQueuedResponse, UpdateTicketRequest, ValidateTicketJwtRequest, ValidateTicketJwtResponse, TicketAdmissionRequest, TicketStatus, AdmissionStatus
+from _pydantic.models.tickets_models import TicketListResponse, SendTicketEmailRequest, BulkImportTicketsRequest, CreateTicketRequest, CreateTicketQueuedResponse, UpdateTicketRequest, ValidateTicketJwtRequest, ValidateTicketJwtResponse, TicketAdmissionRequest, TicketStatus, AdmissionStatus, FinancialStatus
 from _pydantic.models.models_extended import TicketModel, EventModel
 from functions.tickets.shared.shared_tickets import create_email_job, get_single_ticket as _get_single_ticket, _build_ticket_name, get_single_event as _get_single_event, build_ticket_creation_key, get_ticket_request_record
 
@@ -168,6 +168,74 @@ def get_tickets(organisationSlug: str,  eventId: str, public: bool = False, acto
         tickets = [tickets]    
 
     return tickets
+
+SALES_MAX_DAYS = 366
+# Tickets that count as a sale: not voided, and paid for (comps, unpaid and fully refunded tickets don't count).
+# Tickets older than the financial_status field have none, and default to paid like TicketModel does.
+SALES_FINANCIAL_STATUSES = {None, FinancialStatus.paid.value, FinancialStatus.partially_refunded.value}
+
+def _query_all(table, **kwargs) -> list[dict]:
+    """table.query, following LastEvaluatedKey so a long list isn't cut off at 1MB."""
+    items = []
+    while True:
+        response = table.query(**kwargs)
+        items.extend(response.get("Items", []))
+        if "LastEvaluatedKey" not in response:
+            return items
+        kwargs["ExclusiveStartKey"] = response["LastEvaluatedKey"]
+
+def get_sales(organisationSlug: str, days: int):
+    """
+    Tickets sold per day (UTC) over the last `days` days, today included, across all the org's events.
+    Counts tickets, not money: tickets don't record what was paid.
+    """
+    TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name", organisationSlug)
+    table = db.Table(TABLE_NAME)
+
+    today = datetime.now(timezone.utc).date()
+    start = today - timedelta(days=days - 1)
+    start_iso = f"{start.isoformat()}T00:00:00.000Z"
+    logger.info(f"Getting sales for {organisationSlug} from {start_iso} ({days} days) from {TABLE_NAME}")
+
+    events = _query_all(
+        table,
+        IndexName="gsi1",
+        KeyConditionExpression=Key("gsi1PK").eq(EventModel(name="blank", organisation=organisationSlug).gsi1PK) & Key("gsi1SK").begins_with("EVENT#"),
+        ProjectionExpression="ksuid, #name",
+        ExpressionAttributeNames={"#name": "name"},
+    )
+
+    per_day = {(start + timedelta(days=i)).isoformat(): 0 for i in range(days)}
+    per_event = []
+    for event in events:
+        tickets = _query_all(
+            table,
+            IndexName="gsi1",
+            KeyConditionExpression=Key("gsi1PK").eq(f"EVENT#{event.get('ksuid')}") & Key("gsi1SK").begins_with("TICKET#"),
+            FilterExpression=Attr("created_at").gte(start_iso),
+            ProjectionExpression="created_at, ticket_status, financial_status",
+        )
+        count = 0
+        for ticket in tickets:
+            if ticket.get("ticket_status") == TicketStatus.void.value:
+                continue
+            if ticket.get("financial_status") not in SALES_FINANCIAL_STATUSES:
+                continue
+            day = str(ticket.get("created_at", ""))[:10]
+            if day in per_day:
+                per_day[day] += 1
+                count += 1
+        if count:
+            per_event.append({"ksuid": event.get("ksuid"), "name": event.get("name"), "tickets": count})
+
+    per_event.sort(key=lambda e: e["tickets"], reverse=True)
+    return make_response(200, {
+        "from": start.isoformat(),
+        "to": today.isoformat(),
+        "total_tickets": sum(per_day.values()),
+        "days": [{"date": day, "tickets": count} for day, count in per_day.items()],
+        "events": per_event,
+    })
 
 def delete_tickets(organisationSlug: str, eventId: str, actor: str = "unknown"):
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name", organisationSlug)
@@ -769,7 +837,15 @@ def lambda_handler(event, context):
         actor            = event.get("requestContext", {}).get("accountId", "unknown")
         raw_path         = event.get("rawPath", "")
 
-        if http_method == "GET":
+        if http_method == "GET" and raw_path.endswith("/sales"):
+            try:
+                days = int((event.get("queryStringParameters") or {}).get("days", 30))
+            except ValueError:
+                return make_response(400, {"message": "days must be a whole number."})
+            if not 1 <= days <= SALES_MAX_DAYS:
+                return make_response(400, {"message": f"days must be between 1 and {SALES_MAX_DAYS}."})
+            return get_sales(organisationSlug, days)
+        elif http_method == "GET":
             logger.info(f"{organisationSlug}:{eventId}:{ticketId} - Getting ticket(s)")
             response_cls = TicketListResponse
 

@@ -1,5 +1,6 @@
 import { PromoCard } from '@dance-engine/ui/PromoCard'
 import NextImage from 'next/image'
+import SalesOverview from './components/SalesOverview'
 
 export default function Home() {
   return (
@@ -32,7 +33,7 @@ export default function Home() {
         </PromoCard>
       </div>
 
-      <p className='mt-6'>As soon as you have some events we&apos;ll show you stats here. For now lets get started</p>
+      <SalesOverview />
       <div className=" hidden grid grid-cols-1 sm:grid-cols-3 gap-6 pt-6">
 
         <PromoCard title='Congress' href="/events/new?type=congress&stuff=true" cta="Start a congress" colour='cerise'>

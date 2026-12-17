@@ -203,6 +203,33 @@ endpoints:
             description: Internal server error.
           responseModels:
             application/json: "ErrorResponse"
+    Sales:
+      summary: "Get Ticket Sales"
+      description: "Paid tickets sold per day (UTC) over the last `days` days, today included, across all of the organisation's events, with the period total and a count per event. Counts tickets, not money."
+      tags:
+        - Tickets
+      pathParams:
+        - name: organisation
+          description: Organisation slug
+          schema:
+            type: string
+      queryParams:
+        - name: days
+          description: Number of days to report, today included (1-366, default 30)
+          schema:
+            type: integer
+      methodResponses:
+        - statusCode: 200
+          responseBody:
+            description: "{from, to, total_tickets, days: [{date, tickets}], events: [{ksuid, name, tickets}]}"
+        - statusCode: 400
+          responseBody:
+            description: days is missing a whole number between 1 and 366.
+        - statusCode: 500
+          responseBody:
+            description: Internal server error.
+          responseModels:
+            application/json: "ErrorResponse"
     GETone:
       summary: "Get Single Ticket"
       description: "Fetch details of a specific ticket by its KSUID."

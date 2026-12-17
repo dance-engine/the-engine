@@ -78,10 +78,6 @@ class CheckoutObjectPublic(BaseModel):
     line_items: List[LineItemObjectPublic]
 
 
-class CreateCheckoutRequest(BaseModel):
-    checkout: List[CheckoutObjectPublic]
-
-
 class Tier(Enum):
     standard = 'standard'
     student = 'student'
@@ -113,6 +109,27 @@ class CheckoutTicketPublic(BaseModel):
     tier: Tier
     products: List[CheckoutProductPublic] = Field(..., min_length=1)
     holder: CheckoutHolderPublic
+
+
+class CreateCheckoutRequest(BaseModel):
+    event_ksuid: Optional[str] = None
+    buyer: Optional[CheckoutBuyerPublic] = None
+    tickets: Optional[List[CheckoutTicketPublic]] = None
+    embedded: Optional[bool] = Field(
+        False, description='Whether to create an embedded Stripe Checkout session'
+    )
+    coupon_code: Optional[str] = Field(
+        None, description='The coupon code to apply to the checkout'
+    )
+    success_url: Optional[str] = Field(
+        None, description='The url to redirect to after a successful checkout'
+    )
+    cancel_url: Optional[str] = Field(
+        None, description='The url to redirect to after a cancelled checkout'
+    )
+    application_fee_amount: Optional[int] = Field(
+        None, description='The amount to charge as an application fee in cents'
+    )
 
 
 class ValidateCheckoutOrderRequest(BaseModel):

@@ -49,7 +49,6 @@ class CheckoutOrder(BaseModel):
     buyer_phone: str
     tickets: list[OrderTicket]
     subtotal: int
-    platform_fee: int
 
 
 class OrderValidationError(ValueError):
@@ -114,7 +113,7 @@ def _resolve_price(product: dict, tier: str) -> tuple[int, str]:
 def build_checkout_order(
     table,
     organisation_slug: str,
-    request: ValidateCheckoutOrderRequest,
+    request: ValidateCheckoutOrderRequest | CreateCheckoutRequest,
 ) -> CheckoutOrder:
     buyer = _contact(request.buyer.name, request.buyer.email)
     phone = request.buyer.phone.strip()
@@ -203,8 +202,6 @@ def build_checkout_order(
         raise OrderValidationError("The organisation is not configured for checkout.")
 
     subtotal = sum(ticket.total for ticket in tickets)
-    fee_exempt = organisation["account_id"] == "acct_1RnpiyD1ZofqWwLa"
-    platform_fee = (subtotal * 15 + 500) // 1000 + 15 if subtotal > 0 and not fee_exempt else 0
 
     return CheckoutOrder(
         organisation=organisation_slug,
@@ -214,5 +211,24 @@ def build_checkout_order(
         buyer_phone=phone,
         tickets=tickets,
         subtotal=subtotal,
-        platform_fee=platform_fee,
     )
+
+def build_stripe_line_items(order: CheckoutOrder) -> list[dict]:
+    return [
+        {
+            "price": product.price_id,
+            "quantity": 1,
+            "metadata": {
+                "ticket_id": ticket.ticket_id,
+                "tier": ticket.tier,
+                "ksuid": product.ksuid,
+                "entity_type": product.entity_type,
+                "name": product.name,
+                "includes": json.dumps(product.includes),
+                "holder_name": ticket.holder.name,
+                "holder_email": ticket.holder.email,
+            },
+        }
+        for ticket in order.tickets
+        for product in ticket.products
+    ]

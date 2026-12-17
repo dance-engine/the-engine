@@ -20,7 +20,7 @@ from _shared.helpers import make_response, get_organisation_settings
 from _pydantic.models.checkout_models import CreateCheckoutRequest, CheckoutObjectPublic, LineItemObjectPublic, ValidateCheckoutOrderRequest
 from _pydantic.models.models_extended import EventModel, OrganisationModel
 from functions.checkout.capacity import event_capacity_mutation as _event_capacity_mutation, is_external_event as _is_external_event
-from functions.checkout.order import build_checkout_order, OrderValidationError, OrderNotFoundError, OrderCapacityError
+from functions.checkout.order import build_checkout_order, build_stripe_line_items, OrderValidationError, OrderNotFoundError, OrderCapacityError
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
 
 ## logger setup
@@ -87,78 +87,38 @@ def _items_not_sold_alone(table, line_items, organisation_slug: str) -> list[str
 def start(validated_request: CreateCheckoutRequest, organisation_slug: str, actor: str):
     logger.info("Starting checkout process for organisation: %s", organisation_slug)
 
-    # Check that it is a ticket that is being bought for (only support tickets rn)
-    # What event is the ticket being bought for?
-    # Try to add one to reserved on the event in db with condition expression that sold+reserved < capacity
-    # If that works, create the stripe checkout
-    # If it doesn't work, return error that tickets are sold out
-
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisation_slug)
     table = db.Table(TABLE_NAME)
 
     current_time = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
     logger.info(f"Current Time: {current_time}")
 
-    if not validated_request.checkout or len(validated_request.checkout) == 0:
-        return make_response(400, {"message": "No checkout request provided."})
-    
-    checkout: CheckoutObjectPublic = validated_request.checkout[0]
-    ignored_checkouts = validated_request.checkout[1:] if len(validated_request.checkout) > 1 else []
+    try:
+        order = build_checkout_order(table, organisation_slug, validated_request)
+    except OrderNotFoundError as e:
+        return make_response(404, {"message": str(e)})
+    except OrderCapacityError as e:
+        return make_response(409, {"message": str(e)})
+    except OrderValidationError as e:
+        return make_response(400, {"message": str(e)})
 
-    line_items = checkout.line_items or []
-    if len(line_items) == 0:
-        return make_response(400, {
-            "message": "Checkout has no line_items.",
-            "checkout": checkout.model_dump_json(),
-            "ignored_checkouts": [c.model_dump_json() for c in ignored_checkouts]
-        })
-    
-    event_ksuids = list(set(item.event_ksuid for item in line_items if hasattr(item, 'event_ksuid')))
+    # TODO: Removed can be purchased alone, might need to add back in.
 
-    if len(event_ksuids) != 1:
-        return make_response(400, {
-                "message": "All line items must be for the same event (checkout is currently only supported for one event at a time).",
-                "checkout": checkout.model_dump_json(), 
-                "ignored_checkouts": [c.model_dump_json() for c in ignored_checkouts] })
-    
-    event_ksuid = event_ksuids[0]
-    
-    for item in line_items:
-        if item.quantity and item.quantity > 1:
-            return make_response(400, {
-                "message": "Only quantity of 1 per line item is currently supported.",
-                "checkout": checkout.model_dump_json(),
-                "ignored_checkouts": [c.model_dump_json() for c in ignored_checkouts]
-            })
-        
-    not_sold_alone = _items_not_sold_alone(table, line_items, organisation_slug)
-    if not_sold_alone:
-        return make_response(400, {
-            "message": f"These can only be bought as part of a pass: {', '.join(not_sold_alone)}.",
-            "items": not_sold_alone,
-        })
-
-    collect_customer_on_stripe = bool(checkout.collect_customer_on_stripe)
-
-    if not collect_customer_on_stripe and not checkout.name and not checkout.email:
-        return make_response(400, {
-            "message": "Customer information must be provided if not collecting on Stripe. Set collect_customer_on_stripe to true or provide name and email.",
-            "checkout": checkout.model_dump_json(),
-            "ignored_checkouts": [c.model_dump_json() for c in ignored_checkouts]
-        })
+    ticket_count = len(order.tickets)
 
     try:
+        # TODO: fix organisatinal items purchases
         # Organisation items (no event) have no event capacity to reserve.
         result = _event_capacity_mutation(
             table, 
             organisation_slug=organisation_slug, 
-            event_ksuid=event_ksuid, 
-            reserved_delta=1, 
-            remaining_capacity_delta=-1, 
+            event_ksuid=order.event_ksuid, 
+            reserved_delta=ticket_count, 
+            remaining_capacity_delta=-ticket_count, 
             current_time=current_time, 
-            require_remaining_at_least=1,
+            require_remaining_at_least=ticket_count,
             require_hosted=True
-        ) if event_ksuid else None
+        )
 
         logger.info(f"Event capacity mutation result: {result}")
 
@@ -167,7 +127,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             if _is_external_event(f.old_item):
                 return make_response(409, {"message": "Tickets for this event are not sold here."})
             if f.inferred == "remaining_capacity_insufficient":
-                return make_response(409, {"message": "Event is at capacity."})
+                return make_response(409, {"message": f"There is not enough capacity to reserve {ticket_count} ticket(s) or the event is at capacity."})
             if f.inferred == "version_conflict":
                 return make_response(409, {"message": "Version conflict."})
             if f.code == "throttled":
@@ -205,31 +165,17 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         organisation: OrganisationModel = get_organisation_settings(organisation_slug, db, OrganisationModel, ORG_TABLE_NAME_TEMPLATE)
         account_id = organisation.account_id
 
-        stripe_customer_fields = {}
-        extra_metadata = {}
-        if collect_customer_on_stripe:
-            stripe_customer_fields = {
-                "phone_number_collection": {"enabled": True},
-                "custom_fields": [
-                    {
-                        "key": "full_name",
-                        "type": "text",
-                        "label": {"type": "custom", "custom": "Full Name"}
-                    }
-                ]
-            }
-        else:
-            stripe_customer_fields = { "customer_email": checkout.email }
-            extra_metadata = {
-                "customer_name": checkout.name,
-                "customer_email": checkout.email
-            }
-            if checkout.phone:
-                extra_metadata["buyer_phone"] = checkout.phone
-            if checkout.ticket_name:
-                extra_metadata["ticket_name"] = checkout.ticket_name
-            if checkout.ticket_email:
-                extra_metadata["ticket_email"] = checkout.ticket_email
+        stripe_customer_fields = { "customer_email": checkout.email }
+        extra_metadata = {
+            "customer_name": checkout.name,
+            "customer_email": checkout.email
+        }
+        if checkout.phone:
+            extra_metadata["buyer_phone"] = checkout.phone
+        if checkout.ticket_name:
+            extra_metadata["ticket_name"] = checkout.ticket_name
+        if checkout.ticket_email:
+            extra_metadata["ticket_email"] = checkout.ticket_email
 
         payment_intent_data = {
             "application_fee_amount": checkout.application_fee_amount if checkout.application_fee_amount else 0
@@ -238,18 +184,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             # Ask Stripe to send its own payment receipt to the checkout email when available.
             payment_intent_data["receipt_email"] = checkout.email
 
-        stripe_line_items = [
-            {
-                "quantity": item.quantity or 1,
-                "price": item.price_id,
-                "metadata": {
-                    "ksuid": item.ksuid,
-                    "entity_type": item.entity_type,
-                    "name": item.name,
-                    "includes": json.dumps(item.includes or []),
-                }
-            } for item in line_items
-        ]
+        stripe_line_items = build_stripe_line_items(order)
 
         expires_at = int(time.time()) + 30 * 60  # 30 minutes 
 
@@ -260,19 +195,19 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             payment_intent_data=payment_intent_data,
             expires_at=expires_at,
             stripe_account = account_id,
-            metadata={"organisation": organisation_slug, **({"event_ksuid": event_ksuid} if event_ksuid else {}), **extra_metadata},
+            metadata={"organisation": organisation_slug, "ticket_count": ticket_count, **({"event_ksuid": order.event_ksuid} if order.event_ksuid else {}), **extra_metadata},
             **stripe_customer_fields
         )
-        if checkout.embedded:
+        if validated_request.embedded:
             session_params["ui_mode"] = "embedded"
             session_params["return_url"] = (
-                f"{checkout.success_url}"
-                f"{'&' if '?' in checkout.success_url else '?'}session_id={{CHECKOUT_SESSION_ID}}"
+                f"{validated_request.success_url}"
+                f"{'&' if '?' in validated_request.success_url else '?'}session_id={{CHECKOUT_SESSION_ID}}"
             )
         else:
-            session_params["success_url"] = checkout.success_url
-            session_params["cancel_url"] = checkout.cancel_url
-        discount_params = _resolve_discount(checkout.coupon_code, account_id)
+            session_params["success_url"] = validated_request.success_url
+            session_params["cancel_url"] = validated_request.cancel_url
+        discount_params = _resolve_discount(validated_request.coupon_code, account_id)
 
         try:
             session = stripe.checkout.Session.create(**session_params, **discount_params)
@@ -293,7 +228,6 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
                 "stripe_client_secret": session.get("client_secret"),
                 "expires_at": expires_at,
             },
-            "ignored_checkouts": ignored_checkouts if ignored_checkouts else None
         })
     
     except Exception as e:
@@ -305,9 +239,9 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
                 _event_capacity_mutation(
                     table, 
                     organisation_slug=organisation_slug, 
-                    event_ksuid=event_ksuid, 
-                    reserved_delta=-1, 
-                    remaining_capacity_delta=1, 
+                    event_ksuid=order.event_ksuid, 
+                    reserved_delta=-ticket_count, 
+                    remaining_capacity_delta=ticket_count, 
                     current_time=current_time
                 )
         except Exception as rb_e:
@@ -331,6 +265,8 @@ def unreserve(stripe_event: dict):
     organisation_slug = metadata.get("organisation")
     event_ksuid = metadata.get("event_ksuid")
 
+    ticket_count = int(metadata.get("ticket_count", "1"))
+
     if organisation_slug and not event_ksuid:
         logger.info("Expired checkout had no event (an organisation item), so nothing was reserved.")
         return make_response(200, {"message": "Nothing to unreserve."})
@@ -353,8 +289,8 @@ def unreserve(stripe_event: dict):
             table,
             organisation_slug=organisation_slug,
             event_ksuid=event_ksuid, 
-            reserved_delta=-1, 
-            remaining_capacity_delta=1, 
+            reserved_delta=-ticket_count, 
+            remaining_capacity_delta=ticket_count, 
             current_time=current_time 
         ) 
         if result.failed: 
@@ -415,6 +351,8 @@ def completed(stripe_event: dict):
         metadata = stripe_checkout.get("metadata", {})
         organisation_slug = metadata.get("organisation")
         event_ksuid = metadata.get("event_ksuid")
+
+        ticket_count = int(metadata.get("ticket_count", "1"))
         
         #! Catch an error where metadat is missing
         logger.info(f"Organisation: {organisation_slug}, Event KSUID: {event_ksuid}")
@@ -435,10 +373,10 @@ def completed(stripe_event: dict):
             table,
             organisation_slug=organisation_slug,
             event_ksuid=event_ksuid, 
-            reserved_delta=-1, 
+            reserved_delta=-ticket_count, 
             remaining_capacity_delta=0, 
             current_time=current_time,
-            number_sold_delta=1
+            number_sold_delta=ticket_count
         )
 
         line_items = [

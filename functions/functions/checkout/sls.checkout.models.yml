@@ -103,10 +103,30 @@ CreateCheckoutRequest:
         type: object
         required: ["checkout"]
         properties:
-          checkout:
+          event_ksuid:
+            type: string
+          buyer:
+            $ref: "#/components/schemas/CheckoutBuyerPublic"
+          tickets:
             type: array
             items:
-              $ref: "#/components/schemas/CheckoutObjectPublic"
+              $ref: "#/components/schemas/CheckoutTicketPublic"
+          embedded:
+            type: boolean
+            description: "Whether to create an embedded Stripe Checkout session"
+            default: false
+          coupon_code:
+            type: string
+            description: "The coupon code to apply to the checkout"
+          success_url:
+            type: string
+            description: "The url to redirect to after a successful checkout"
+          cancel_url:
+            type: string
+            description: "The url to redirect to after a cancelled checkout"
+          application_fee_amount:
+            type: integer
+            description: "The amount to charge as an application fee in cents"
 CheckoutHolderPublic:
   name: "CheckoutHolderPublic"
   description: "Details of one ticket holder"

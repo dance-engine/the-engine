@@ -8,7 +8,6 @@ import type { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle"
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import { type PriceTier } from "./lib/eventPricing";
 import { estimateDiscount, type DiscountPreview } from "./lib/discount";
-import { TicketIcon } from "./Icons";
 import { useTicketCart } from "./contexts/TicketCartContext";
 import {
   cardStyle,
@@ -165,49 +164,44 @@ export default function EventCheckoutSection({
           3. Payment
         </li>
       </ol>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)] lg:gap-8">
-        <OrderSummary
-          tickets={tickets}
-          total={total}
-          saving={estimate.kind === "saving" ? estimate.saving : 0}
-          discountCode={discountCode}
-          discountResetHref={paymentStarted ? undefined : discountResetHref}
-          backHref={backHref}
-        />
-        {paymentStarted ? (
-          <div className="min-w-0 rounded-xl p-4 sm:p-6" style={cardStyle}>
-            <div className="flex items-center gap-3">
-              <TicketIcon className="h-5 w-5" />
-              <h2 className="text-lg font-bold">Secure checkout</h2>
-            </div>
-            {loading ? <p className="mt-4 text-sm">Preparing secure payment form…</p> : null}
-            {clientSecret && stripePromise && checkoutOptions ? (
-              <div className="mt-6">
-                <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
-                  <EmbeddedCheckout />
-                </EmbeddedCheckoutProvider>
-              </div>
-            ) : null}
-            {error ? (
-              <p className="mt-4 text-sm" role="alert">
-                {error}
-              </p>
-            ) : null}
-            {!loading ? (
-              <button
-                type="button"
-                className="mt-4 text-sm font-semibold underline"
-                onClick={() => {
-                  setPaymentStarted(false);
-                  setClientSecret(null);
-                  setError(null);
-                }}
-              >
-                Back to details
-              </button>
-            ) : null}
-          </div>
-        ) : (
+      {paymentStarted ? (
+        // Stripe's embedded form shows the order, total and any discount itself, so it gets the full width.
+        <div className="min-w-0">
+          {loading ? <p className="text-sm">Preparing secure payment form…</p> : null}
+          {clientSecret && stripePromise && checkoutOptions ? (
+            <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
+              <EmbeddedCheckout />
+            </EmbeddedCheckoutProvider>
+          ) : null}
+          {error ? (
+            <p className="mt-4 text-sm" role="alert">
+              {error}
+            </p>
+          ) : null}
+          {!loading ? (
+            <button
+              type="button"
+              className="mt-4 text-sm font-semibold underline"
+              onClick={() => {
+                setPaymentStarted(false);
+                setClientSecret(null);
+                setError(null);
+              }}
+            >
+              Back to details
+            </button>
+          ) : null}
+        </div>
+      ) : (
+        <div className="grid gap-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)] lg:gap-8">
+          <OrderSummary
+            tickets={tickets}
+            total={total}
+            saving={estimate.kind === "saving" ? estimate.saving : 0}
+            discountCode={discountCode}
+            discountResetHref={discountResetHref}
+            backHref={backHref}
+          />
           <form className="min-w-0 space-y-6" onSubmit={startCheckout}>
             <BuyerDetailsFields value={buyer} onChange={setBuyer} />
 
@@ -339,8 +333,8 @@ export default function EventCheckoutSection({
               </NextLink>
             )}
           </form>
-        )}
-      </div>
+        </div>
+      )}
     </section>
   );
 }

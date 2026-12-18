@@ -78,7 +78,7 @@ export default function EventCheckout({
       >
         <EventHeroBanner compact event={event} org={org} theme={theme} />
         <main className="mx-auto mt-6 w-full max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
-          <h1 className="text-3xl font-black tracking-tight">Checkout</h1>
+          <h1 className="text-3xl font-black tracking-tight">Secure checkout</h1>
           {validCart ? (
             <EventCheckoutSection
               org={org}

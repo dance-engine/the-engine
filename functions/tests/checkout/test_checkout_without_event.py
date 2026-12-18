@@ -315,3 +315,18 @@ def test_a_pass_can_include_an_organisation_item(start, org_item, status):
         run.rows[("ITEM#shirt", "ORG#demo")] = org_item
     assert run(_event_request(PASS))["statusCode"] == status
     assert create.called == (status == 201)
+
+
+# --- A price stored as text (preview test data had "2500") is refused, not a 500 ---
+
+@pytest.mark.parametrize("key, request_for", [
+    (("ITEM#t1", "EVENT#e1"), lambda: _event_request(TICKET)),
+    (("ITEM#i1", "ORG#demo"), lambda: _shop_request(SHOP_ITEM)),
+])
+def test_a_price_stored_as_text_is_refused(start, key, request_for):
+    run, create, _ = start
+    run.rows[key] = {**run.rows[key], "primary_price": "2500"}
+    response = run(request_for())
+    assert response["statusCode"] == 400
+    assert "no valid published price" in _message(response)
+    create.assert_not_called()

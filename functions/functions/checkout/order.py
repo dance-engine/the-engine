@@ -110,6 +110,19 @@ def _read_included_item(table, organisation_slug: str, event_ksuid: str, ksuid: 
     raise OrderValidationError("A selected product is unavailable.")
 
 
+def _stored_price(entity: dict, field: str) -> int | Decimal | None:
+    """
+    A stored price in pence, or None if there isn't one. A price stored as anything but a number (test data has
+    had "2500") can't be charged or compared, so the order is refused rather than failing.
+    """
+    value = entity.get(field)
+    if value is None:
+        return None
+    if isinstance(value, bool) or not isinstance(value, (int, Decimal)):
+        raise OrderValidationError(f"{entity.get('name') or 'A selected product'} has no valid published price.")
+    return value
+
+
 def _resolve_price(product: dict, tier: str) -> tuple[int, str]:
     secondary = product.get("secondary_price")
     student = (
@@ -194,7 +207,7 @@ def build_shop_order(table, organisation_slug: str, request: CreateCheckoutReque
         if not item or item.get("status") != "live":
             raise OrderValidationError("A selected item is unavailable.")
         # As isSoldOnItsOwn in the frontend: no primary price means it's only sold in a pass.
-        if item.get("not_purchaseable") is True or (item.get("primary_price") or 0) <= 0:
+        if item.get("not_purchaseable") is True or (_stored_price(item, "primary_price") or 0) <= 0:
             raise OrderValidationError(f"{item.get('name') or 'This item'} can only be bought as part of a pass.")
         # The other prices are only offered when they're named, so the buyer can tell them apart.
         if tier != "primary" and not (item.get(f"{tier}_price_name") or "").strip():
@@ -292,7 +305,7 @@ def build_checkout_order(
             seen.add(key)
             product = get_product(entity_type, ksuid)
             if entity_type == "ITEM" and (
-                product.get("not_purchaseable") is True or (product.get("primary_price") or 0) <= 0
+                product.get("not_purchaseable") is True or (_stored_price(product, "primary_price") or 0) <= 0
             ):
                 raise OrderValidationError("This item can only be bought in a bundle.")
 

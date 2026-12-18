@@ -8,7 +8,7 @@ import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import { findCheapestCombination } from "./passCalculator";
 import { EventModelType } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
-import { getPriceInCents, isSoldOnItsOwn, PriceTier } from "../lib/eventPricing";
+import { getPriceInCents, includedItem, isSoldOnItsOwn, PriceTier } from "../lib/eventPricing";
 
 export type PassSelectorState = {
   /**
@@ -202,11 +202,12 @@ export function usePassSelectorActions() {
 /** The cheapest passes and single items that cover the requested items. */
 const buildBestCombo = (selectorState: PassSelectorState): PassSelectorState => {
   const { event, pricingTier, requested } = selectorState;
-  const price = (ksuid: string) => getPriceInCents(event?.items?.[ksuid], pricingTier);
+  const price = (ksuid: string) => getPriceInCents(includedItem(event, ksuid), pricingTier);
   const best = findCheapestCombination(
     requested.map((ksuid) => ({ ksuid, primary_price: price(ksuid) }) as ItemType),
     (event?.bundles || []).map((bundle) => ({ ...bundle, primary_price: getPriceInCents(bundle, pricingTier) })),
-    // Bundle-only items (and £0 ones) are only ever covered by a bundle.
+    // Bundle-only items (and £0 ones) are only ever covered by a bundle. So are the organisation's items a pass
+    // includes: an event order can't sell them on their own yet.
     { canBuyAlone: (item) => isSoldOnItsOwn(event?.items?.[item.ksuid]) },
   );
   return {

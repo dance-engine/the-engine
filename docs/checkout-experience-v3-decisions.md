@@ -172,3 +172,29 @@ content page the item card was on). **Your details**, from the payment step, goe
 **Payment**, from the details step, submits the details form, so the browser checks the fields first. The
 stage you're on is plain bold text.
 *Why:* buyers can move between stages from the top of the page, not only the buttons at the bottom.
+
+## 7. Passes can include the organisation's own items
+
+Decision (18 Dec): a bundle (pass) can include organisation items (core → Items: a t-shirt, a membership, a
+course, stored as `ITEM#…/ORG#…`) as well as the event's own items. Org items will also be sold on their own at
+events, but that waits for the single cart (one order with tickets and org items).
+*Why:* passes that come with merch or a membership. The shop checkout already refused an org item with no price
+as "can only be bought as part of a pass", so this makes that message true.
+
+- `includes` stays a list of bare ksuids. A ksuid is looked up as the event's item first, then the
+  organisation's (`_shared/included_items.py`). Existing bundles and everything that only copies the ids
+  (ticket creation, `completed()`, ePOS) are unchanged.
+- Saving or publishing a bundle, and checking out a pass, accept org items (live ones, for publish and checkout).
+- Reading an event returns `organisation_items`: the org items its live passes include, so the website and
+  dashboard can show their names and prices. It's filled in on read and never stored (`SERVER_ONLY_FIELDS`).
+- Website: a pass's included org items show by name, and count at their own price towards the pass's saving.
+  The pass selector treats them as pass-only for now (the event checkout can't sell them alone yet).
+- Dashboard: the bundle editor lists the org items under "Organisation items", below the event's items.
+- Dashboard, New ticket (`/tickets/new`): picking a pass that includes an org item keeps the pass.
+  `buildIncludeSelection` finds the pass's org items in the event's `organisation_items` and never puts them on
+  a ticket on their own. Before this, the org item dropped out of what the pass covered, and the cheapest
+  combination could swap the pass for its event items bought singly (checked: "Pass + t-shirt" became the
+  party alone).
+- Checked and unchanged: the dashboard ticket page shows a pass's `includes` as IDs, not names, for event and
+  org items alike. The ePOS till and the ticket API copy the IDs without looking them up.
+- `openapi.json` is always the output of `build-json`, committed as generated, never hand-edited.

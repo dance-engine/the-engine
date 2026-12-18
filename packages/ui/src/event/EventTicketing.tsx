@@ -95,6 +95,7 @@ function EventTicketingContent({
       discountCode={discountCode}
       discount={discount}
     >
+      {(selectionPanel) => (
       <EventTicketOptionsSection
         event={event}
         orderedBundles={orderedBundles}
@@ -109,7 +110,9 @@ function EventTicketingContent({
         onToggleItem={toggleItem}
         onTogglePricingTier={() => setPricingTier(pricingTier === "student" ? "standard" : "student")}
         discount={discount}
+        selectionPanel={selectionPanel}
       />
+      )}
     </EventCartSummary>
   ) : null;
 }

@@ -6,6 +6,8 @@ import { arrangeItems, cellId, type PricingTable } from "@dance-engine/ui/pricin
 type IncludesTableProps = {
   table: PricingTable;
   items: ItemType[];
+  /** The organisation's own items (Items, not this event's): a t-shirt, a membership, a course. */
+  organisationItems?: ItemType[];
   value: unknown;
   onChange: (value: string[]) => void;
   error?: string;
@@ -20,9 +22,9 @@ const priceLabel = (item: ItemType) =>
 /**
  * What a bundle includes, picked from the event's pricing table: tick items in their cells, or a whole
  * row or column at once (e.g. every class, or everything on Saturday). Items not in the table are listed
- * underneath. Saved as the same list of item ksuids as the plain checkboxes.
+ * underneath, then the organisation's own items. Saved as the same list of item ksuids as the plain checkboxes.
  */
-const IncludesTable = ({ table, items, value, onChange, error }: IncludesTableProps) => {
+const IncludesTable = ({ table, items, organisationItems = [], value, onChange, error }: IncludesTableProps) => {
   const chosen = new Set(Array.isArray(value) ? (value as string[]) : []);
   const columns = table.columns ?? [];
   const rows = table.rows ?? [];
@@ -83,6 +85,16 @@ const IncludesTable = ({ table, items, value, onChange, error }: IncludesTablePr
           <p className="text-sm font-semibold text-gray-900 dark:text-white">Not in the pricing table</p>
           <div className="mt-2">
             <ItemCheckboxes items={outside} chosen={chosen} onChange={setChosen} />
+          </div>
+        </div>
+      ) : null}
+
+      {organisationItems.length > 0 ? (
+        <div>
+          <p className="text-sm font-semibold text-gray-900 dark:text-white">Organisation items</p>
+          <p className="text-sm text-gray-500 dark:text-gray-400">From Items, not this event: a t-shirt, a membership or a course.</p>
+          <div className="mt-2">
+            <ItemCheckboxes items={organisationItems} chosen={chosen} onChange={setChosen} />
           </div>
         </div>
       ) : null}

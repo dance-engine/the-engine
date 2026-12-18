@@ -1,7 +1,14 @@
 import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
+import type { EventModelType } from "@dance-engine/schemas/events";
 import { arrangeItems, isPricingTableShown, type PricingTable } from "../../pricingTable/pricingTable";
 
 export type PriceTier = "standard" | "student";
+
+/** An item a pass includes: one of the event's, or one of the organisation's own (a t-shirt, a membership). */
+export const includedItem = (
+  event: Pick<EventModelType, "items" | "organisation_items"> | null | undefined,
+  ksuid: string,
+): ItemType | undefined => event?.items?.[ksuid] ?? event?.organisation_items?.[ksuid];
 
 export type PricedEntity = (ItemType | BundleTypeExtended) & {
   secondary_price?: number;

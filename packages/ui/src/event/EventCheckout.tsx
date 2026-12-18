@@ -5,7 +5,7 @@ import { createEvent, type EventResponseType } from "@dance-engine/schemas/event
 import type { BundleTypeExtended } from "@dance-engine/schemas/bundle";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getEventTheme } from "./lib/organisationTheme";
-import { getPriceInCents, getPriceName, getStripePriceId } from "./lib/eventPricing";
+import { getPriceInCents, getPriceName, getStripePriceId, includedItem } from "./lib/eventPricing";
 import type { DiscountPreview } from "./lib/discount";
 import { useTicketCart } from "./contexts/TicketCartContext";
 import EventHeroBanner from "./EventHeroBanner";
@@ -50,7 +50,7 @@ export default function EventCheckout({
         ),
       ),
     )
-      .map((id) => event.items?.[id]?.name)
+      .map((id) => includedItem(event, id)?.name)
       .filter((name): name is string => Boolean(name));
     return entry.ticketIds.map((id) => ({
       id,

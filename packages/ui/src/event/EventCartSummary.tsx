@@ -51,7 +51,8 @@ export default function EventCartSummary({
   discountCode,
   discount,
 }: {
-  children: ReactNode;
+  /** The ticket options, given the selection panel to place under the pass selector. */
+  children: (selectionPanel: ReactNode) => ReactNode;
   event: EventModelType;
   eventKsuid?: string;
   draft: TicketSelection;
@@ -116,93 +117,85 @@ export default function EventCartSummary({
     });
   };
 
+  // What was just added or removed (with Undo): at the top of the cart, or alone once the cart is empty.
+  const noticeRow = notice && (
+    <div className="flex flex-wrap items-center justify-between gap-3 pb-4">
+      <p role="status" className="line-clamp-2 min-w-0 flex-1 text-sm font-semibold [overflow-wrap:anywhere]">
+        ✓ {notice.message}
+      </p>
+      {notice.removed && (
+        <button
+          id="undo-remove"
+          type="button"
+          className={textAction}
+          onClick={() => {
+            if (notice.removed) cart.restore(notice.removed, notice.index ?? 0);
+            setNotice(null);
+          }}
+        >
+          Undo
+        </button>
+      )}
+    </div>
+  );
+
+  // The selection being picked, with Add to cart: the options section puts it under the pass selector. It lays
+  // itself out by its own width (a container), since that can be the narrow column beside the passes.
+  const selectionPanel = pending && (
+    <div className="@container rounded-xl border border-(--area-card-border) p-3 sm:p-4" style={cardStyle}>
+      <div className="flex flex-col gap-3 @xl:flex-row @xl:items-center @xl:gap-6">
+        <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="text-sm">
+              {editingId ? `Editing ${ticketCount(units)}` : "Your selection"} ·{" "}
+              {draft.tier === "student" ? "Student" : "Standard"}
+            </p>
+            <p className="line-clamp-2 font-bold [overflow-wrap:anywhere]" title={names(draft)}>
+              {names(draft) || "Select a pass or item"}
+            </p>
+          </div>
+          <strong className="text-lg tabular-nums">{money(price(draft) * units)}</strong>
+        </div>
+        <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+          {editingId ? (
+            <button type="button" className={textAction} onClick={onCancelEdit}>
+              Cancel edit
+            </button>
+          ) : (
+            <Quantity
+              label="Selection quantity"
+              value={quantity}
+              change={(delta) => setQuantity((n) => Math.max(1, n + delta))}
+            />
+          )}
+          <button
+            type="button"
+            className={primaryButton + " flex-1 px-3"}
+            style={primaryStyle}
+            disabled={!canSave}
+            onClick={save}
+          >
+            {editingId ? "Save changes" : "Add to cart"}
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
   return (
     <>
       <div className="space-y-4">
-        {children}
-        {(pending || count > 0 || notice) && (
-          <div
-            className="sticky z-30 rounded-xl border border-(--area-card-border) p-3 shadow-lg sm:p-4"
-            style={{ ...cardStyle, bottom: "max(0.5rem, env(safe-area-inset-bottom))" }}
-          >
-            {pending ? (
-              <div className="flex flex-col gap-3 md:flex-row md:items-center md:gap-6">
-                <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <p className="text-sm">
-                      {editingId ? `Editing ${ticketCount(units)}` : "Your selection"} ·{" "}
-                      {draft.tier === "student" ? "Student" : "Standard"}
-                    </p>
-                    <p className="line-clamp-2 font-bold [overflow-wrap:anywhere]" title={names(draft)}>
-                      {names(draft) || "Select a pass or item"}
-                    </p>
-                  </div>
-                  <strong className="text-lg tabular-nums">{money(price(draft) * units)}</strong>
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-                  {editingId ? (
-                    <button type="button" className={textAction} onClick={onCancelEdit}>
-                      Cancel edit
-                    </button>
-                  ) : (
-                    <Quantity
-                      label="Selection quantity"
-                      value={quantity}
-                      change={(delta) => setQuantity((n) => Math.max(1, n + delta))}
-                    />
-                  )}
-                  <button
-                    type="button"
-                    className={primaryButton + " flex-1 px-3"}
-                    style={primaryStyle}
-                    disabled={!canSave}
-                    onClick={save}
-                  >
-                    {editingId ? "Save changes" : "Add to cart"}
-                  </button>
-                </div>
-              </div>
-            ) : (
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  {notice && (
-                    <p role="status" className="line-clamp-2 text-sm font-semibold [overflow-wrap:anywhere]">
-                      ✓ {notice.message}
-                    </p>
-                  )}
-                  {!!count && (
-                    <p className="font-bold">
-                      {ticketCount(count)} · {money(total)}
-                    </p>
-                  )}
-                </div>
-                {notice?.removed && (
-                  <button
-                    id="undo-remove"
-                    type="button"
-                    className={textAction}
-                    onClick={() => {
-                      if (notice.removed) cart.restore(notice.removed, notice.index ?? 0);
-                      setNotice(null);
-                    }}
-                  >
-                    Undo
-                  </button>
-                )}
-                {!!count && (
-                  <a className={primaryButton} style={primaryStyle} href="#checkout">
-                    View cart
-                  </a>
-                )}
-              </div>
-            )}
-          </div>
-        )}
+        {children(selectionPanel)}
       </div>
       <section
         id="checkout"
         className={process.env.NODE_ENV === "development" ? "mt-6 scroll-mt-24" : "mt-6 scroll-mt-6"}
       >
+        {!count && notice && (
+          <div className="rounded-xl p-4 sm:p-6 [&>div]:pb-0" style={cardStyle}>
+            {noticeRow}
+          </div>
+        )}
         {!!count && (
           <div className="rounded-xl p-4 sm:p-6" style={cardStyle}>
             <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
@@ -211,6 +204,7 @@ export default function EventCartSummary({
                 + Add another ticket
               </a>
             </div>
+            {noticeRow}
             {cart.entries.map((entry, index) => {
               const n = entry.ticketIds.length;
               const highlighted = notice?.selection && sameSelection(entry, notice.selection);
@@ -249,7 +243,8 @@ export default function EventCartSummary({
                       <button
                         type="button"
                         className="min-h-11 cursor-pointer text-sm hover:underline disabled:opacity-50"
-                        disabled={pending}
+                        // Removing a line leaves the selection being picked alone; only the line being edited stays.
+                        disabled={entry.id === editingId}
                         onClick={() => {
                           setNotice({ message: `${ticketCount(n)} removed`, removed: entry, index });
                           requestAnimationFrame(() => document.getElementById("undo-remove")?.focus());
@@ -285,11 +280,11 @@ export default function EventCartSummary({
                       requestAnimationFrame(() => document.getElementById("pending-selection")?.focus());
                     }}
                   >
-                    Continue to checkout
+                    Next: your details
                   </button>
                 ) : (
                   <Link href={href} className={primaryButton + " w-full sm:w-auto"} style={primaryStyle}>
-                    Continue to checkout
+                    Next: your details
                   </Link>
                 ))}
             </div>

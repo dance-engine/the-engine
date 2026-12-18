@@ -38,18 +38,10 @@ STAGE_NAME = os.environ.get('STAGE_NAME') or (_ for _ in ()).throw(KeyError("Env
 ORG_TABLE_NAME_TEMPLATE = os.environ.get('ORG_TABLE_NAME_TEMPLATE') or (_ for _ in ()).throw(KeyError("Environment variable 'ORG_TABLE_NAME_TEMPLATE' not found"))
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY') or (_ for _ in ()).throw(KeyError("Environment variable 'STRIPE_API_KEY' not found"))
 
-# Themes saved before palette_version 2 used older field names (as legacyPaletteMapping in packages/ui's palette.ts):
-# the first one set wins.
-_LEGACY_THEME_FIELDS = {
-    "colour_page": ("colour_background_light", "colour_background_alt"),
-    "colour_card": ("colour_surface_light",),
-}
-
-
 def _theme_colour(theme: dict, field: str) -> str | None:
     colour = theme.get(field)
-    if not colour and (theme.get("palette_version") or 0) < 2:
-        colour = next((theme.get(old) for old in _LEGACY_THEME_FIELDS.get(field, ()) if theme.get(old)), None)
+    if field == "colour_card" and not colour and (theme.get("palette_version") or 0) < 2:
+        colour = theme.get("colour_surface_light")
     if not isinstance(colour, str):
         return None
     colour = colour.strip().removeprefix("#")
@@ -249,8 +241,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             org_theme = organisation.theme.model_dump()
 
         branding = {}
-        # Stripe's background is the page colour, so the embedded form blends into the checkout page around it.
-        for setting, field in (("background_color", "colour_page"), ("button_color", "colour_primary")):
+        for setting, field in (("background_color", "colour_card"), ("button_color", "colour_primary")):
             colour = _theme_colour(event_theme, field) or _theme_colour(org_theme, field)
             if colour:
                 branding[setting] = colour

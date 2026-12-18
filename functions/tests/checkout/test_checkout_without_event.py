@@ -283,3 +283,19 @@ def test_failed_shop_session_says_why_and_releases_nothing(start):
     assert response["statusCode"] == 500
     assert "haven't been charged" in _message(response)
     reserve.assert_not_called()
+
+
+# --- Stripe branding: Stripe's iframe is painted as a card, like the order summary beside it ---
+
+@pytest.mark.parametrize("theme, expected", [
+    ({"palette_version": 2, "colour_page": "#000000", "colour_card": "#3B0F14", "colour_primary": "c03"},
+     {"background_color": "#3B0F14", "button_color": "#cc0033"}),
+    # Themes saved before palette_version 2 named the card colour colour_surface_light.
+    ({"colour_surface_light": "#eeeeee"}, {"background_color": "#eeeeee"}),
+    ({"palette_version": 2, "colour_page": "#000000"}, None),  # no card colour set: Stripe's default
+])
+def test_stripe_background_is_the_card_colour(start, theme, expected):
+    run, create, _ = start
+    run.rows[("EVENT#e1", "EVENT#e1")] = {"status": "live", "remaining_capacity": 10, "theme": theme}
+    assert run(_event_request(TICKET))["statusCode"] == 201
+    assert create.call_args.kwargs.get("branding_settings") == expected

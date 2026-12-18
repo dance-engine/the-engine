@@ -12,7 +12,6 @@ import { TicketIcon } from "./Icons";
 import { useTicketCart } from "./contexts/TicketCartContext";
 import {
   cardStyle,
-  inputClassName,
   money,
   primaryButton,
   primaryStyle,
@@ -21,6 +20,7 @@ import {
 } from "./checkoutStyles";
 import OrderSummary, { ticketName, ticketPrice } from "./OrderSummary";
 import TicketHolderForm from "./TicketHolderForm";
+import BuyerDetailsFields from "./BuyerDetailsFields";
 
 type CheckoutLineItem = (ItemType | BundleTypeExtended) & {
   checkout_price?: number;
@@ -209,56 +209,7 @@ export default function EventCheckoutSection({
           </div>
         ) : (
           <form className="min-w-0 space-y-6" onSubmit={startCheckout}>
-            <section className="space-y-4 min-w-0 rounded-xl p-4 sm:p-6" style={cardStyle}>
-              <div>
-                <h2 className="text-xl font-bold">Buyer details</h2>
-                <p className="mt-1 text-sm">We’ll use these details to contact you about your order.</p>
-              </div>
-              <label className="block text-sm font-medium" htmlFor="buyer-name">
-                Full name
-                <input
-                  id="buyer-name"
-                  name="buyerName"
-                  autoComplete="name"
-                  required
-                  minLength={2}
-                  maxLength={255}
-                  value={buyer.name}
-                  className={inputClassName}
-                  onChange={(event) => setBuyer({ ...buyer, name: event.target.value })}
-                />
-              </label>
-              <div className="grid gap-4 sm:grid-cols-2">
-                <label className="block text-sm font-medium" htmlFor="buyer-email">
-                  Email address
-                  <input
-                    id="buyer-email"
-                    name="buyerEmail"
-                    type="email"
-                    autoComplete="email"
-                    required
-                    maxLength={255}
-                    value={buyer.email}
-                    className={inputClassName}
-                    onChange={(event) => setBuyer({ ...buyer, email: event.target.value })}
-                  />
-                </label>
-                <label className="block text-sm font-medium" htmlFor="buyer-phone">
-                  Phone number
-                  <input
-                    id="buyer-phone"
-                    name="buyerPhone"
-                    type="tel"
-                    autoComplete="tel"
-                    required
-                    maxLength={32}
-                    value={buyer.phone}
-                    className={inputClassName}
-                    onChange={(event) => setBuyer({ ...buyer, phone: event.target.value })}
-                  />
-                </label>
-              </div>
-            </section>
+            <BuyerDetailsFields value={buyer} onChange={setBuyer} />
 
             <section className="space-y-3">
               <h2 className="text-xl font-bold">Ticket holders</h2>

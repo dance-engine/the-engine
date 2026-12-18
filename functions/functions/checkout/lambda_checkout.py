@@ -21,7 +21,7 @@ from _shared.helpers import make_response, get_organisation_settings
 from _pydantic.models.checkout_models import CreateCheckoutRequest, CheckoutObjectPublic, LineItemObjectPublic, ValidateCheckoutOrderRequest
 from _pydantic.models.models_extended import EventModel, OrganisationModel
 from functions.checkout.capacity import event_capacity_mutation as _event_capacity_mutation, is_external_event as _is_external_event
-from functions.checkout.order import build_checkout_order, build_stripe_line_items, OrderValidationError, OrderNotFoundError, OrderCapacityError
+from functions.checkout.order import build_order, build_checkout_order, build_stripe_line_items, OrderValidationError, OrderNotFoundError, OrderConflictError
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
 
 ## logger setup
@@ -147,10 +147,10 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
     logger.info(f"Current Time: {current_time}")
 
     try:
-        order = build_checkout_order(table, organisation_slug, validated_request)
+        order = build_order(table, organisation_slug, validated_request)
     except OrderNotFoundError as e:
         return make_response(404, {"message": str(e)})
-    except OrderCapacityError as e:
+    except OrderConflictError as e:
         return make_response(409, {"message": str(e)})
     except OrderValidationError as e:
         return make_response(400, {"message": str(e)})
@@ -164,8 +164,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         return make_response(409, {"message": "Multi-ticket checkout is available in Stripe test mode only."})
 
     try:
-        # TODO: fix organisatinal items purchases
-        # Organisation items (no event) have no event capacity to reserve.
+        # A shop order (organisation items, no event) has no event capacity to reserve.
         result = _event_capacity_mutation(
             table, 
             organisation_slug=organisation_slug, 
@@ -175,7 +174,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             current_time=current_time, 
             require_remaining_at_least=ticket_count,
             require_hosted=True
-        )
+        ) if order.event_ksuid else None
 
         logger.info(f"Event capacity mutation result: {result}")
 
@@ -248,7 +247,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             payment_intent_data=payment_intent_data,
             expires_at=expires_at,
             stripe_account = account_id,
-            metadata={"organisation": organisation_slug, "ticket_count": str(ticket_count), **({"event_ksuid": order.event_ksuid} if order.event_ksuid else {}), **extra_metadata},
+            metadata={"organisation": organisation_slug, **({"event_ksuid": order.event_ksuid, "ticket_count": str(ticket_count)} if order.event_ksuid else {}), **extra_metadata},
             **stripe_customer_fields
         )
         event_theme = order.event.get("theme") or {}
@@ -542,7 +541,7 @@ def validate_order(parsed_event: dict, organisation_slug: str):
         order = build_checkout_order(table, organisation_slug, request)
     except OrderNotFoundError as e:
         return make_response(404, {"message": str(e)})
-    except OrderCapacityError as e:
+    except OrderConflictError as e:
         return make_response(409, {"message": str(e)})
     except OrderValidationError as e:
         return make_response(400, {"message": str(e)})

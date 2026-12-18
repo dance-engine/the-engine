@@ -15,59 +15,175 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "..", "..", "functions",
 
 import lambda_checkout  # noqa: E402
 
-
-def _request(*line_items):
-    return lambda_checkout.CreateCheckoutRequest(checkout=[{
-        "collect_customer_on_stripe": True,
-        "success_url": "https://demo.example/checkout/success",
-        "cancel_url": "https://demo.example/",
-        "application_fee_amount": 90,
-        "stripe_account_id": "acct_org",
-        "line_items": list(line_items),
-    }])
+BUYER = {"name": "Bea Buyer", "email": "bea@example.com", "phone": "07700900000"}
+URLS = {"success_url": "https://demo.example/checkout/success", "cancel_url": "https://demo.example/", "application_fee_amount": 90}
 
 
-PASS = {"ksuid": "i1", "entity_type": "ITEM", "name": "Class pass", "price_id": "price_pass"}
-TICKET = {"ksuid": "t1", "entity_type": "ITEM", "name": "Ticket", "price_id": "price_t", "event_ksuid": "e1"}
+def _live(name, price_id, primary_price=1000, **extra):
+    return {"status": "live", "name": name, "primary_price": primary_price, "stripe_primary_price_id": price_id, **extra}
+
+
+# The org's table, by (PK, SK). Tests change rows with _rows(...) before running.
+ROWS = {
+    ("ORG#demo", "ORG#demo"): {"account_id": "acct_org"},
+    ("EVENT#e1", "EVENT#e1"): {"status": "live", "remaining_capacity": 10},
+    ("ITEM#t1", "EVENT#e1"): _live("Ticket", "price_t"),
+    ("ITEM#t9", "EVENT#e1"): _live("Workshop", "price_t9"),
+    ("BUNDLE#b1", "EVENT#e1"): _live("Full pass", "price_b", 3000, includes=["t9"]),
+    # A shop item (organisation item, no event), with a named second price.
+    ("ITEM#i1", "ORG#demo"): _live("Class pass", "price_pass", 5000,
+                                   secondary_price=3000, secondary_price_name="Student", stripe_secondary_price_id="price_pass_student",
+                                   tertiary_price=1000, stripe_tertiary_price_id="price_pass_unnamed"),
+}
+
+
+def _stored(rows):
+    """get_item over rows keyed by (PK, SK)."""
+    def get_item(Key, **_):
+        row = rows.get((Key["PK"], Key["SK"]))
+        return {"Item": dict(row)} if row else {}
+    return get_item
+
+
+def _shop_request(*items, **overrides):
+    return lambda_checkout.CreateCheckoutRequest(buyer=BUYER, items=list(items), **URLS, **overrides)
+
+
+def _event_request(*products, **overrides):
+    tickets = [{"ticket_id": "tk1", "tier": "standard", "holder": {"name": "Bea Buyer", "email": "bea@example.com"},
+                "products": [{"ksuid": ksuid, "entity_type": entity_type} for ksuid, entity_type in products]}]
+    return lambda_checkout.CreateCheckoutRequest(event_ksuid="e1", buyer=BUYER, tickets=tickets, **URLS, **overrides)
+
+
+SHOP_ITEM = {"ksuid": "i1", "price_tier": "primary"}
+TICKET = ("t1", "ITEM")
+PASS = ("b1", "BUNDLE")
 
 
 @pytest.fixture
 def start():
     session = {"id": "cs_1", "url": "https://checkout.stripe.test/cs_1"}
-    with mock.patch.object(lambda_checkout, "db"), \
-         mock.patch.object(lambda_checkout, "get_organisation_settings", return_value=SimpleNamespace(account_id="acct_org")), \
+    rows = dict(ROWS)
+    with mock.patch.object(lambda_checkout, "db") as db, \
+         mock.patch.object(lambda_checkout, "get_organisation_settings", return_value=SimpleNamespace(account_id="acct_org", theme=None)), \
          mock.patch.object(lambda_checkout, "_resolve_discount", return_value={"allow_promotion_codes": True}), \
          mock.patch.object(lambda_checkout.stripe.checkout.Session, "create", return_value=session) as create, \
          mock.patch.object(lambda_checkout, "_event_capacity_mutation", return_value=SimpleNamespace(failed=False)) as reserve:
-        yield lambda request: lambda_checkout.start(request, "demo", "tester"), create, reserve
+        db.Table.return_value.get_item.side_effect = _stored(rows)
+        run = lambda request: lambda_checkout.start(request, "demo", "tester")
+        run.rows = rows
+        yield run, create, reserve
 
 
-@pytest.mark.parametrize("pass_item", [PASS, {**PASS, "event_ksuid": ""}])
-def test_item_without_event_checks_out_without_reserving(start, pass_item):
+def _message(response):
+    return json.loads(response["body"])["message"]
+
+
+# --- Shop orders: organisation items, no event ---
+
+def test_shop_item_checks_out_without_reserving(start):
     run, create, reserve = start
-    response = run(_request(pass_item))
+    response = run(_shop_request(SHOP_ITEM))
     assert response["statusCode"] == 201
     reserve.assert_not_called()
     params = create.call_args.kwargs
-    assert params["line_items"][0]["price"] == "price_pass"
-    assert params["metadata"] == {"organisation": "demo"}
+    assert params["line_items"] == [{"price": "price_pass", "quantity": 1, "metadata": {
+        "ksuid": "i1", "entity_type": "ITEM", "name": "Class pass", "price_tier": "primary"}}]
+    # No event, so no event_ksuid: completed() and unreserve() then know there's nothing to count or release.
+    assert params["metadata"] == {"organisation": "demo", "customer_name": "Bea Buyer",
+                                  "customer_email": "bea@example.com", "buyer_phone": "07700900000"}
+    assert params["customer_email"] == "bea@example.com"
 
 
-def test_event_ticket_still_reserves(start):
+def test_shop_item_is_charged_the_stored_price_for_the_chosen_tier(start):
+    run, create, _ = start
+    assert run(_shop_request({"ksuid": "i1", "price_tier": "secondary"}))["statusCode"] == 201
+    assert create.call_args.kwargs["line_items"][0]["price"] == "price_pass_student"
+
+
+def test_shop_item_price_without_a_name_is_refused(start):
+    # The purchase card only offers a second or third price when it's named, so the buyer can tell them apart.
+    run, create, _ = start
+    response = run(_shop_request({"ksuid": "i1", "price_tier": "tertiary"}))
+    assert response["statusCode"] == 400
+    create.assert_not_called()
+
+
+@pytest.mark.parametrize("row", [
+    None,                                                    # no longer exists
+    _live("Class pass", "price_pass", status="draft"),       # not live
+    _live("Class pass", "price_pass", not_purchaseable=True),  # only sold in a pass
+    _live("Class pass", "price_pass", primary_price=0),       # no price of its own: only sold in a pass
+    _live("Class pass", None),                               # not published to Stripe
+])
+def test_shop_item_that_cannot_be_bought_is_refused(start, row):
     run, create, reserve = start
-    response = run(_request(TICKET))
-    assert response["statusCode"] == 201
-    reserve.assert_called_once()
-    assert create.call_args.kwargs["metadata"] == {"organisation": "demo", "event_ksuid": "e1"}
+    run.rows.pop(("ITEM#i1", "ORG#demo"))
+    if row:
+        run.rows[("ITEM#i1", "ORG#demo")] = row
+    assert run(_shop_request(SHOP_ITEM))["statusCode"] == 400
+    reserve.assert_not_called()
+    create.assert_not_called()
 
 
-def test_mixing_event_and_organisation_items_is_refused(start):
+def test_bundle_only_shop_item_says_so(start):
+    run, _, _ = start
+    run.rows[("ITEM#i1", "ORG#demo")] = _live("Class pass", "price_pass", not_purchaseable=True)
+    assert "only be bought as part of a pass" in _message(run(_shop_request(SHOP_ITEM)))
+
+
+def test_shop_items_and_event_tickets_cannot_be_mixed(start):
     run, create, reserve = start
-    response = run(_request(PASS, TICKET))
+    request = _event_request(TICKET)
+    request.items = [lambda_checkout.CreateCheckoutRequest(items=[SHOP_ITEM]).items[0]]
+    response = run(request)
     assert response["statusCode"] == 400
     reserve.assert_not_called()
     create.assert_not_called()
 
+
+def test_shop_order_needs_the_buyer(start):
+    run, create, _ = start
+    response = run(lambda_checkout.CreateCheckoutRequest(items=[SHOP_ITEM], **URLS))
+    assert response["statusCode"] == 400
+    create.assert_not_called()
+
+
+# --- Event orders ---
+
+def test_event_ticket_still_reserves(start):
+    run, create, reserve = start
+    response = run(_event_request(TICKET))
+    assert response["statusCode"] == 201
+    reserve.assert_called_once()
+    metadata = create.call_args.kwargs["metadata"]
+    assert metadata["event_ksuid"] == "e1" and metadata["ticket_count"] == "1"
+
+
+def test_bundle_only_event_item_cannot_be_bought_alone(start):
+    run, create, reserve = start
+    run.rows[("ITEM#t1", "EVENT#e1")] = _live("Masterclass", "price_t", not_purchaseable=True)
+    response = run(_event_request(TICKET))
+    assert response["statusCode"] == 400
+    assert "only be bought" in _message(response)
+    reserve.assert_not_called()
+    create.assert_not_called()
+
+
+def test_event_item_that_no_longer_exists_is_refused(start):
+    run, create, _ = start
+    run.rows.pop(("ITEM#t1", "EVENT#e1"))
+    assert run(_event_request(TICKET))["statusCode"] == 400
+    create.assert_not_called()
+
+
+def test_bundles_and_items_sold_alone_still_check_out(start):
+    run, _, _ = start
+    assert run(_event_request(TICKET))["statusCode"] == 201
+    assert run(_event_request(PASS))["statusCode"] == 201
+
+
+# --- After Stripe: no event means nothing to release or count ---
 
 def _stripe_event(metadata):
     return {"detail": {"account": "acct_org", "data": {"object": {"id": "cs_1", "metadata": metadata}}}}
@@ -92,57 +208,18 @@ def test_completed_checkout_without_event_creates_no_ticket():
     emit.assert_not_called()
 
 
-# --- Bundle-only items ---
-
-def _stored(rows):
-    """The table's items by (PK, SK), as get_item returns them."""
-    def get_item(Key):
-        row = rows.get((Key["PK"], Key["SK"]))
-        return {"Item": row} if row else {}
-    return get_item
-
-
-def test_bundle_only_item_cannot_be_bought_alone(start):
-    run, create, reserve = start
-    lambda_checkout.db.Table.return_value.get_item.side_effect = _stored({
-        ("ITEM#t1", "EVENT#e1"): {"name": "Masterclass", "not_purchaseable": True},
-    })
-    response = run(_request(TICKET))
-    assert response["statusCode"] == 400
-    assert "only be bought as part of a pass" in response["body"]
-    reserve.assert_not_called()
-    create.assert_not_called()
-
-
-def test_item_that_no_longer_exists_is_refused(start):
-    run, create, _ = start
-    lambda_checkout.db.Table.return_value.get_item.side_effect = _stored({})
-    assert run(_request(PASS))["statusCode"] == 400
-    create.assert_not_called()
-
-
-def test_bundles_and_items_sold_alone_still_check_out(start):
-    run, create, _ = start
-    lambda_checkout.db.Table.return_value.get_item.side_effect = _stored({
-        ("ITEM#t1", "EVENT#e1"): {"name": "Ticket"},  # no flag: sold on its own, as before
-    })
-    bundle = {"ksuid": "b1", "entity_type": "BUNDLE", "name": "Full pass", "price_id": "price_b", "event_ksuid": "e1", "includes": ["t9"]}
-    assert run(_request(TICKET))["statusCode"] == 201
-    assert run(_request(bundle))["statusCode"] == 201
-
-
 # --- Big passes: included items aren't sent to Stripe ---
-
-BIG_PASS = {"ksuid": "b1", "entity_type": "BUNDLE", "name": "Premium pass", "price_id": "price_b", "event_ksuid": "e1",
-            "includes": [f"3NTTycyTxmSXZKYf69fRLWPDbx{i:02d}" for i in range(26)]}
-
 
 def test_pass_includes_are_not_put_in_stripe_metadata(start):
     # 26 item ids came to 713 characters and Stripe refused the session (limit 500 per value).
     run, create, _ = start
-    assert run(_request(BIG_PASS))["statusCode"] == 201
+    included = [f"3NTTycyTxmSXZKYf69fRLWPDbx{i:02d}" for i in range(26)]
+    run.rows[("BUNDLE#b1", "EVENT#e1")] = _live("Premium pass", "price_b", 3000, includes=included)
+    for ksuid in included:
+        run.rows[(f"ITEM#{ksuid}", "EVENT#e1")] = _live("Class", f"price_{ksuid}")
+    assert run(_event_request(PASS))["statusCode"] == 201
     metadata = create.call_args.kwargs["line_items"][0]["metadata"]
-    assert metadata == {"ksuid": "b1", "entity_type": "BUNDLE", "name": "Premium pass"}
+    assert "includes" not in metadata
     assert all(len(str(v)) <= 500 for v in metadata.values())
 
 
@@ -188,10 +265,19 @@ def test_failed_session_says_why_and_releases_the_place(start, error, reason):
     run, create, reserve = start
     error.request_id = "req_123"
     create.side_effect = error
-    response = run(_request(TICKET))
+    response = run(_event_request(TICKET))
 
     assert response["statusCode"] == 500
-    message = json.loads(response["body"])["message"]
+    message = _message(response)
     assert reason in message
     assert "haven't been charged" in message and "(Reference: req_123)" in message
     assert reserve.call_count == 2  # reserved, then released
+
+
+def test_failed_shop_session_says_why_and_releases_nothing(start):
+    run, create, reserve = start
+    create.side_effect = _stripe_error("resource_missing", "line_items[0][price]")
+    response = run(_shop_request(SHOP_ITEM))
+    assert response["statusCode"] == 500
+    assert "haven't been charged" in _message(response)
+    reserve.assert_not_called()

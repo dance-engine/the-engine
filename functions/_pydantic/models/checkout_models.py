@@ -104,6 +104,17 @@ class CheckoutBuyerPublic(BaseModel):
     phone: str = Field(..., max_length=32, min_length=1)
 
 
+class PriceTier(Enum):
+    primary = 'primary'
+    secondary = 'secondary'
+    tertiary = 'tertiary'
+
+
+class CheckoutShopItemPublic(BaseModel):
+    ksuid: str = Field(..., max_length=64, min_length=1)
+    price_tier: PriceTier
+
+
 class CheckoutTicketPublic(BaseModel):
     ticket_id: str = Field(..., max_length=64, min_length=1)
     tier: Tier
@@ -115,6 +126,10 @@ class CreateCheckoutRequest(BaseModel):
     event_ksuid: Optional[str] = None
     buyer: Optional[CheckoutBuyerPublic] = None
     tickets: Optional[List[CheckoutTicketPublic]] = None
+    items: Optional[List[CheckoutShopItemPublic]] = Field(
+        None,
+        description='Shop items (organisation items, not tied to an event) for a shop order',
+    )
     embedded: Optional[bool] = Field(
         False, description='Whether to create an embedded Stripe Checkout session'
     )

@@ -70,6 +70,10 @@ class Organisation(RootModel[str]):
     root: str
 
 
+class Days(RootModel[int]):
+    root: int
+
+
 class Event(Organisation):
     pass
 

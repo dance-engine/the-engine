@@ -1,0 +1,175 @@
+"use client";
+
+import NextLink from "next/link";
+import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
+import { loadStripe } from "@stripe/stripe-js";
+import { useMemo, useState, type FormEvent } from "react";
+import type { OrganisationType } from "@dance-engine/schemas/organisation";
+import { getOrganisationTheme } from "./event/lib/organisationTheme";
+import BuyerDetailsFields, { type BuyerDetails } from "./event/BuyerDetailsFields";
+import { cardStyle, money, primaryButton, primaryStyle, textAction } from "./event/checkoutStyles";
+
+export type ShopCheckoutItem = {
+  ksuid: string;
+  name: string;
+  description?: string | null;
+  /** Which of the item's prices is being bought, its name and amount in pence. */
+  priceTier: "primary" | "secondary" | "tertiary";
+  priceName: string;
+  amount: number;
+};
+
+/**
+ * Checkout for a shop item (an organisation item, not tied to an event): the buyer's details, then Stripe's
+ * embedded payment form. Like the event checkout, the order goes to the API's checkout/start, which prices it
+ * from the stored item; shop items are recorded in Stripe only, so these details are the organiser's record of
+ * who bought.
+ */
+export default function ShopCheckout({
+  org,
+  item,
+  backHref = "/",
+}: {
+  org: OrganisationType;
+  item: ShopCheckoutItem;
+  backHref?: string;
+}) {
+  const theme = getOrganisationTheme(org);
+  const accountId = org.account_id || "acct_1Ry9rvDqtDds31FK";
+  const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
+  const stripePromise = useMemo(
+    () => (publishableKey ? loadStripe(publishableKey, { stripeAccount: accountId }) : null),
+    [accountId, publishableKey],
+  );
+  const [buyer, setBuyer] = useState<BuyerDetails>({ name: "", email: "", phone: "" });
+  const [paymentStarted, setPaymentStarted] = useState(false);
+  const [clientSecret, setClientSecret] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const checkoutOptions = useMemo(() => (clientSecret ? { clientSecret } : null), [clientSecret]);
+
+  const startCheckout = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setError(null);
+    if (!publishableKey) {
+      setError("Checkout is temporarily unavailable.");
+      return;
+    }
+
+    setLoading(true);
+    setPaymentStarted(true);
+    const controller = new AbortController();
+    const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch("/api/stripe/checkout_session", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        signal: controller.signal,
+        body: JSON.stringify({
+          items: [{ ksuid: item.ksuid, price_tier: item.priceTier }],
+          buyer,
+          cartValue: item.amount,
+          embedded: true,
+        }),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        throw new Error(typeof data?.message === "string" ? data.message : "Unable to start checkout. Please try again.");
+      }
+      if (typeof data?.clientSecret !== "string") {
+        throw new Error("The checkout session did not include a client secret.");
+      }
+      setClientSecret(data.clientSecret);
+    } catch (caught) {
+      setError(
+        caught instanceof Error && caught.name !== "AbortError"
+          ? caught.message
+          : "Unable to start checkout. Please try again.",
+      );
+    } finally {
+      window.clearTimeout(timeoutId);
+      setLoading(false);
+    }
+  };
+
+  return (
+    <div className="w-full">
+      <style dangerouslySetInnerHTML={{ __html: theme.cssText }} />
+      <div style={{ backgroundColor: "var(--area-page)", color: "var(--area-page-text)" }}>
+        <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+          <h1 className="text-3xl font-black tracking-tight">Checkout</h1>
+          <ol className="mb-6 mt-4 flex items-center gap-2 text-sm sm:gap-5">
+            <li>✓ {item.name}</li>
+            <li aria-hidden>—</li>
+            <li aria-current={!paymentStarted ? "step" : undefined} className={paymentStarted ? "" : "font-bold"}>
+              {paymentStarted ? "✓" : "2."} Your details
+            </li>
+            <li aria-hidden>—</li>
+            <li aria-current={paymentStarted ? "step" : undefined} className={paymentStarted ? "font-bold" : ""}>
+              3. Payment
+            </li>
+          </ol>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)] lg:gap-8">
+            <aside className="h-fit min-w-0 rounded-xl p-4 sm:p-6 lg:order-2" style={cardStyle}>
+              <h2 className="text-lg font-bold">Your order</h2>
+              <div className="mt-4 flex items-start justify-between gap-3">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <p className="font-semibold">{item.name}</p>
+                  {item.priceName !== "Standard" && <p className="text-sm">{item.priceName}</p>}
+                </div>
+                <strong>{money(item.amount)}</strong>
+              </div>
+              {item.description && <p className="mt-3 whitespace-pre-line text-sm opacity-80">{item.description}</p>}
+              <div className="mt-4 flex items-center justify-between border-t border-(--area-card-border) pt-3">
+                <span>Total</span>
+                <strong className="text-xl">{money(item.amount)}</strong>
+              </div>
+            </aside>
+
+            {paymentStarted ? (
+              <div className="min-w-0 rounded-xl p-4 sm:p-6 lg:order-1" style={cardStyle}>
+                <h2 className="text-lg font-bold">Secure checkout</h2>
+                {loading ? <p className="mt-4 text-sm">Preparing secure payment form…</p> : null}
+                {clientSecret && stripePromise && checkoutOptions ? (
+                  <div className="mt-6">
+                    <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
+                      <EmbeddedCheckout />
+                    </EmbeddedCheckoutProvider>
+                  </div>
+                ) : null}
+                {error ? <p className="mt-4 text-sm" role="alert">{error}</p> : null}
+                {!loading ? (
+                  <button
+                    type="button"
+                    className="mt-4 text-sm font-semibold underline"
+                    onClick={() => {
+                      setPaymentStarted(false);
+                      setClientSecret(null);
+                      setError(null);
+                    }}
+                  >
+                    Back to details
+                  </button>
+                ) : null}
+              </div>
+            ) : (
+              <form className="min-w-0 space-y-6 lg:order-1" onSubmit={startCheckout}>
+                <BuyerDetailsFields value={buyer} onChange={setBuyer} />
+                {error && <p className="text-sm" role="alert">{error}</p>}
+                <div className="flex flex-wrap items-center justify-between gap-4 border-t border-(--area-page-border) pt-4">
+                  <strong className="text-xl">Total {money(item.amount)}</strong>
+                  <button type="submit" disabled={loading} className={primaryButton + " w-full sm:w-auto"} style={primaryStyle}>
+                    Continue to payment →
+                  </button>
+                </div>
+                <NextLink href={backHref} className={textAction + " inline-block"}>
+                  Back
+                </NextLink>
+              </form>
+            )}
+          </div>
+        </main>
+      </div>
+    </div>
+  );
+}

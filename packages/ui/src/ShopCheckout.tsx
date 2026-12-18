@@ -96,7 +96,7 @@ export default function ShopCheckout({
     <div className="w-full">
       <style dangerouslySetInnerHTML={{ __html: theme.cssText }} />
       <div style={{ backgroundColor: "var(--area-page)", color: "var(--area-page-text)" }}>
-        <main className="mx-auto w-full max-w-5xl px-4 py-10 sm:px-6 lg:px-8">
+        <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-black tracking-tight">Secure checkout</h1>
           <ol className="mb-6 mt-4 flex items-center gap-2 text-sm sm:gap-5">
             <li>✓ {item.name}</li>
@@ -109,7 +109,12 @@ export default function ShopCheckout({
               3. Payment
             </li>
           </ol>
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)] lg:gap-8">
+          {/* On the payment step the order summary narrows so Stripe's form has more room. */}
+          <div
+            className={`grid gap-5 lg:gap-8 ${
+              paymentStarted ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : "lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)]"
+            }`}
+          >
             <aside className="h-fit min-w-0 rounded-xl p-4 sm:p-6 lg:order-2" style={cardStyle}>
               <h2 className="text-lg font-bold">Your order</h2>
               <div className="mt-4 flex items-start justify-between gap-3">

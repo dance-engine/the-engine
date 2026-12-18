@@ -164,7 +164,12 @@ export default function EventCheckoutSection({
           3. Payment
         </li>
       </ol>
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)] lg:gap-8">
+      {/* On the payment step the order summary narrows so Stripe's form has more room. */}
+      <div
+        className={`grid gap-5 lg:gap-8 ${
+          paymentStarted ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : "lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)]"
+        }`}
+      >
         <OrderSummary
           tickets={tickets}
           total={total}

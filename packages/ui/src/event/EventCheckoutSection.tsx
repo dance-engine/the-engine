@@ -183,9 +183,12 @@ export default function EventCheckoutSection({
           <div className="min-w-0">
             {loading ? <p className="text-sm">Preparing secure payment form…</p> : null}
             {clientSecret && stripePromise && checkoutOptions ? (
-              <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
-                <EmbeddedCheckout />
-              </EmbeddedCheckoutProvider>
+              // Rounded like the order summary card: Stripe paints the iframe in the theme's card colour.
+              <div className="overflow-hidden rounded-xl">
+                <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
+                  <EmbeddedCheckout />
+                </EmbeddedCheckoutProvider>
+              </div>
             ) : null}
             {error ? (
               <p className="mt-4 text-sm" role="alert">

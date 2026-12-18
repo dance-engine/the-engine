@@ -135,13 +135,19 @@ it("prepares pass-only grid cells and keeps preview separate from selection", ()
   expect(onToggleItem).toHaveBeenCalledWith(session);
 });
 
-it("makes Bold available independently of the site theme", () => {
-  expect(eventThemesForOrg("demo")).toContainEqual({
-    name: "bold",
-    label: "Bold",
-  });
-  expect(resolveEventThemeName("demo", "bold", "modern-edge")).toBe("bold");
-  expect(resolveEventThemeName("demo", undefined, "modern-edge")).toBe(
-    "default",
-  );
-});
+it.each([
+  { name: "bold", label: "Bold" },
+  { name: "atelier", label: "Atelier" },
+])(
+  "makes $label available independently of the site theme",
+  ({ name, label }) => {
+    expect(eventThemesForOrg("demo")).toContainEqual({
+      name,
+      label,
+    });
+    expect(resolveEventThemeName("demo", name, "modern-edge")).toBe(name);
+    expect(resolveEventThemeName("demo", undefined, "modern-edge")).toBe(
+      "default",
+    );
+  },
+);

@@ -1,0 +1,397 @@
+.de-atelier {
+  container: atelier / inline-size;
+  --serif: var(--font-cormorant-garamond, Georgia), serif;
+  --paper: color-mix(in srgb, var(--area-page) 91%, #fcf5e6);
+  --wash:
+    radial-gradient(
+      ellipse at 12% 65%,
+      color-mix(in srgb, var(--brand-secondary) 22%, transparent),
+      transparent 55%
+    ),
+    radial-gradient(
+      ellipse at 91% 25%,
+      color-mix(in srgb, var(--brand-primary) 17%, transparent),
+      transparent 56%
+    );
+  background: var(--area-page);
+  color: var(--area-page-text);
+  font-family: var(--font-inter, Arial), sans-serif;
+  overflow-wrap: anywhere;
+}
+.de-atelier :focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 3px;
+}
+.de-atelier .at-opening {
+  background: var(--paper);
+  border-radius: 0 0 40px 40px;
+  padding: clamp(2rem, 4cqi, 4rem) 16px 0;
+}
+.de-atelier .at-heading {
+  text-align: center;
+  margin-bottom: clamp(1.5rem, 3cqi, 3rem);
+}
+.de-atelier :is(.at-heading p, small) {
+  font-size: 11px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  font-weight: 500;
+}
+.de-atelier .at-heading h1,
+.de-atelier .at-finale {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2cqi;
+  font: 400 clamp(3rem, 8cqi, 9rem)/0.99 var(--serif);
+  letter-spacing: -0.05em;
+  text-wrap: balance;
+}
+.de-atelier .at-heading h1 {
+  margin-top: 12px;
+}
+.de-atelier .at-heading em {
+  max-width: 75%;
+  min-width: 0;
+}
+.de-atelier .at-flourish {
+  width: 10cqi;
+  flex: none;
+}
+.de-atelier .at-flourish:last-child {
+  transform: rotate(180deg);
+}
+.de-atelier .at-heading .at-flourish:first-child {
+  transform: none;
+}
+.de-atelier .at-arches {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+.de-atelier .at-arch {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 999px 999px 6px 6px;
+  aspect-ratio: 0.84;
+  background: var(--wash), var(--paper);
+  display: grid;
+  place-items: center;
+}
+.de-atelier .at-left {
+  border-bottom-left-radius: 32px;
+}
+.de-atelier .at-right {
+  border-bottom-right-radius: 32px;
+}
+.de-atelier .at-arch img:not(.at-mark) {
+  position: absolute;
+  height: 100%;
+  width: calc(300% + 32px);
+  max-width: none;
+  object-fit: cover;
+  top: 0;
+}
+.de-atelier .at-left img {
+  left: 0;
+}
+.de-atelier .at-middle img:not(.at-mark) {
+  left: 50%;
+  transform: translateX(-50%);
+}
+.de-atelier .at-right img {
+  right: 0;
+}
+.de-atelier .at-arch span {
+  font: italic 400 30cqi/1 var(--serif);
+}
+.de-atelier .at-arch .at-flourish {
+  width: 24cqi;
+}
+.de-atelier .at-arch .at-mark {
+  width: 80%;
+  max-height: 60%;
+  object-fit: contain;
+}
+.de-atelier .at-signature {
+  display: flex;
+  justify-content: center;
+  padding-top: 1.4rem;
+}
+.de-atelier .at-signature img {
+  width: clamp(9rem, 18cqi, 18rem);
+  height: clamp(3rem, 5cqi, 6rem);
+  object-fit: contain;
+}
+.de-atelier .at-facts {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4cqi;
+  padding: 2rem 0;
+  max-width: 68rem;
+  margin: auto;
+}
+.de-atelier .at-facts > div {
+  flex: 1;
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+.de-atelier .at-facts small {
+  display: block;
+  margin-bottom: 0.45rem;
+}
+.de-atelier .at-facts p:first-of-type {
+  font-size: 1.14rem;
+  letter-spacing: -0.02em;
+}
+.de-atelier .at-action,
+.de-atelier .at-tray button,
+.de-atelier .at-intro a {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  text-align: center;
+  gap: 1rem;
+  min-height: 48px;
+  padding: 0.75rem 1.5rem;
+  border-radius: 50px;
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+  cursor: pointer;
+  font-size: 0.94rem;
+  line-height: 1.3;
+}
+.de-atelier .at-facts .at-action {
+  min-width: 11rem;
+  max-width: 32%;
+}
+.de-atelier .at-body {
+  max-width: 90rem;
+  margin: auto;
+  padding: 0 clamp(16px, 4cqi, 64px);
+}
+.de-atelier .at-book {
+  padding-block: clamp(36px, 6cqi, 96px);
+}
+.de-atelier .at-intro {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+.de-atelier .at-intro h2,
+.de-atelier .at-book h3,
+.de-atelier #checkout h2,
+.de-atelier .at-details h2 {
+  font: italic 400 clamp(2.5rem, 5cqi, 5.5rem)/1.04 var(--serif);
+  letter-spacing: -0.045em;
+}
+.de-atelier .at-intro > div {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.6rem;
+  margin-top: 1rem;
+}
+.de-atelier .at-intro a {
+  background: var(--area-page-text);
+  color: var(--area-page);
+  font-size: 0.86rem;
+}
+.de-atelier .at-list {
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+}
+.de-atelier .at-list > div,
+.de-atelier .at-ticket {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.de-atelier .at-ticket {
+  flex: 1;
+  background: var(--area-card);
+  color: var(--area-card-text);
+  padding: clamp(18px, 2.2cqi, 36px);
+  border-radius: 28px;
+  gap: 0.65rem;
+}
+.de-atelier .at-ticket[data-selected="true"] {
+  box-shadow: inset 0 0 0 2px currentColor;
+}
+.de-atelier .at-ticket h4 {
+  font: 500 clamp(1.8rem, 2.8cqi, 3.2rem)/1.04 var(--serif);
+  letter-spacing: -0.03em;
+}
+.de-atelier .at-ticket p,
+.de-atelier .at-ticket details,
+.de-atelier .at-grid p {
+  font-size: 0.9rem;
+  line-height: 1.5;
+}
+.de-atelier .at-ticket summary {
+  width: fit-content;
+  cursor: pointer;
+}
+.de-atelier .at-ticket summary span {
+  display: inline-block;
+  font-size: 0.7rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 2rem;
+  background: var(--brand-secondary);
+  color: var(--brand-secondary-text);
+}
+.de-atelier .at-ticket li {
+  border-top: 1px solid var(--area-card-border);
+  padding: 0.45rem 0;
+}
+.de-atelier .at-bottom {
+  margin-top: auto;
+  padding-top: 0.7rem;
+}
+.de-atelier .at-tray {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  padding: 4px 4px 4px 18px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+  border-radius: 32px;
+  font-size: 1.1rem;
+}
+.de-atelier .at-tray s {
+  font-size: 0.85rem;
+}
+.de-atelier .at-tray button {
+  background: var(--area-card-text);
+  color: var(--area-card);
+  min-height: 52px;
+  flex: auto;
+  max-width: 100%;
+}
+.de-atelier .at-tray button[aria-pressed="true"] {
+  background: var(--brand-primary);
+  color: var(--brand-primary-text);
+}
+.de-atelier :is(.at-tray button, .at-action):disabled {
+  cursor: default;
+  opacity: 0.7;
+}
+.de-atelier :is(.at-action, .at-intro a, .at-tray button):hover:not(:disabled) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+.de-atelier .at-saving {
+  font-size: 0.8rem;
+  margin: 0.6rem 1rem;
+  text-align: center;
+}
+.de-atelier .at-book h3,
+.de-atelier #checkout h2 {
+  font-size: clamp(2rem, 3.5cqi, 3.5rem);
+  margin: 2rem 0 1.2rem;
+}
+.de-atelier .at-side {
+  min-width: 0;
+}
+.de-atelier .at-grid > p {
+  margin-bottom: 1rem;
+}
+.de-atelier .at-grid > div {
+  margin-inline: 0;
+  padding-inline: 0;
+}
+.de-atelier .at-grid [role="columnheader"] span {
+  font-size: 11px;
+  letter-spacing: 0.035em;
+}
+.de-atelier #checkout {
+  padding: 1.25rem;
+  margin-top: 2rem;
+  border-radius: 30px;
+  border: 1px solid var(--area-page-border);
+}
+.de-atelier #checkout h2 {
+  margin-top: 0.5rem;
+}
+.de-atelier #checkout > div > div:last-child {
+  border-radius: 22px;
+}
+.de-atelier #checkout .at-action {
+  width: 100%;
+  margin-top: 1rem;
+}
+.de-atelier #checkout .text-emerald-600 {
+  color: var(--brand-primary-on-card);
+}
+.de-atelier .at-details {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  padding: 4cqi;
+  background: var(--paper);
+  border-radius: 32px;
+}
+.de-atelier .at-finale {
+  background: var(--wash);
+  font-size: 22cqi;
+  padding-block: 7cqi;
+}
+.de-atelier .at-finale .at-flourish {
+  width: 18cqi;
+}
+@container atelier (min-width:1000px) {
+  .de-atelier .at-columns {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 51%);
+    gap: 4%;
+    align-items: start;
+  }
+  .de-atelier .at-columns .at-side {
+    position: sticky;
+  }
+  .de-atelier .at-columns .at-grid h3 {
+    margin-top: 0;
+  }
+}
+@container atelier (max-width:740px) {
+  .de-atelier .at-opening {
+    padding-inline: 12px;
+    border-radius: 0 0 28px 28px;
+  }
+  .de-atelier .at-arches,
+  .de-atelier .at-details {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .de-atelier .at-arch:not(.at-middle) {
+    display: none;
+  }
+  .de-atelier .at-middle {
+    aspect-ratio: 1.12;
+    border-radius: 999px 999px 24px 24px;
+  }
+  .de-atelier .at-middle img:not(.at-mark) {
+    width: 100%;
+  }
+  .de-atelier .at-facts {
+    display: grid;
+    gap: 1rem;
+    text-align: center;
+    padding: 1.3rem 0.8rem;
+  }
+  .de-atelier .at-facts .at-action {
+    max-width: 100%;
+    justify-self: center;
+  }
+  .de-atelier .at-heading em {
+    max-width: 100%;
+  }
+  .de-atelier .at-heading .at-flourish {
+    display: none;
+  }
+  .de-atelier #checkout {
+    padding: 0.75rem;
+  }
+}

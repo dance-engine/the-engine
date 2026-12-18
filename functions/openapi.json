@@ -2668,12 +2668,10 @@
         ],
         "responses": {
           "200": {
-            "description": "{from, to, total_tickets, days: [{date, tickets}], events: [{ksuid, name, tickets}]}",
-            "headers": {}
+            "description": "{from, to, total_tickets, days: [{date, tickets}], events: [{ksuid, name, tickets}]}"
           },
           "400": {
-            "description": "days is missing a whole number between 1 and 366.",
-            "headers": {}
+            "description": "days is missing a whole number between 1 and 366."
           },
           "500": {
             "description": "Internal server error.",
@@ -2683,8 +2681,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -2693,7 +2690,7 @@
       "post": {
         "summary": "Validate Ticket JWT",
         "description": "Validates a ticket QR JWT and, when valid, returns the associated ticket.",
-        "operationId": "tickets-6c82fbe5-0bb4-4f64-a8f8-45162395ff6d",
+        "operationId": "tickets-506f6c53-958f-4bf7-95a4-a893f44c6235",
         "parameters": [
           {
             "name": "organisation",
@@ -2730,8 +2727,8 @@
           {}
         ],
         "requestBody": {
-          "description": "Ticket JWT validation request.",
           "required": false,
+          "description": "Ticket JWT validation request.",
           "content": {
             "application/json": {
               "schema": {
@@ -2749,8 +2746,7 @@
                   "$ref": "#/components/schemas/ValidateTicketJwtResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "400": {
             "description": "Invalid input",
@@ -2760,8 +2756,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
             "description": "Ticket not found.",
@@ -2771,8 +2766,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "500": {
             "description": "Internal server error.",
@@ -2782,8 +2776,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -2792,7 +2785,7 @@
       "post": {
         "summary": "Use a Ticket",
         "description": "Marks a ticket as used and checked in. This should be used when a ticket is scanned for entry to an event.",
-        "operationId": "tickets-904c8a54-c4d3-4a65-b7ed-2097b9c2ce1e",
+        "operationId": "tickets-8389d703-e823-4945-8564-0a8eff2be67e",
         "parameters": [
           {
             "name": "organisation",
@@ -2829,8 +2822,8 @@
           {}
         ],
         "requestBody": {
-          "description": "Ticket admission update request.",
           "required": false,
+          "description": "Ticket admission update request.",
           "content": {
             "application/json": {
               "schema": {
@@ -2841,8 +2834,7 @@
         },
         "responses": {
           "200": {
-            "description": "Ticket marked as used successfully.",
-            "headers": {}
+            "description": "Ticket marked as used successfully."
           },
           "400": {
             "description": "Invalid input",
@@ -2852,8 +2844,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
             "description": "Ticket not found.",
@@ -2863,8 +2854,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "409": {
             "description": "Ticket could not be marked as used because it is not in a valid state for check-in.",
@@ -2874,8 +2864,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "500": {
             "description": "Internal server error.",
@@ -2885,8 +2874,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -2895,7 +2883,7 @@
       "post": {
         "summary": "Unuse a Ticket",
         "description": "Marks a ticket as unused and not checked in. This can be used to undo a mistaken scan or check-in.",
-        "operationId": "tickets-61f783d0-4e2d-46e2-a6cf-403f9dc25358",
+        "operationId": "tickets-da4fcffb-cd0c-4be5-a2df-ca413f75e5bb",
         "parameters": [
           {
             "name": "organisation",
@@ -2932,8 +2920,8 @@
           {}
         ],
         "requestBody": {
-          "description": "Ticket admission update request.",
           "required": false,
+          "description": "Ticket admission update request.",
           "content": {
             "application/json": {
               "schema": {
@@ -2944,8 +2932,7 @@
         },
         "responses": {
           "200": {
-            "description": "Ticket marked as unused successfully.",
-            "headers": {}
+            "description": "Ticket marked as unused successfully."
           },
           "400": {
             "description": "Invalid input",
@@ -2955,8 +2942,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
             "description": "Ticket not found.",
@@ -2966,8 +2952,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "500": {
             "description": "Internal server error.",
@@ -2977,8 +2962,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -2987,7 +2971,7 @@
       "post": {
         "summary": "Create a Ticket",
         "description": "Requests creation of a ticket for the selected event. The request is queued and processed asynchronously.",
-        "operationId": "tickets-392a1090-9855-4843-b259-e0e752d145ce",
+        "operationId": "tickets-892d199b-8616-4a32-828e-eeae61555a72",
         "parameters": [
           {
             "name": "organisation",
@@ -3012,8 +2996,8 @@
           "Tickets"
         ],
         "requestBody": {
-          "description": "Ticket details",
           "required": false,
+          "description": "Ticket details",
           "content": {
             "application/json": {
               "schema": {
@@ -3031,8 +3015,7 @@
                   "$ref": "#/components/schemas/CreateTicketQueuedResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "400": {
             "description": "Invalid input",
@@ -3042,8 +3025,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "409": {
             "description": "Duplicate or conflicting ticket creation request.",
@@ -3053,8 +3035,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "500": {
             "description": "Internal server error.",
@@ -3064,15 +3045,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "get": {
         "summary": "Get All Tickets",
         "description": "Returns a list of all tickets for a given organisation and event.",
-        "operationId": "tickets-52c92ab2-ae41-4a46-bb84-42bac5b2b385",
+        "operationId": "tickets-33ff3b96-5c17-4342-9e4e-03084b8a4f3a",
         "parameters": [
           {
             "name": "organisation",
@@ -3105,12 +3085,10 @@
                   "$ref": "#/components/schemas/TicketListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "No tickets found.",
-            "headers": {}
+            "description": "No tickets found."
           },
           "500": {
             "description": "Internal server error.",
@@ -3120,15 +3098,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "delete": {
         "summary": "Delete All Tickets For Event",
         "description": "Permanently delete all tickets for the selected organisation and event, including related ticket child rows and idempotency records. Requires super admin privileges.",
-        "operationId": "tickets-3c66ac3a-acb0-4d29-9e04-025fa7e7ee27",
+        "operationId": "tickets-4b90a185-c343-472c-974a-b5882f5ae094",
         "parameters": [
           {
             "name": "organisation",
@@ -3154,12 +3131,10 @@
         ],
         "responses": {
           "200": {
-            "description": "Tickets deleted successfully.",
-            "headers": {}
+            "description": "Tickets deleted successfully."
           },
           "404": {
-            "description": "No tickets found for this event.",
-            "headers": {}
+            "description": "No tickets found for this event."
           },
           "500": {
             "description": "Internal server error.",
@@ -3169,8 +3144,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -3179,7 +3153,7 @@
       "get": {
         "summary": "Get Single Ticket",
         "description": "Fetch details of a specific ticket by its KSUID.",
-        "operationId": "tickets-1fdbb75f-41bf-449f-8ca8-917299ff7ce6",
+        "operationId": "tickets-fa3b7a3d-8568-4a22-bca1-807a96263cfe",
         "parameters": [
           {
             "name": "organisation",
@@ -3221,12 +3195,10 @@
                   "$ref": "#/components/schemas/TicketListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Ticket not found",
-            "headers": {}
+            "description": "Ticket not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -3236,15 +3208,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "put": {
         "summary": "Update a Ticket",
         "description": "Update an existing Ticket and its location",
-        "operationId": "tickets-cecd5ffa-fa86-4a55-bd4b-72a18a137d18",
+        "operationId": "tickets-639efefc-72f9-4580-bacb-47ff2296368f",
         "parameters": [
           {
             "name": "organisation",
@@ -3278,8 +3249,8 @@
           "Tickets"
         ],
         "requestBody": {
-          "description": "Ticket details",
           "required": false,
+          "description": "Ticket details",
           "content": {
             "application/json": {
               "schema": {
@@ -3290,16 +3261,13 @@
         },
         "responses": {
           "201": {
-            "description": "Ticket updated successfully.",
-            "headers": {}
+            "description": "Ticket updated successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -3309,8 +3277,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -3319,7 +3286,7 @@
       "post": {
         "summary": "Send Tickets",
         "description": "Sends tickets emails for tickets that already exist.",
-        "operationId": "tickets-85313c21-8183-4d71-9c98-9984daf8cb14",
+        "operationId": "tickets-66fa0ef2-178d-4aa4-b556-0c3ad2d2eaa0",
         "parameters": [
           {
             "name": "organisation",
@@ -3344,8 +3311,8 @@
           "Email"
         ],
         "requestBody": {
-          "description": "List of Ticket ksuids",
           "required": false,
+          "description": "List of Ticket ksuids",
           "content": {
             "application/json": {
               "schema": {
@@ -3356,12 +3323,10 @@
         },
         "responses": {
           "201": {
-            "description": "Ticket send requested successfully.",
-            "headers": {}
+            "description": "Ticket send requested successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "500": {
             "description": "Internal server error.",
@@ -3371,8 +3336,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -3381,7 +3345,7 @@
       "post": {
         "summary": "Import Tickets",
         "description": "Requests bulk creation of tickets for an event. Set preview=true to validate the event, the referenced line items and likely duplicate tickets, and return the tickets that would be created without creating them.",
-        "operationId": "tickets-081ca759-20f9-44b9-a25a-2ed6e3884c40",
+        "operationId": "tickets-e91dc2f9-fa59-4fb8-a200-ae59d76c70df",
         "parameters": [
           {
             "name": "organisation",
@@ -3406,8 +3370,8 @@
           "Tickets"
         ],
         "requestBody": {
-          "description": "Bulk ticket import request. Set preview=true to preview with validation, conflict and duplicate information without creating tickets.",
           "required": false,
+          "description": "Bulk ticket import request. Set preview=true to preview with validation, conflict and duplicate information without creating tickets.",
           "content": {
             "application/json": {
               "schema": {
@@ -3418,16 +3382,13 @@
         },
         "responses": {
           "200": {
-            "description": "Preview of tickets that would be created, including validation results and duplicate checks.",
-            "headers": {}
+            "description": "Preview of tickets that would be created, including validation results and duplicate checks."
           },
           "201": {
-            "description": "Ticket import requested successfully.",
-            "headers": {}
+            "description": "Ticket import requested successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "500": {
             "description": "Internal server error.",
@@ -3437,8 +3398,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -3466,8 +3426,8 @@
           {}
         ],
         "requestBody": {
-          "description": "Description of the request body",
           "required": false,
+          "description": "Description of the request body",
           "content": {
             "application/json": {
               "schema": {
@@ -3478,16 +3438,13 @@
         },
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "405": {
-            "description": "Method Not Allowed",
-            "headers": {}
+            "description": "Method Not Allowed"
           },
           "500": {
-            "description": "Internal Server Error",
-            "headers": {}
+            "description": "Internal Server Error"
           }
         }
       }
@@ -3496,7 +3453,7 @@
       "post": {
         "summary": "POST to validate checkout",
         "description": "Handle POST requests for public/{organisation}/checkout/validate",
-        "operationId": "checkout-28adafdd-03bb-43a2-a6c9-8dc8d10736a9",
+        "operationId": "checkout-b7dcbd47-5d8f-407d-895d-fae940fee5b6",
         "parameters": [
           {
             "name": "organisation",
@@ -3515,8 +3472,8 @@
           {}
         ],
         "requestBody": {
-          "description": "Description of the request body",
           "required": false,
+          "description": "Description of the request body",
           "content": {
             "application/json": {
               "schema": {
@@ -3527,28 +3484,22 @@
         },
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid order or unavailable selection",
-            "headers": {}
+            "description": "Invalid order or unavailable selection"
           },
           "404": {
-            "description": "Event not found",
-            "headers": {}
+            "description": "Event not found"
           },
           "405": {
-            "description": "Method Not Allowed",
-            "headers": {}
+            "description": "Method Not Allowed"
           },
           "409": {
-            "description": "Insufficient capacity",
-            "headers": {}
+            "description": "Insufficient capacity"
           },
           "500": {
-            "description": "Internal Server Error",
-            "headers": {}
+            "description": "Internal Server Error"
           }
         }
       }
@@ -3577,27 +3528,23 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "Conflict, see message",
-            "headers": {}
+            "description": "Conflict, see message"
           }
         }
       },
       "post": {
         "summary": "Pair a till",
         "description": "Pair a till to the organisation using the pairing code shown on it.",
-        "operationId": "epos-5e906098-b360-41d5-b134-89c65be20428",
+        "operationId": "epos-61df94f3-3823-41bf-92a3-e8a36093535a",
         "parameters": [
           {
             "name": "organisation",
@@ -3617,20 +3564,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "Conflict, see message",
-            "headers": {}
+            "description": "Conflict, see message"
           }
         }
       }
@@ -3639,7 +3582,7 @@
       "delete": {
         "summary": "Release a till",
         "description": "Unpair a till from the organisation so it can be paired to another.",
-        "operationId": "epos-53a91175-59f8-4655-bacb-7a7e6721f2ae",
+        "operationId": "epos-9cdc4562-6323-4b10-83bf-187862dc5d7d",
         "parameters": [
           {
             "name": "organisation",
@@ -3668,20 +3611,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "Conflict, see message",
-            "headers": {}
+            "description": "Conflict, see message"
           }
         }
       }
@@ -3690,7 +3629,7 @@
       "post": {
         "summary": "Set till screen",
         "description": "Put the branded idle screen on the tills at this till's venue, replacing any screen already there.",
-        "operationId": "epos-64ba934d-9697-4ede-9b6a-a569fd145b1a",
+        "operationId": "epos-91a45c0b-1d10-4cc8-b541-c8110e8758f3",
         "parameters": [
           {
             "name": "organisation",
@@ -3719,20 +3658,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "404": {
-            "description": "Till not found",
-            "headers": {}
+            "description": "Till not found"
           }
         }
       }
@@ -3741,7 +3676,7 @@
       "post": {
         "summary": "Ask customer for details",
         "description": "Show a form on the till for the customer to type their name, email and optional phone before paying.",
-        "operationId": "epos-f61a7041-a992-4044-bb45-b857ab1420cf",
+        "operationId": "epos-f237b2cf-f25e-4351-8165-aa6f4dd968c0",
         "parameters": [
           {
             "name": "organisation",
@@ -3770,27 +3705,23 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "201": {
-            "description": "Form shown on the till",
-            "headers": {}
+            "description": "Form shown on the till"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "The till is busy or offline",
-            "headers": {}
+            "description": "The till is busy or offline"
           }
         }
       },
       "get": {
         "summary": "Customer details status",
         "description": "What the customer has typed on the till: waiting, succeeded (with name, email and phone), failed, or gone.",
-        "operationId": "epos-ecc7df48-50f6-497a-ad5c-a8e5a5aefdc2",
+        "operationId": "epos-6185ec9d-0e71-4c3b-b028-081e32f7d05c",
         "parameters": [
           {
             "name": "organisation",
@@ -3819,23 +3750,20 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "404": {
-            "description": "Till not found",
-            "headers": {}
+            "description": "Till not found"
           }
         }
       },
       "delete": {
         "summary": "Cancel customer details",
         "description": "Take the details form off the till if it is still showing. Never cancels a payment.",
-        "operationId": "epos-885a3f6a-1043-4df1-acaa-5a004fd48a4e",
+        "operationId": "epos-4c522718-b030-4d4f-8859-02470c053b0d",
         "parameters": [
           {
             "name": "organisation",
@@ -3864,12 +3792,10 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           }
         }
       }
@@ -3878,7 +3804,7 @@
       "post": {
         "summary": "Simulate customer details",
         "description": "Test mode only: fill in the details form on a simulated till with test answers.",
-        "operationId": "epos-5c57a60a-9ae3-4ee0-9d41-8478c9783724",
+        "operationId": "epos-317c180b-3e0b-460c-953d-23014eb27257",
         "parameters": [
           {
             "name": "organisation",
@@ -3907,16 +3833,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Not a simulated till",
-            "headers": {}
+            "description": "Not a simulated till"
           },
           "404": {
-            "description": "Not available in production",
-            "headers": {}
+            "description": "Not available in production"
           }
         }
       }
@@ -3925,7 +3848,7 @@
       "post": {
         "summary": "Price a basket",
         "description": "Price a basket from the database, including a discount code if given.",
-        "operationId": "epos-08300b2a-660e-47b8-b207-a462b299cad9",
+        "operationId": "epos-5e36007c-2940-4369-98bf-3dad35b77555",
         "parameters": [
           {
             "name": "organisation",
@@ -3945,20 +3868,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "Conflict, see message",
-            "headers": {}
+            "description": "Conflict, see message"
           }
         }
       }
@@ -3967,7 +3886,7 @@
       "post": {
         "summary": "Start a sale",
         "description": "Reserve a place and send the payment to a till.",
-        "operationId": "epos-6fccb1ee-a473-4967-8ce4-65be304a00f6",
+        "operationId": "epos-837c5c90-c29d-4b82-9979-ceaff12fd75c",
         "parameters": [
           {
             "name": "organisation",
@@ -3987,20 +3906,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "Conflict, see message",
-            "headers": {}
+            "description": "Conflict, see message"
           }
         }
       }
@@ -4009,7 +3924,7 @@
       "get": {
         "summary": "Sale status",
         "description": "Whether the customer has paid on the till yet.",
-        "operationId": "epos-152c1b38-4c53-4cf8-9588-fba1fdec1d90",
+        "operationId": "epos-09938107-f100-4817-82c1-dc263e40b34e",
         "parameters": [
           {
             "name": "organisation",
@@ -4038,20 +3953,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "Conflict, see message",
-            "headers": {}
+            "description": "Conflict, see message"
           }
         }
       }
@@ -4060,7 +3971,7 @@
       "post": {
         "summary": "Retry a sale",
         "description": "Send a failed payment back to the till.",
-        "operationId": "epos-b3cb48fe-7377-4b75-92fd-b0e84773531a",
+        "operationId": "epos-bdf8788a-65e4-4222-9374-ce45accbd53b",
         "parameters": [
           {
             "name": "organisation",
@@ -4089,20 +4000,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "Conflict, see message",
-            "headers": {}
+            "description": "Conflict, see message"
           }
         }
       }
@@ -4111,7 +4018,7 @@
       "post": {
         "summary": "Cancel a sale",
         "description": "Cancel an unpaid sale and clear the till.",
-        "operationId": "epos-04bf367c-2b5d-4496-9feb-4878eed9dd89",
+        "operationId": "epos-ec200d59-821e-4dc4-a248-b6443f8025b1",
         "parameters": [
           {
             "name": "organisation",
@@ -4140,20 +4047,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "Conflict, see message",
-            "headers": {}
+            "description": "Conflict, see message"
           }
         }
       }
@@ -4162,7 +4065,7 @@
       "post": {
         "summary": "Simulate a card",
         "description": "Test mode only: tap a test card on a simulated till.",
-        "operationId": "epos-3da0c6bd-8e23-49db-8e3f-f0acf778bc8c",
+        "operationId": "epos-a9381342-1cff-46dc-81d1-dfb672995ef8",
         "parameters": [
           {
             "name": "organisation",
@@ -4191,20 +4094,16 @@
         ],
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "403": {
-            "description": "Missing the EPOS role",
-            "headers": {}
+            "description": "Missing the EPOS role"
           },
           "409": {
-            "description": "Conflict, see message",
-            "headers": {}
+            "description": "Conflict, see message"
           }
         }
       }
@@ -4246,12 +4145,10 @@
                   "$ref": "#/components/schemas/BundleListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "No bundles found.",
-            "headers": {}
+            "description": "No bundles found."
           },
           "500": {
             "description": "Internal server error.",
@@ -4261,15 +4158,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "post": {
         "summary": "Create Bundles",
         "description": "Creates a new bundle and stores it for the given event.",
-        "operationId": "bundles-893d5c1c-2ef5-4f72-936e-32fd89470741",
+        "operationId": "bundles-a6384fec-f15c-47be-a85c-fcfdbfbeede0",
         "parameters": [
           {
             "name": "organisation",
@@ -4294,8 +4190,8 @@
           "Bundles"
         ],
         "requestBody": {
-          "description": "List of Bundle details",
           "required": false,
+          "description": "List of Bundle details",
           "content": {
             "application/json": {
               "schema": {
@@ -4306,20 +4202,16 @@
         },
         "responses": {
           "201": {
-            "description": "Bundle created successfully.",
-            "headers": {}
+            "description": "Bundle created successfully."
           },
           "207": {
-            "description": "Bundle created successfully with some unprocessed bundles.",
-            "headers": {}
+            "description": "Bundle created successfully with some unprocessed bundles."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -4329,15 +4221,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "put": {
         "summary": "Update Bundles",
         "description": "Update existing bundles for a given event.",
-        "operationId": "bundles-ac0ce9a1-a226-4377-bdce-b48db4829f0b",
+        "operationId": "bundles-d078fefa-7bca-490a-ae1e-24a27fbe81be",
         "parameters": [
           {
             "name": "organisation",
@@ -4362,8 +4253,8 @@
           "Bundles"
         ],
         "requestBody": {
-          "description": "List of Bundle details",
           "required": false,
+          "description": "List of Bundle details",
           "content": {
             "application/json": {
               "schema": {
@@ -4374,16 +4265,13 @@
         },
         "responses": {
           "201": {
-            "description": "Bundle updated successfully.",
-            "headers": {}
+            "description": "Bundle updated successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -4393,8 +4281,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -4403,7 +4290,7 @@
       "get": {
         "summary": "Get Single Bundle",
         "description": "Fetch details of a specific bundle by its KSUID.",
-        "operationId": "bundles-ab759741-0cd0-4e58-9d8a-7e23d4e3a665",
+        "operationId": "bundles-2903e91d-c8e7-458e-b254-c99dbaf84ea2",
         "parameters": [
           {
             "name": "organisation",
@@ -4445,12 +4332,10 @@
                   "$ref": "#/components/schemas/BundleResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Bundle not found",
-            "headers": {}
+            "description": "Bundle not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -4460,8 +4345,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -4470,7 +4354,7 @@
       "post": {
         "summary": "Publish Bundles",
         "description": "Publishes one or more draft bundles: validates includes, creates Stripe product/prices and sets status to live.",
-        "operationId": "bundles-ad405e6c-78ab-46ab-bb22-dfc9f9956be9",
+        "operationId": "bundles-cd23d46f-061e-48ee-8496-357adfc116b0",
         "parameters": [
           {
             "name": "organisation",
@@ -4495,8 +4379,8 @@
           "Bundles"
         ],
         "requestBody": {
-          "description": "Bundles to publish",
           "required": false,
+          "description": "Bundles to publish",
           "content": {
             "application/json": {
               "schema": {
@@ -4507,24 +4391,19 @@
         },
         "responses": {
           "201": {
-            "description": "Bundles published successfully.",
-            "headers": {}
+            "description": "Bundles published successfully."
           },
           "409": {
-            "description": "Some bundles were not draft.",
-            "headers": {}
+            "description": "Some bundles were not draft."
           },
           "422": {
-            "description": "Some bundles were not publishable.",
-            "headers": {}
+            "description": "Some bundles were not publishable."
           },
           "500": {
-            "description": "Internal server error.",
-            "headers": {}
+            "description": "Internal server error."
           },
           "502": {
-            "description": "Stripe creation failed.",
-            "headers": {}
+            "description": "Stripe creation failed."
           }
         }
       }
@@ -4533,7 +4412,7 @@
       "get": {
         "summary": "Public Get Bundles",
         "description": "Public endpoint to get a specific bundle by its KSUID.",
-        "operationId": "bundles-4c12c450-9d9e-4e29-b612-63ebc035c958",
+        "operationId": "bundles-b7a564e9-5836-4abd-b6c4-083e90623cd9",
         "parameters": [
           {
             "name": "organisation",
@@ -4579,12 +4458,10 @@
                   "$ref": "#/components/schemas/BundleResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Bundle not found",
-            "headers": {}
+            "description": "Bundle not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -4594,8 +4471,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -4604,7 +4480,7 @@
       "get": {
         "summary": "Public Get All Bundles",
         "description": "Public endpoint to get all bundles for a given organisation and event.",
-        "operationId": "bundles-09756e3f-7280-43b9-b1ff-7e53e011d90d",
+        "operationId": "bundles-c992a719-6f7c-44f1-878f-5e781dc3916c",
         "parameters": [
           {
             "name": "organisation",
@@ -4641,12 +4517,10 @@
                   "$ref": "#/components/schemas/BundleListResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Bundles not found",
-            "headers": {}
+            "description": "Bundles not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -4656,8 +4530,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -4699,12 +4572,10 @@
                   "$ref": "#/components/schemas/ItemListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "No items found.",
-            "headers": {}
+            "description": "No items found."
           },
           "500": {
             "description": "Internal server error.",
@@ -4714,15 +4585,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "post": {
         "summary": "Create Item",
         "description": "Creates a new item and stores it for the given event.",
-        "operationId": "items-7d9962b8-8b6c-42dc-90bd-468252186bb8",
+        "operationId": "items-b4914a5f-0713-4fb9-b439-2bdfedb4f5b3",
         "parameters": [
           {
             "name": "organisation",
@@ -4747,8 +4617,8 @@
           "Items"
         ],
         "requestBody": {
-          "description": "List of Item ksuids",
           "required": false,
+          "description": "List of Item ksuids",
           "content": {
             "application/json": {
               "schema": {
@@ -4759,20 +4629,16 @@
         },
         "responses": {
           "201": {
-            "description": "Item created successfully.",
-            "headers": {}
+            "description": "Item created successfully."
           },
           "207": {
-            "description": "Item created successfully with some unprocessed items.",
-            "headers": {}
+            "description": "Item created successfully with some unprocessed items."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -4782,15 +4648,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "put": {
         "summary": "Update Items",
         "description": "Update existing items for a given event.",
-        "operationId": "items-df68b8c9-8b14-4b81-93e5-51326570ac0c",
+        "operationId": "items-8927c4a1-f373-4f4a-aa58-87c52f304b6b",
         "parameters": [
           {
             "name": "organisation",
@@ -4815,8 +4680,8 @@
           "Items"
         ],
         "requestBody": {
-          "description": "List of Item details",
           "required": false,
+          "description": "List of Item details",
           "content": {
             "application/json": {
               "schema": {
@@ -4827,16 +4692,13 @@
         },
         "responses": {
           "201": {
-            "description": "Item updated successfully.",
-            "headers": {}
+            "description": "Item updated successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -4846,8 +4708,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -4856,7 +4717,7 @@
       "get": {
         "summary": "Get Single Item",
         "description": "Fetch details of a specific item by its KSUID.",
-        "operationId": "items-61f35ec9-7e88-4bbb-b665-e25291d0053b",
+        "operationId": "items-ba12452a-50c5-4603-b235-559f6c6af77a",
         "parameters": [
           {
             "name": "organisation",
@@ -4898,12 +4759,10 @@
                   "$ref": "#/components/schemas/ItemResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Item not found",
-            "headers": {}
+            "description": "Item not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -4913,8 +4772,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -4923,7 +4781,7 @@
       "post": {
         "summary": "Publish Items",
         "description": "Publishes one or more draft items: creates Stripe product/prices and sets status to live.",
-        "operationId": "items-5a00bd62-470b-4cba-b098-d0b307de6dfd",
+        "operationId": "items-acb439ff-7e24-4702-a30b-3847474f4f64",
         "parameters": [
           {
             "name": "organisation",
@@ -4948,8 +4806,8 @@
           "Items"
         ],
         "requestBody": {
-          "description": "Items to publish",
           "required": false,
+          "description": "Items to publish",
           "content": {
             "application/json": {
               "schema": {
@@ -4960,24 +4818,19 @@
         },
         "responses": {
           "201": {
-            "description": "Items published successfully.",
-            "headers": {}
+            "description": "Items published successfully."
           },
           "409": {
-            "description": "Some items were not draft.",
-            "headers": {}
+            "description": "Some items were not draft."
           },
           "422": {
-            "description": "Some items were not publishable.",
-            "headers": {}
+            "description": "Some items were not publishable."
           },
           "500": {
-            "description": "Internal server error.",
-            "headers": {}
+            "description": "Internal server error."
           },
           "502": {
-            "description": "Stripe creation failed.",
-            "headers": {}
+            "description": "Stripe creation failed."
           }
         }
       }
@@ -4986,7 +4839,7 @@
       "put": {
         "summary": "Place Items in the Pricing Table",
         "description": "Sets which pricing table column and row each item sits in. Changes nothing else, so live items can be placed too. A null column or row takes the item out of the table.",
-        "operationId": "items-d2dbbf1e-4e16-4587-b2b0-2d1d5ff7b9af",
+        "operationId": "items-b1aa3a1c-1ec9-4f05-b54d-ef19d2827e77",
         "parameters": [
           {
             "name": "organisation",
@@ -5011,8 +4864,8 @@
           "Items"
         ],
         "requestBody": {
-          "description": "Each item's ksuid with its column and row keys",
           "required": false,
+          "description": "Each item's ksuid with its column and row keys",
           "content": {
             "application/json": {
               "schema": {
@@ -5030,12 +4883,10 @@
                   "$ref": "#/components/schemas/ItemListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "400": {
-            "description": "Invalid input, or an item isn't part of this event.",
-            "headers": {}
+            "description": "Invalid input, or an item isn't part of this event."
           },
           "500": {
             "description": "Internal server error.",
@@ -5045,8 +4896,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5055,7 +4905,7 @@
       "get": {
         "summary": "Public Get Item",
         "description": "Public endpoint to get a specific item by its KSUID.",
-        "operationId": "items-7a4d3c7d-5031-4cc8-a042-d852413d335e",
+        "operationId": "items-e5f2a01d-4914-46c2-918b-f1e62824307c",
         "parameters": [
           {
             "name": "organisation",
@@ -5101,12 +4951,10 @@
                   "$ref": "#/components/schemas/ItemResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Item not found",
-            "headers": {}
+            "description": "Item not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -5116,8 +4964,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5126,7 +4973,7 @@
       "get": {
         "summary": "Public Get All Items",
         "description": "Public endpoint to get all items for a given organisation and event.",
-        "operationId": "items-2a6f19a8-7620-4c68-a10b-974e57771392",
+        "operationId": "items-eb73eb3d-003b-4304-a080-911649738e80",
         "parameters": [
           {
             "name": "organisation",
@@ -5163,12 +5010,10 @@
                   "$ref": "#/components/schemas/ItemListResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Items not found",
-            "headers": {}
+            "description": "Items not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -5178,8 +5023,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5188,7 +5032,7 @@
       "get": {
         "summary": "Catalogue: Get All Items",
         "description": "Returns a list of all items for a given organisation that are not tied to an event.",
-        "operationId": "items-90864872-5d90-4be9-a813-d4bb709eadd9",
+        "operationId": "items-cb81b0ce-4667-4c88-ba84-2613b5325a35",
         "parameters": [
           {
             "name": "organisation",
@@ -5212,12 +5056,10 @@
                   "$ref": "#/components/schemas/ItemListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "No items found.",
-            "headers": {}
+            "description": "No items found."
           },
           "500": {
             "description": "Internal server error.",
@@ -5227,15 +5069,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "post": {
         "summary": "Catalogue: Create Item",
         "description": "Creates a new item and stores it for the organisation.",
-        "operationId": "items-e74a20a3-3e44-4904-8f67-8a7f83d20c43",
+        "operationId": "items-52cbc938-9390-4601-b1eb-b411b1d3a6ee",
         "parameters": [
           {
             "name": "organisation",
@@ -5251,8 +5092,8 @@
           "Items"
         ],
         "requestBody": {
-          "description": "List of Item ksuids",
           "required": false,
+          "description": "List of Item ksuids",
           "content": {
             "application/json": {
               "schema": {
@@ -5263,20 +5104,16 @@
         },
         "responses": {
           "201": {
-            "description": "Item created successfully.",
-            "headers": {}
+            "description": "Item created successfully."
           },
           "207": {
-            "description": "Item created successfully with some unprocessed items.",
-            "headers": {}
+            "description": "Item created successfully with some unprocessed items."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -5286,15 +5123,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "put": {
         "summary": "Catalogue: Update Items",
         "description": "Update existing organisation-level items.",
-        "operationId": "items-b66d6ba5-0297-44fa-8474-17b7a7ca9f5e",
+        "operationId": "items-e550de8d-657a-45c0-adaf-83cb3c7264e5",
         "parameters": [
           {
             "name": "organisation",
@@ -5310,8 +5146,8 @@
           "Items"
         ],
         "requestBody": {
-          "description": "List of Item details",
           "required": false,
+          "description": "List of Item details",
           "content": {
             "application/json": {
               "schema": {
@@ -5322,16 +5158,13 @@
         },
         "responses": {
           "201": {
-            "description": "Item updated successfully.",
-            "headers": {}
+            "description": "Item updated successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -5341,8 +5174,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5351,7 +5183,7 @@
       "get": {
         "summary": "Catalogue: Get Single Item",
         "description": "Fetch details of a specific item by its KSUID.",
-        "operationId": "items-1aa2ad3f-5ee6-410e-bbd3-f0295f61b841",
+        "operationId": "items-f59f2d0a-5426-4fa2-b9bc-9e0a625c74a8",
         "parameters": [
           {
             "name": "organisation",
@@ -5384,12 +5216,10 @@
                   "$ref": "#/components/schemas/ItemResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Item not found",
-            "headers": {}
+            "description": "Item not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -5399,8 +5229,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5409,7 +5238,7 @@
       "post": {
         "summary": "Catalogue: Publish Items",
         "description": "Publishes one or more draft items: creates Stripe product/prices and sets status to live.",
-        "operationId": "items-68265237-3f3b-4760-a33f-98dfd221cf56",
+        "operationId": "items-14838942-0cae-4356-9523-3945f1289de2",
         "parameters": [
           {
             "name": "organisation",
@@ -5425,8 +5254,8 @@
           "Items"
         ],
         "requestBody": {
-          "description": "Items to publish",
           "required": false,
+          "description": "Items to publish",
           "content": {
             "application/json": {
               "schema": {
@@ -5437,24 +5266,19 @@
         },
         "responses": {
           "201": {
-            "description": "Items published successfully.",
-            "headers": {}
+            "description": "Items published successfully."
           },
           "409": {
-            "description": "Some items were not draft.",
-            "headers": {}
+            "description": "Some items were not draft."
           },
           "422": {
-            "description": "Some items were not publishable.",
-            "headers": {}
+            "description": "Some items were not publishable."
           },
           "500": {
-            "description": "Internal server error.",
-            "headers": {}
+            "description": "Internal server error."
           },
           "502": {
-            "description": "Stripe creation failed.",
-            "headers": {}
+            "description": "Stripe creation failed."
           }
         }
       }
@@ -5463,7 +5287,7 @@
       "get": {
         "summary": "Catalogue: Public Get Item",
         "description": "Public endpoint to get a specific item by its KSUID.",
-        "operationId": "items-4d9f3ba2-e705-4fa4-8619-02e5fca590b3",
+        "operationId": "items-c4f3c2f6-f1af-49eb-8f40-37ccbdcacaff",
         "parameters": [
           {
             "name": "organisation",
@@ -5500,12 +5324,10 @@
                   "$ref": "#/components/schemas/ItemResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Item not found",
-            "headers": {}
+            "description": "Item not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -5515,8 +5337,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5525,7 +5346,7 @@
       "get": {
         "summary": "Catalogue: Public Get All Items",
         "description": "Public endpoint to get all items for a given organisation that are not tied to an event.",
-        "operationId": "items-c7a4b838-c428-4334-8548-6b4ce7e13407",
+        "operationId": "items-9238921d-9c5a-4c40-afc8-d4ccf4a650c6",
         "parameters": [
           {
             "name": "organisation",
@@ -5553,12 +5374,10 @@
                   "$ref": "#/components/schemas/ItemListResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Items not found",
-            "headers": {}
+            "description": "Items not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -5568,8 +5387,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5592,30 +5410,27 @@
                   "$ref": "#/components/schemas/OrganisationsListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "405": {
-            "description": "Method Not Allowed",
-            "headers": {}
+            "description": "Method Not Allowed"
           },
           "500": {
-            "description": "Internal Server Error",
-            "headers": {}
+            "description": "Internal Server Error"
           }
         }
       },
       "post": {
         "summary": "POST organisations",
         "description": "Handle POST requests for /organisations",
-        "operationId": "organisations-4fda8093-f096-47b8-abd5-adf9ebb80d59",
+        "operationId": "organisations-99cb0009-84af-44a6-bb09-1d86b358b436",
         "parameters": [],
         "tags": [
           "Organisations"
         ],
         "requestBody": {
-          "description": "Description of the request body",
           "required": false,
+          "description": "Description of the request body",
           "content": {
             "application/json": {
               "schema": {
@@ -5626,16 +5441,13 @@
         },
         "responses": {
           "200": {
-            "description": "Success",
-            "headers": {}
+            "description": "Success"
           },
           "405": {
-            "description": "Method Not Allowed",
-            "headers": {}
+            "description": "Method Not Allowed"
           },
           "500": {
-            "description": "Internal Server Error",
-            "headers": {}
+            "description": "Internal Server Error"
           }
         }
       }
@@ -5644,7 +5456,7 @@
       "get": {
         "summary": "Public Get Organisations",
         "description": "Public endpoint to get all organisations.",
-        "operationId": "organisations-f6c03c62-112d-4d22-81eb-a63c9a10737a",
+        "operationId": "organisations-299ce91e-6573-4f8f-aa3f-78a9f1182d21",
         "parameters": [],
         "tags": [
           "Public",
@@ -5662,12 +5474,10 @@
                   "$ref": "#/components/schemas/OrganisationsListResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Event not found",
-            "headers": {}
+            "description": "Event not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -5677,8 +5487,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5687,7 +5496,7 @@
       "get": {
         "summary": "Get organisation stack status",
         "description": "Returns CloudFormation provisioning or teardown progress for an organisation.",
-        "operationId": "organisations-5f708f46-f63b-4da8-87b6-81a7c0ae5f97",
+        "operationId": "organisations-a71e321f-84e1-4a3d-a41a-014e3aec84d2",
         "parameters": [
           {
             "name": "organisationId",
@@ -5711,8 +5520,7 @@
                   "$ref": "#/components/schemas/OrganisationStackStatusResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "403": {
             "description": "Not authorized to read CloudFormation stack status.",
@@ -5722,8 +5530,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
             "description": "Organisation or stack not found.",
@@ -5733,8 +5540,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "500": {
             "description": "Internal server error.",
@@ -5744,8 +5550,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5754,7 +5559,7 @@
       "post": {
         "summary": "Initiate organisation stack deletion",
         "description": "Starts CloudFormation stack deletion for an organisation and marks it offboarding.",
-        "operationId": "organisations-06958c95-2e39-4a4c-b434-cb8c5cf03178",
+        "operationId": "organisations-e21bbd88-a70e-4a6c-948e-9c7e4f61e0c2",
         "parameters": [
           {
             "name": "organisationId",
@@ -5770,8 +5575,8 @@
           "Organisations"
         ],
         "requestBody": {
-          "description": "Deletion confirmations",
           "required": false,
+          "description": "Deletion confirmations",
           "content": {
             "application/json": {
               "schema": {
@@ -5789,8 +5594,7 @@
                   "$ref": "#/components/schemas/DeleteOrganisationResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "202": {
             "description": "Deletion is in progress.",
@@ -5800,8 +5604,7 @@
                   "$ref": "#/components/schemas/DeleteOrganisationResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "400": {
             "description": "Invalid delete request payload.",
@@ -5811,8 +5614,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "403": {
             "description": "Not authorized to delete stack.",
@@ -5822,8 +5624,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
             "description": "Organisation or stack not found.",
@@ -5833,8 +5634,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "500": {
             "description": "Internal server error.",
@@ -5844,8 +5644,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -5871,16 +5670,13 @@
         ],
         "responses": {
           "200": {
-            "description": "Event Triggered.",
-            "headers": {}
+            "description": "Event Triggered."
           },
           "400": {
-            "description": "400 Not implemented.",
-            "headers": {}
+            "description": "400 Not implemented."
           },
           "500": {
-            "description": "Internal server error.",
-            "headers": {}
+            "description": "Internal server error."
           }
         }
       }
@@ -5889,23 +5685,20 @@
       "get": {
         "summary": "Trigger an event",
         "description": "Trigger and event.",
-        "operationId": "eventbridge-f6d5f73c-c2ee-45c2-9277-f1d05419e1d2",
+        "operationId": "eventbridge-5e322eb8-893c-4e79-a163-1827b9dbb671",
         "parameters": [],
         "tags": [
           "Event_Brdige"
         ],
         "responses": {
           "200": {
-            "description": "Event Triggered.",
-            "headers": {}
+            "description": "Event Triggered."
           },
           "400": {
-            "description": "400 Not implemented.",
-            "headers": {}
+            "description": "400 Not implemented."
           },
           "500": {
-            "description": "Internal server error.",
-            "headers": {}
+            "description": "Internal server error."
           }
         }
       }
@@ -5938,12 +5731,10 @@
                   "$ref": "#/components/schemas/EventListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "No events found.",
-            "headers": {}
+            "description": "No events found."
           },
           "500": {
             "description": "Internal server error.",
@@ -5953,15 +5744,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "post": {
         "summary": "Create Event",
         "description": "Creates a new event and stores its location.",
-        "operationId": "events-9c08ab83-696e-4645-aea5-f520914b5640",
+        "operationId": "events-204addd2-5bb5-481c-813b-ed30409d4d40",
         "parameters": [
           {
             "name": "organisation",
@@ -5977,8 +5767,8 @@
           "Events"
         ],
         "requestBody": {
-          "description": "Event details",
           "required": false,
+          "description": "Event details",
           "content": {
             "application/json": {
               "schema": {
@@ -5989,16 +5779,13 @@
         },
         "responses": {
           "201": {
-            "description": "Event created successfully.",
-            "headers": {}
+            "description": "Event created successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -6008,8 +5795,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -6018,7 +5804,7 @@
       "get": {
         "summary": "Get Single Event",
         "description": "Fetch details of a specific event by its KSUID.",
-        "operationId": "events-a9c8052f-36a2-4930-8db2-6db407bbbf9a",
+        "operationId": "events-ee5aa740-8056-48e8-85a6-0a18c95a9f6c",
         "parameters": [
           {
             "name": "organisation",
@@ -6051,12 +5837,10 @@
                   "$ref": "#/components/schemas/EventResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Event not found",
-            "headers": {}
+            "description": "Event not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -6066,15 +5850,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "put": {
         "summary": "Update an Event",
         "description": "Update an existing event and its location",
-        "operationId": "events-8e16d6ca-d1e1-4093-b446-4f650d62272c",
+        "operationId": "events-8a1c22a4-62cf-415d-bf6c-fd43624f307e",
         "parameters": [
           {
             "name": "organisation",
@@ -6099,8 +5882,8 @@
           "Events"
         ],
         "requestBody": {
-          "description": "Event details",
           "required": false,
+          "description": "Event details",
           "content": {
             "application/json": {
               "schema": {
@@ -6111,16 +5894,13 @@
         },
         "responses": {
           "201": {
-            "description": "Event updated successfully.",
-            "headers": {}
+            "description": "Event updated successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -6130,15 +5910,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "delete": {
         "summary": "Delete an Event",
         "description": "Permanently delete an event and its related entities. Requires super admin privileges.",
-        "operationId": "events-fd634435-6aad-4481-a32c-af9d89ce0b52",
+        "operationId": "events-6c727375-be77-47ae-bb14-298eaf0d4461",
         "parameters": [
           {
             "name": "organisation",
@@ -6164,12 +5943,10 @@
         ],
         "responses": {
           "200": {
-            "description": "Event deleted successfully.",
-            "headers": {}
+            "description": "Event deleted successfully."
           },
           "400": {
-            "description": "Bad request.",
-            "headers": {}
+            "description": "Bad request."
           },
           "403": {
             "description": "Forbidden.",
@@ -6179,12 +5956,10 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Event not found.",
-            "headers": {}
+            "description": "Event not found."
           },
           "500": {
             "description": "Internal server error.",
@@ -6194,8 +5969,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -6204,7 +5978,7 @@
       "get": {
         "summary": "Public Get Event",
         "description": "Public endpoint to get a specific event by its KSUID.",
-        "operationId": "events-4f23dc96-a0af-4032-bdf7-8ed6e51f2e79",
+        "operationId": "events-1df5fb40-92e0-4f92-998a-0bec9b9bc6fb",
         "parameters": [
           {
             "name": "organisation",
@@ -6241,12 +6015,10 @@
                   "$ref": "#/components/schemas/EventResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Event not found",
-            "headers": {}
+            "description": "Event not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -6256,8 +6028,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -6266,7 +6037,7 @@
       "post": {
         "summary": "Public Record External Click",
         "description": "Counts one click through to a live external event's link (listing or external_tickets). Called by client sites before redirecting.",
-        "operationId": "events-e7b80e75-6c4d-4fed-af25-bb839f41721a",
+        "operationId": "events-e6c1b20b-f0ad-4130-b100-24074062d5f1",
         "parameters": [
           {
             "name": "organisation",
@@ -6296,12 +6067,10 @@
         ],
         "responses": {
           "200": {
-            "description": "Click recorded.",
-            "headers": {}
+            "description": "Click recorded."
           },
           "404": {
-            "description": "No live external event with this ID.",
-            "headers": {}
+            "description": "No live external event with this ID."
           },
           "500": {
             "description": "Internal server error.",
@@ -6311,8 +6080,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -6321,7 +6089,7 @@
       "get": {
         "summary": "Public Get ALL Events",
         "description": "Public endpoint to get a specific event by its KSUID.",
-        "operationId": "events-27f9114a-b19a-4a4b-974e-0b06221ba22b",
+        "operationId": "events-dce885b5-181a-4534-806f-2c980780ddb5",
         "parameters": [
           {
             "name": "organisation",
@@ -6349,12 +6117,10 @@
                   "$ref": "#/components/schemas/EventListResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Event not found",
-            "headers": {}
+            "description": "Event not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -6364,8 +6130,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -6390,8 +6155,8 @@
           "S3"
         ],
         "requestBody": {
-          "description": "File upload details",
           "required": false,
+          "description": "File upload details",
           "content": {
             "application/json": {
               "schema": {
@@ -6402,16 +6167,13 @@
         },
         "responses": {
           "200": {
-            "description": "Presigned POST URL and form fields returned.",
-            "headers": {}
+            "description": "Presigned POST URL and form fields returned."
           },
           "400": {
-            "description": "Invalid input or unsupported action.",
-            "headers": {}
+            "description": "Invalid input or unsupported action."
           },
           "500": {
-            "description": "Internal server error.",
-            "headers": {}
+            "description": "Internal server error."
           }
         }
       }
@@ -6420,14 +6182,14 @@
       "post": {
         "summary": "Generate Presigned Download URL",
         "description": "Generates a presigned GET URL to allow users to download a file from S3.",
-        "operationId": "presigned_url-874cb96c-bd09-4d5b-84cc-cdeece3b4279",
+        "operationId": "presigned_url-3362d28d-07d2-440c-ad7e-30e00ae06689",
         "parameters": [],
         "tags": [
           "S3"
         ],
         "requestBody": {
-          "description": "File download details",
           "required": false,
+          "description": "File download details",
           "content": {
             "application/json": {
               "schema": {
@@ -6438,16 +6200,13 @@
         },
         "responses": {
           "200": {
-            "description": "Presigned download URL returned.",
-            "headers": {}
+            "description": "Presigned download URL returned."
           },
           "400": {
-            "description": "Invalid input or missing file key.",
-            "headers": {}
+            "description": "Invalid input or missing file key."
           },
           "500": {
-            "description": "Internal server error.",
-            "headers": {}
+            "description": "Internal server error."
           }
         }
       }
@@ -6480,12 +6239,10 @@
                   "$ref": "#/components/schemas/CustomerListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "No customers found.",
-            "headers": {}
+            "description": "No customers found."
           },
           "500": {
             "description": "Internal server error.",
@@ -6495,15 +6252,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "post": {
         "summary": "Create Customer",
         "description": "Creates a new customer record under a specific organisation.",
-        "operationId": "customers-811be251-1f78-4bd5-8ae5-58461206adcd",
+        "operationId": "customers-7ffcbb54-0a09-4132-96eb-71c264d447bb",
         "parameters": [
           {
             "name": "organisation",
@@ -6519,8 +6275,8 @@
           "Customers"
         ],
         "requestBody": {
-          "description": "Customer details",
           "required": false,
+          "description": "Customer details",
           "content": {
             "application/json": {
               "schema": {
@@ -6531,16 +6287,13 @@
         },
         "responses": {
           "201": {
-            "description": "Customer created successfully.",
-            "headers": {}
+            "description": "Customer created successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -6550,8 +6303,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -6560,7 +6312,7 @@
       "get": {
         "summary": "Get Single Customer",
         "description": "Fetch details of a specific customer by their ksuid in a given organisation.",
-        "operationId": "customers-c7fcd8b0-f49b-4e60-9803-0d44bcfa1b66",
+        "operationId": "customers-eb443dcb-e94f-419e-91b1-45ae0cd80cee",
         "parameters": [
           {
             "name": "organisation",
@@ -6593,12 +6345,10 @@
                   "$ref": "#/components/schemas/CustomerListResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Customer not found",
-            "headers": {}
+            "description": "Customer not found"
           },
           "500": {
             "description": "Internal server error.",
@@ -6608,15 +6358,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "put": {
         "summary": "Update a Customer",
         "description": "Update an existing customer and its location",
-        "operationId": "customers-a943196d-231c-411e-bbe5-f0f74b0d9e98",
+        "operationId": "customers-c8bd36a9-15b4-4ae3-8aa9-6c6a660c15c5",
         "parameters": [
           {
             "name": "organisation",
@@ -6641,8 +6390,8 @@
           "Customers"
         ],
         "requestBody": {
-          "description": "Customer details",
           "required": false,
+          "description": "Customer details",
           "content": {
             "application/json": {
               "schema": {
@@ -6653,16 +6402,13 @@
         },
         "responses": {
           "201": {
-            "description": "Customer updated successfully.",
-            "headers": {}
+            "description": "Customer updated successfully."
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -6672,8 +6418,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -6706,12 +6451,10 @@
                   "$ref": "#/components/schemas/OrganisationResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Organisation not found.",
-            "headers": {}
+            "description": "Organisation not found."
           },
           "500": {
             "description": "Internal server error.",
@@ -6721,15 +6464,14 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       },
       "put": {
         "summary": "Update Organisation Settings",
         "description": "Update settings for a specific organisation by its slug.",
-        "operationId": "organisation-9c802d7f-4153-4db5-ac49-956988daa551",
+        "operationId": "organisation-a2d59526-92dc-4b73-a3f0-ecad7cf6859d",
         "parameters": [
           {
             "name": "organisation",
@@ -6745,8 +6487,8 @@
           "Organisation"
         ],
         "requestBody": {
-          "description": "Organisation details",
           "required": false,
+          "description": "Organisation details",
           "content": {
             "application/json": {
               "schema": {
@@ -6764,16 +6506,13 @@
                   "$ref": "#/components/schemas/OrganisationResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "400": {
-            "description": "Invalid input",
-            "headers": {}
+            "description": "Invalid input"
           },
           "409": {
-            "description": "Version conflict.",
-            "headers": {}
+            "description": "Version conflict."
           },
           "500": {
             "description": "Internal server error.",
@@ -6783,8 +6522,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }
@@ -6793,7 +6531,7 @@
       "get": {
         "summary": "Public Get Organisation Settings",
         "description": "Public endpoint to get the settings for a given organisation.",
-        "operationId": "organisation-12e1cc25-21e6-4385-9cea-322f28bc7333",
+        "operationId": "organisation-f3a0eda3-1d71-4b3a-bd5d-e860625020f0",
         "parameters": [
           {
             "name": "organisation",
@@ -6821,12 +6559,10 @@
                   "$ref": "#/components/schemas/OrganisationResponsePublic"
                 }
               }
-            },
-            "headers": {}
+            }
           },
           "404": {
-            "description": "Organisation not found.",
-            "headers": {}
+            "description": "Organisation not found."
           },
           "500": {
             "description": "Internal server error.",
@@ -6836,8 +6572,7 @@
                   "$ref": "#/components/schemas/ErrorResponse"
                 }
               }
-            },
-            "headers": {}
+            }
           }
         }
       }

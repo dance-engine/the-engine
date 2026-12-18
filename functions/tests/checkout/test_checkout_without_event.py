@@ -93,6 +93,7 @@ def test_shop_item_checks_out_without_reserving(start):
     assert params["metadata"] == {"organisation": "demo", "customer_name": "Bea Buyer",
                                   "customer_email": "bea@example.com", "buyer_phone": "07700900000"}
     assert params["customer_email"] == "bea@example.com"
+    assert params["payment_intent_data"]["receipt_email"] == "bea@example.com"
 
 
 def test_shop_item_is_charged_the_stored_price_for_the_chosen_tier(start):
@@ -158,6 +159,7 @@ def test_event_ticket_still_reserves(start):
     reserve.assert_called_once()
     metadata = create.call_args.kwargs["metadata"]
     assert metadata["event_ksuid"] == "e1" and metadata["ticket_count"] == "1"
+    assert create.call_args.kwargs["payment_intent_data"]["receipt_email"] == "bea@example.com"
 
 
 def test_bundle_only_event_item_cannot_be_bought_alone(start):

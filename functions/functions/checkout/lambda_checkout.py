@@ -215,7 +215,10 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             extra_metadata["ticket_email"] = order.tickets[0].holder.email
 
         payment_intent_data = {
-            "application_fee_amount": validated_request.application_fee_amount if validated_request.application_fee_amount else 0
+            "application_fee_amount": validated_request.application_fee_amount if validated_request.application_fee_amount else 0,
+            # Stripe emails the buyer a payment receipt whatever the organiser's Stripe settings: for a shop order,
+            # or tickets bought only for other people, it's the buyer's only confirmation.
+            "receipt_email": order.buyer_email,
         }
 
         stripe_line_items = build_stripe_line_items(order)

@@ -283,3 +283,19 @@ def test_failed_shop_session_says_why_and_releases_nothing(start):
     assert response["statusCode"] == 500
     assert "haven't been charged" in _message(response)
     reserve.assert_not_called()
+
+
+# --- Stripe branding: the embedded form blends into the checkout page ---
+
+@pytest.mark.parametrize("theme, expected", [
+    ({"palette_version": 2, "colour_page": "#FAFAFA", "colour_card": "#ffffff", "colour_primary": "c03"},
+     {"background_color": "#FAFAFA", "button_color": "#cc0033"}),
+    # Themes saved before palette_version 2 named the page colour colour_background_light.
+    ({"colour_background_light": "#101010"}, {"background_color": "#101010"}),
+    ({"palette_version": 2, "colour_card": "#ffffff"}, None),  # no page colour set: Stripe's default
+])
+def test_stripe_background_is_the_page_colour(start, theme, expected):
+    run, create, _ = start
+    run.rows[("EVENT#e1", "EVENT#e1")] = {"status": "live", "remaining_capacity": 10, "theme": theme}
+    assert run(_event_request(TICKET))["statusCode"] == 201
+    assert create.call_args.kwargs.get("branding_settings") == expected

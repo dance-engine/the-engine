@@ -18,6 +18,7 @@ sys.path.append(os.path.dirname(__file__))
 from _shared.parser import parse_event
 from _shared.DecimalEncoder import DecimalEncoder
 from _shared.helpers import make_response, get_organisation_settings, is_external_event
+from _shared.included_items import read_included_items
 from _shared.stripe_catalog import create_stripe_catalog, rollback_stripe_created
 from _pydantic.models.bundles_models import BundleObject, BundleResponse, CreateBundleRequest, BundleListResponse, BundleResponsePublic, BundleListResponsePublic, UpdateBundleRequest, PublishBundlesRequest, Status
 from _pydantic.models.models_extended import BundleModel, OrganisationModel
@@ -41,21 +42,16 @@ STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY') or (_ for _ in ()).throw(KeyEr
 # setup stripe key
 stripe.api_key = STRIPE_API_KEY
 
-def _validate_includes(table, models: list[DynamoModel], eventId: str, check_live_items: bool = False):
+def _validate_includes(table, models: list[DynamoModel], organisationSlug: str, eventId: str, check_live_items: bool = False):
+    """A bundle can include the event's items and the organisation's (see _shared.included_items)."""
     logger.info(f"Validating included items for bundles")
     item_ids = {item_id for m in models if m.includes for item_id in m.includes}
     if item_ids:
-        client = table.meta.client
-        request_keys = [
-            {'PK': f'ITEM#{item_id}', 'SK': f'EVENT#{eventId}'}
-            for item_id in item_ids
-        ]
-        resp = client.batch_get_item(RequestItems={table.name: {'Keys': request_keys}})
-        found = resp.get('Responses', {}).get(table.name, [])
-        found_ids = {it['PK'].split('#', 1)[1] for it in found}
+        found = read_included_items(table, organisationSlug, eventId, item_ids)
+        found_ids = set(found)
         logger.info(f"Included item IDs: {item_ids}, Found item IDs: {found_ids}")
         missing = list(item_ids - found_ids)
-        non_live_items = [item_id for item_id in found_ids if not any(it['status'] == 'live' for it in found if it['PK'] == f'ITEM#{item_id}')] if check_live_items else []
+        non_live_items = [item_id for item_id, item in found.items() if item.get('status') != 'live'] if check_live_items else []
 
         response = {}
 
@@ -151,7 +147,7 @@ def update(request: UpdateBundleRequest, organisationSlug: str, eventId: str, ac
         ]
 
         # validate that referenced items in includes exist
-        resp = _validate_includes(table, bundle_models, eventId)
+        resp = _validate_includes(table, bundle_models, organisationSlug, eventId)
         if resp: return resp
 
         result = transact_upsert(table, bundle_models)
@@ -234,7 +230,7 @@ def create(request: CreateBundleRequest, organisationSlug: str, eventId: str, ac
         }))
 
     # validate that referenced items in includes exist
-    resp = _validate_includes(table, bundles_models, eventId)
+    resp = _validate_includes(table, bundles_models, organisationSlug, eventId)
     if resp: return resp
 
     try:
@@ -317,7 +313,7 @@ def publish(request: PublishBundlesRequest, organisationSlug: str, eventId: str,
                 bundle = BundleModel(**result.item)
 
                 # validate that referenced items in includes exist and are live
-                resp = _validate_includes(table, [bundle], eventId, check_live_items=True)
+                resp = _validate_includes(table, [bundle], organisationSlug, eventId, check_live_items=True)
                 if resp:
                     _rollback_created_bundle(bundle, table)
                     body = json.loads(resp.get("body", ""))

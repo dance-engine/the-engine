@@ -4,6 +4,7 @@ from typing import Literal
 
 from pydantic import BaseModel, Field
 
+from _shared.included_items import included_item_sort_keys
 from _pydantic.models.checkout_models import ValidateCheckoutOrderRequest, CreateCheckoutRequest
 
 
@@ -96,6 +97,17 @@ def _read_product(table, event_ksuid: str, entity_type: str, ksuid: str) -> dict
     if item.get("entity_type", entity_type) != entity_type:
         raise OrderValidationError("A selected product has the wrong type.")
     return item
+
+
+def _read_included_item(table, organisation_slug: str, event_ksuid: str, ksuid: str) -> dict:
+    """An item a bundle includes: the event's, or the organisation's (see _shared.included_items)."""
+    for sort_key in included_item_sort_keys(organisation_slug, event_ksuid):
+        item = table.get_item(Key={"PK": f"ITEM#{ksuid}", "SK": sort_key}, ConsistentRead=True).get("Item")
+        if item:
+            if item.get("status") != "live":
+                raise OrderValidationError("A selected product is unavailable.")
+            return item
+    raise OrderValidationError("A selected product is unavailable.")
 
 
 def _resolve_price(product: dict, tier: str) -> tuple[int, str]:
@@ -286,7 +298,7 @@ def build_checkout_order(
 
             includes = list(dict.fromkeys(product.get("includes") or [])) if entity_type == "BUNDLE" else []
             for included_id in includes:
-                get_product("ITEM", included_id)
+                _read_included_item(table, organisation_slug, event_ksuid, included_id)
 
             amount, price_id = _resolve_price(product, tier)
             products.append(OrderProduct(

@@ -306,6 +306,13 @@
             "items": {
               "type": "object"
             }
+          },
+          "organisation_items": {
+            "type": "array",
+            "description": "The organisation's items (not the event's own) that the event's bundles include, so their names and prices can be shown. Set by the server when the event is read; never stored on the event.",
+            "items": {
+              "type": "object"
+            }
           }
         },
         "x-internal-group": "events",
@@ -429,6 +436,13 @@
           },
           "bundles": {
             "type": "array",
+            "items": {
+              "type": "object"
+            }
+          },
+          "organisation_items": {
+            "type": "array",
+            "description": "The organisation's items (not the event's own) that the event's bundles include, so their names and prices can be shown. Set by the server when the event is read; never stored on the event.",
             "items": {
               "type": "object"
             }

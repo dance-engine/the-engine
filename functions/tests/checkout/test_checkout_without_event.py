@@ -299,3 +299,19 @@ def test_stripe_background_is_the_card_colour(start, theme, expected):
     run.rows[("EVENT#e1", "EVENT#e1")] = {"status": "live", "remaining_capacity": 10, "theme": theme}
     assert run(_event_request(TICKET))["statusCode"] == 201
     assert create.call_args.kwargs.get("branding_settings") == expected
+
+
+# --- A pass can include the organisation's items (a t-shirt, a membership), not only the event's ---
+
+@pytest.mark.parametrize("org_item, status", [
+    ({"status": "live", "name": "T-shirt", "primary_price": 0}, 201),  # pass-only: no price of its own
+    ({"status": "draft", "name": "T-shirt"}, 400),
+    (None, 400),  # not the event's or the organisation's
+])
+def test_a_pass_can_include_an_organisation_item(start, org_item, status):
+    run, create, _ = start
+    run.rows[("BUNDLE#b1", "EVENT#e1")] = _live("Full pass", "price_b", 3000, includes=["t9", "shirt"])
+    if org_item:
+        run.rows[("ITEM#shirt", "ORG#demo")] = org_item
+    assert run(_event_request(PASS))["statusCode"] == status
+    assert create.called == (status == 201)

@@ -30,6 +30,9 @@
       "EventThemeObject": {
         "type": "object",
         "properties": {
+          "presentation_theme": {
+            "type": "string"
+          },
           "inherit_organisation_theme": {
             "type": "boolean",
             "default": true

@@ -19,6 +19,7 @@ class LocationObject(BaseModel):
 
 
 class EventThemeObject(BaseModel):
+    presentation_theme: Optional[str] = None
     inherit_organisation_theme: Optional[bool] = True
     css_vars: Optional[str] = None
     colour_primary: Optional[str] = None

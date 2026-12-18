@@ -193,28 +193,6 @@ CheckoutTicketPublic:
               $ref: "#/components/schemas/CheckoutProductPublic"
           holder:
             $ref: "#/components/schemas/CheckoutHolderPublic"
-ValidateCheckoutOrderRequest:
-  name: "ValidateCheckoutOrderRequest"
-  description: "Validate a multi-ticket order for one event"
-  x-internal-group: "checkout"
-  x-internal-path: "_pydantic/models"
-  content:
-    application/json:
-      schema:
-        type: object
-        required: ["event_ksuid", "buyer", "tickets"]
-        properties:
-          event_ksuid:
-            type: string
-            minLength: 1
-            maxLength: 64
-          buyer:
-            $ref: "#/components/schemas/CheckoutBuyerPublic"
-          tickets:
-            type: array
-            minItems: 1
-            items:
-              $ref: "#/components/schemas/CheckoutTicketPublic"
 CheckoutBuyerPublic:
   name: "CheckoutBuyerPublic"
   description: "Contact details for the buyer"

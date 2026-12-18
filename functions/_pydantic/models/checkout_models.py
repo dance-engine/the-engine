@@ -145,9 +145,3 @@ class CreateCheckoutRequest(BaseModel):
     application_fee_amount: Optional[int] = Field(
         None, description='The amount to charge as an application fee in cents'
     )
-
-
-class ValidateCheckoutOrderRequest(BaseModel):
-    event_ksuid: str = Field(..., max_length=64, min_length=1)
-    buyer: CheckoutBuyerPublic
-    tickets: List[CheckoutTicketPublic] = Field(..., min_length=1)

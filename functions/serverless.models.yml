@@ -54,7 +54,6 @@ models:
   - ${file(functions/checkout/sls.checkout.models.yml):LineItemObjectPublic}
   - ${file(functions/checkout/sls.checkout.models.yml):CheckoutObjectPublic}
   - ${file(functions/checkout/sls.checkout.models.yml):CreateCheckoutRequest}
-  - ${file(functions/checkout/sls.checkout.models.yml):ValidateCheckoutOrderRequest}
   - ${file(functions/checkout/sls.checkout.models.yml):CheckoutTicketPublic}
   - ${file(functions/checkout/sls.checkout.models.yml):CheckoutProductPublic}
   - ${file(functions/checkout/sls.checkout.models.yml):CheckoutHolderPublic}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useCheckoutPayment } from "./event/useCheckoutPayment";
 import NextLink from "next/link";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
@@ -42,17 +43,10 @@ export default function ShopCheckout({
     [accountId, publishableKey],
   );
   const [buyer, setBuyer] = useState<BuyerDetails>({ name: "", email: "", phone: "" });
-  const [paymentStarted, setPaymentStarted] = useState(false);
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { paymentStarted, setPaymentStarted, session, setSession, loading, setLoading, error, setError, backToDetails } =
+    useCheckoutPayment();
+  const clientSecret = session?.clientSecret;
   const checkoutOptions = useMemo(() => (clientSecret ? { clientSecret } : null), [clientSecret]);
-
-  const backToDetails = () => {
-    setPaymentStarted(false);
-    setClientSecret(null);
-    setError(null);
-  };
 
   const startCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -82,10 +76,10 @@ export default function ShopCheckout({
       if (!response.ok) {
         throw new Error(typeof data?.message === "string" ? data.message : "Unable to start checkout. Please try again.");
       }
-      if (typeof data?.clientSecret !== "string") {
-        throw new Error("The checkout session did not include a client secret.");
+      if (typeof data?.clientSecret !== "string" || typeof data.sessionId !== "string") {
+        throw new Error("Invalid checkout session. Please try again.");
       }
-      setClientSecret(data.clientSecret);
+      setSession({ sessionId: data.sessionId, clientSecret: data.clientSecret });
     } catch (caught) {
       setError(
         caught instanceof Error && caught.name !== "AbortError"
@@ -107,14 +101,22 @@ export default function ShopCheckout({
           <ol className="mb-6 flex items-center gap-2 text-sm sm:gap-5">
             {/* Each stage is a link to it: back (backHref: the home page unless given), back to the details form, or on to payment (the form's submit). */}
             <li>
-              <NextLink href={backHref} className={stepLink}>
+              <NextLink
+                href={backHref}
+                className={stepLink}
+                onNavigate={(navigation) => {
+                  if (!paymentStarted) return;
+                  navigation.preventDefault();
+                  void backToDetails(backHref);
+                }}
+              >
                 ✓ {item.name}
               </NextLink>
             </li>
             <li aria-hidden>—</li>
             <li aria-current={!paymentStarted ? "step" : undefined} className={paymentStarted ? "" : "font-bold"}>
               {paymentStarted ? (
-                <button type="button" className={stepLink} onClick={backToDetails}>
+                <button type="button" className={stepLink} disabled={loading} onClick={() => backToDetails()}>
                   ✓ Your details
                 </button>
               ) : (
@@ -161,7 +163,7 @@ export default function ShopCheckout({
             </aside>
             {paymentStarted ? (
               <div className="min-w-0 lg:order-1">
-                {loading ? <p className="text-sm">Preparing secure payment form…</p> : null}
+                {loading ? <p className="text-sm">{session ? "Closing checkout…" : "Preparing secure payment form…"}</p> : null}
                 {clientSecret && stripePromise && checkoutOptions ? (
                   // Stripe paints the iframe in the theme's card colour (branding_settings), so it's a card: rounded like ours,
                   // its left edge in line with the heading. From xl it's 992px, the narrowest at which Stripe keeps its two-column
@@ -177,7 +179,7 @@ export default function ShopCheckout({
                   <button
                     type="button"
                     className="mt-4 text-sm font-semibold underline"
-                    onClick={backToDetails}
+                    onClick={() => backToDetails()}
                   >
                     Back to details
                   </button>

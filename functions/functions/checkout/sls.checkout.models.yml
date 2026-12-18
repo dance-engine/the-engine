@@ -234,3 +234,20 @@ CheckoutShopItemPublic:
           price_tier:
             type: string
             enum: ["primary", "secondary", "tertiary"]
+ExpireCheckoutRequest:
+  name: "ExpireCheckoutRequest"
+  description: "Request model for expiring an existing checkout"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        $schema: "http://json-schema.org/draft-04/schema#"
+        type: object
+        description: "Expire an existing checkout"
+        required: ["stripe_session_id", "stripe_client_secret"]
+        properties:
+          stripe_session_id:
+            type: string
+          stripe_client_secret:
+            type: string

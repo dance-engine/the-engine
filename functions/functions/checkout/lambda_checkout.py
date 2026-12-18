@@ -18,7 +18,7 @@ sys.path.append(os.path.dirname(__file__))
 from _shared.parser import parse_event
 from _shared.DecimalEncoder import DecimalEncoder
 from _shared.helpers import make_response, get_organisation_settings
-from _pydantic.models.checkout_models import CreateCheckoutRequest, CheckoutObjectPublic, LineItemObjectPublic
+from _pydantic.models.checkout_models import CreateCheckoutRequest, ExpireCheckoutRequest, CheckoutObjectPublic, LineItemObjectPublic
 from _pydantic.models.models_extended import EventModel, OrganisationModel
 from functions.checkout.capacity import event_capacity_mutation as _event_capacity_mutation, is_external_event as _is_external_event
 from functions.checkout.order import build_order, build_stripe_line_items, OrderValidationError, OrderNotFoundError, OrderConflictError
@@ -512,6 +512,32 @@ def completed(stripe_event: dict):
         logger.error(traceback.format_exc())
         return make_response(500, {"message": "Internal server error.", "error": str(e)})
 
+def expire(validated_request: ExpireCheckoutRequest, organisation_slug: str, actor: str):
+    stripe.api_key = STRIPE_API_KEY
+
+    organisation: OrganisationModel = get_organisation_settings(organisation_slug, db, OrganisationModel, ORG_TABLE_NAME_TEMPLATE)
+    account_id = organisation.account_id
+
+    session_id = validated_request.stripe_session_id
+
+    if not account_id or not session_id or not validated_request.stripe_client_secret:
+        return make_response(400, {"message": "Invalid checkout session."})
+
+    session = stripe.checkout.Session.retrieve(session_id, stripe_account=account_id)
+    if (session.get("metadata") or {}).get("organisation") != organisation_slug:
+        return make_response(404, {"message": "Checkout session not found."})
+    if session.get("status") == "complete":
+        return make_response(409, {"message": "Checkout already completed."})
+    if session.get("status") != "expired":
+        # Only the browser that received this embedded session may close it.
+        if session.get("client_secret") != validated_request.stripe_client_secret:
+            return make_response(403, {"message": "Invalid checkout session."})
+        stripe.checkout.Session.expire(session_id, stripe_account=account_id)
+
+    # Stripe's checkout.session.expired event handles the reservation.
+    return make_response(200, {"message": "Checkout expired."})
+
+
 def lambda_handler(event, context):
     try:
         logger.info("Received checkout request.")
@@ -524,8 +550,12 @@ def lambda_handler(event, context):
 
         # POST /{organisation}/checkout/start
         if http_method == "POST":
-            validated_request = CreateCheckoutRequest(**parsed_event)
-            return start(validated_request, organisationSlug, actor)
+            if event.get("rawPath", "").endswith("start"):
+                validated_request = CreateCheckoutRequest(**parsed_event)
+                return start(validated_request, organisationSlug, actor)
+            elif event.get("rawPath", "").endswith("expire"):
+                validated_request = ExpireCheckoutRequest(**parsed_event)
+                return expire(validated_request, organisationSlug, actor)
         else:
             return make_response(405, {"message": "Method not implemented."})
     except ValueError as e:

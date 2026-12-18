@@ -22,6 +22,10 @@ Checkout:
           path: /public/{organisation}/checkout/start
           method: post
           documentation: ${file(functions/checkout/sls.checkout.doc.yml):endpoints.checkout.POST}
+      - httpApi:
+          path: /public/{organisation}/checkout/expire
+          method: post
+          documentation: ${file(functions/checkout/sls.checkout.doc.yml):endpoints.checkout.Expire}
 
 EventbridgeCheckout:
   runtime: python3.11

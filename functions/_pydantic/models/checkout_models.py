@@ -115,6 +115,11 @@ class CheckoutShopItemPublic(BaseModel):
     price_tier: PriceTier
 
 
+class ExpireCheckoutRequest(BaseModel):
+    stripe_session_id: str
+    stripe_client_secret: str
+
+
 class CheckoutTicketPublic(BaseModel):
     ticket_id: str = Field(..., max_length=64, min_length=1)
     tier: Tier

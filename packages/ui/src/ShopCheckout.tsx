@@ -109,47 +109,47 @@ export default function ShopCheckout({
               3. Payment
             </li>
           </ol>
-          {paymentStarted ? (
-            // Stripe's embedded form shows the item and total itself, so it gets the full width.
-            <div className="min-w-0">
-              {loading ? <p className="text-sm">Preparing secure payment form…</p> : null}
-              {clientSecret && stripePromise && checkoutOptions ? (
-                <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
-                  <EmbeddedCheckout />
-                </EmbeddedCheckoutProvider>
-              ) : null}
-              {error ? <p className="mt-4 text-sm" role="alert">{error}</p> : null}
-              {!loading ? (
-                <button
-                  type="button"
-                  className="mt-4 text-sm font-semibold underline"
-                  onClick={() => {
-                    setPaymentStarted(false);
-                    setClientSecret(null);
-                    setError(null);
-                  }}
-                >
-                  Back to details
-                </button>
-              ) : null}
-            </div>
-          ) : (
-            <div className="grid gap-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)] lg:gap-8">
-              <aside className="h-fit min-w-0 rounded-xl p-4 sm:p-6 lg:order-2" style={cardStyle}>
-                <h2 className="text-lg font-bold">Your order</h2>
-                <div className="mt-4 flex items-start justify-between gap-3">
-                  <div className="min-w-0 [overflow-wrap:anywhere]">
-                    <p className="font-semibold">{item.name}</p>
-                    {item.priceName !== "Standard" && <p className="text-sm">{item.priceName}</p>}
-                  </div>
-                  <strong>{money(item.amount)}</strong>
+          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)] lg:gap-8">
+            <aside className="h-fit min-w-0 rounded-xl p-4 sm:p-6 lg:order-2" style={cardStyle}>
+              <h2 className="text-lg font-bold">Your order</h2>
+              <div className="mt-4 flex items-start justify-between gap-3">
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <p className="font-semibold">{item.name}</p>
+                  {item.priceName !== "Standard" && <p className="text-sm">{item.priceName}</p>}
                 </div>
-                {item.description && <p className="mt-3 whitespace-pre-line text-sm opacity-80">{item.description}</p>}
-                <div className="mt-4 flex items-center justify-between border-t border-(--area-card-border) pt-3">
-                  <span>Total</span>
-                  <strong className="text-xl">{money(item.amount)}</strong>
-                </div>
-              </aside>
+                <strong>{money(item.amount)}</strong>
+              </div>
+              {item.description && <p className="mt-3 whitespace-pre-line text-sm opacity-80">{item.description}</p>}
+              <div className="mt-4 flex items-center justify-between border-t border-(--area-card-border) pt-3">
+                <span>Total</span>
+                <strong className="text-xl">{money(item.amount)}</strong>
+              </div>
+            </aside>
+            {paymentStarted ? (
+              // Stripe's embedded form is shown as it is, without a card or heading around it.
+              <div className="min-w-0 lg:order-1">
+                {loading ? <p className="text-sm">Preparing secure payment form…</p> : null}
+                {clientSecret && stripePromise && checkoutOptions ? (
+                  <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
+                    <EmbeddedCheckout />
+                  </EmbeddedCheckoutProvider>
+                ) : null}
+                {error ? <p className="mt-4 text-sm" role="alert">{error}</p> : null}
+                {!loading ? (
+                  <button
+                    type="button"
+                    className="mt-4 text-sm font-semibold underline"
+                    onClick={() => {
+                      setPaymentStarted(false);
+                      setClientSecret(null);
+                      setError(null);
+                    }}
+                  >
+                    Back to details
+                  </button>
+                ) : null}
+              </div>
+            ) : (
               <form className="min-w-0 space-y-6 lg:order-1" onSubmit={startCheckout}>
                 <BuyerDetailsFields value={buyer} onChange={setBuyer} />
                 {error && <p className="text-sm" role="alert">{error}</p>}
@@ -163,8 +163,8 @@ export default function ShopCheckout({
                   Back
                 </NextLink>
               </form>
-            </div>
-          )}
+            )}
+          </div>
         </main>
       </div>
     </div>

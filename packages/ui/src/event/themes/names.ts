@@ -12,11 +12,16 @@ type Name = {
 
 // Only list Solo themes with event components. CMS-only themes use the default layout.
 // Event-only layouts don't belong in the website theme picker.
-const eventOnly = { atelier: { label: "Atelier" }, bold: { label: "Bold" } };
+const eventOnly = {
+  fieldnote: { label: "Fieldnote" },
+  atelier: { label: "Atelier" },
+  bold: { label: "Bold" },
+};
 export const eventThemeNames = [
   "default",
   "bold",
   "atelier",
+  "fieldnote",
 ] as const satisfies readonly (Name | keyof typeof eventOnly)[];
 
 function eventOnlyTheme(name: string) {

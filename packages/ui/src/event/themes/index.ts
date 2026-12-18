@@ -1,3 +1,4 @@
+import fieldnote from "./fieldnote";
 import atelier from "./atelier";
 import bold from "./bold";
 import type { ComponentProps, ComponentType } from "react";
@@ -17,6 +18,7 @@ export type EventTheme = Partial<EventThemeComponents>;
 const overrides: Record<Exclude<EventThemeName, "default">, EventTheme> = {
   bold,
   atelier,
+  fieldnote,
 };
 
 export function resolveEventTheme(name: EventThemeName): EventThemeComponents {

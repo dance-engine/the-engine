@@ -138,6 +138,7 @@ it("prepares pass-only grid cells and keeps preview separate from selection", ()
 it.each([
   { name: "bold", label: "Bold" },
   { name: "atelier", label: "Atelier" },
+  { name: "fieldnote", label: "Fieldnote" },
 ])(
   "makes $label available independently of the site theme",
   ({ name, label }) => {

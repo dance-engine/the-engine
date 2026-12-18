@@ -1,0 +1,539 @@
+.fieldnote {
+  container: fieldnote / inline-size;
+  --fn-ground: color-mix(in srgb, #53291e 83%, var(--brand-primary));
+  --fn-light: color-mix(in srgb, #ffbe92 68%, var(--brand-accent));
+  --fn-rule: 1px solid #fff3;
+  --fn-mono: var(--font-geist-mono, "Courier New"), monospace;
+  --fn-serif: Georgia, "Times New Roman", serif;
+  --area-page-text: #fffaf2;
+  --area-page-muted: #fffaf2c9;
+  --brand-primary-on-page: var(--fn-light);
+  color: var(--area-page-text);
+  background-color: var(--fn-ground);
+  background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 160 160' width='160' height='160' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' opacity='.075' filter='url(%23n)'/%3E%3C/svg%3E");
+  font:
+    400 15px/1.5 var(--font-geist-sans, Arial),
+    sans-serif;
+  overflow-wrap: anywhere;
+}
+.fieldnote .fn-sheet {
+  max-width: 1600px;
+  margin: auto;
+  --pad: clamp(22px, 4cqi, 64px);
+  --rail: 26%;
+}
+.fieldnote :is(.fn-opening, .fn-split, .fn-book) {
+  display: grid;
+  grid-template-columns: var(--rail) minmax(0, 1fr);
+  border-bottom: var(--fn-rule);
+}
+.fieldnote .fn-opening {
+  grid-template-rows: minmax(310px, 30cqi) auto auto;
+}
+.fieldnote .fn-opening header,
+.fieldnote .fn-facts,
+.fieldnote .fn-picker,
+.fieldnote .fn-split > div {
+  border-left: var(--fn-rule);
+  padding: var(--pad);
+  min-width: 0;
+}
+.fieldnote .fn-opening header {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 3rem;
+}
+.fieldnote .fn-mark {
+  display: flex;
+  justify-content: space-between;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: var(--pad) 2.5cqi;
+}
+.fieldnote .fn-mark img {
+  width: min(100%, 170px);
+  max-height: 72px;
+  object-fit: contain;
+  object-position: left;
+  filter: brightness(0) invert(1);
+}
+.fieldnote .fn-orbit {
+  width: min(100%, 13cqi);
+  color: var(--fn-light);
+}
+.fieldnote
+  :is(
+    .fn-label,
+    .fn-index,
+    .fn-mark span,
+    .fn-plot button,
+    .fn-tier,
+    .fn-session > span:last-child
+  ) {
+  font: 400 12px/1.4 var(--fn-mono);
+  letter-spacing: 0.035em;
+}
+.fieldnote .fn-label {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  text-transform: uppercase;
+}
+.fieldnote .fn-label:before,
+.fieldnote nav a:before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  background: currentColor;
+  flex: none;
+}
+.fieldnote :is(h1, h2, h3) {
+  font: 400 clamp(2rem, 3.4cqi, 3.7rem)/1.04 var(--fn-serif);
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+}
+.fieldnote h1 {
+  font-size: clamp(3.5rem, 7.6cqi, 8.5rem);
+  max-width: 15ch;
+  line-height: 0.97;
+}
+.fieldnote .fn-opening nav,
+.fieldnote .fn-facts {
+  border-top: var(--fn-rule);
+}
+.fieldnote nav {
+  padding: 1rem 2.5cqi;
+}
+.fieldnote nav a {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  padding: 0.75rem 0;
+  border-bottom: var(--fn-rule);
+}
+.fieldnote nav a:before {
+  background: transparent;
+}
+.fieldnote nav a:is(:hover, :focus-visible):before,
+.fieldnote nav a:first-child:before {
+  background: currentColor;
+}
+.fieldnote .fn-facts {
+  display: grid;
+  grid-template-columns: 0.8fr 1.2fr;
+  gap: 2rem;
+  padding-block: 2rem;
+}
+.fieldnote .fn-facts dl > div {
+  display: flex;
+  gap: 0.9rem;
+  margin-bottom: 0.8rem;
+}
+.fieldnote dt,
+.fieldnote .fn-sign {
+  display: grid;
+  place-items: center;
+  border: 1px solid #fff6;
+  border-radius: 50%;
+  width: 24px;
+  height: 24px;
+  flex: none;
+  font: 11px var(--fn-mono);
+}
+.fieldnote small,
+.fieldnote .fn-ticket p,
+.fieldnote .fn-receipt p,
+.fieldnote .fn-saving {
+  display: block;
+  color: var(--area-page-muted);
+  font-size: 13px;
+  line-height: 1.5;
+}
+.fieldnote button:not(:disabled),
+.fieldnote summary {
+  cursor: pointer;
+}
+.fieldnote button:disabled {
+  opacity: 0.7;
+}
+.fieldnote :focus-visible {
+  outline: 2px solid var(--fn-light);
+  outline-offset: 3px;
+}
+.fieldnote .fn-pill,
+.fieldnote .fn-tier {
+  display: inline-flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1.4rem;
+  min-height: 42px;
+  padding: 0.65rem 1.25rem;
+  border-radius: 40px;
+  background: #0006;
+  font-size: 14px;
+}
+.fieldnote .fn-pill:hover:not(:disabled),
+.fieldnote .fn-tier[aria-pressed="true"] {
+  background: #000a;
+}
+.fieldnote .fn-print {
+  grid-area: 3/1/4/-1;
+  overflow: hidden;
+  background: var(--fn-ground);
+}
+.fieldnote .fn-print img {
+  display: block;
+  width: 100%;
+  height: clamp(130px, 18cqi, 300px);
+  object-fit: cover;
+  filter: grayscale(1);
+  mix-blend-mode: luminosity;
+  opacity: 0.65;
+}
+.fieldnote .fn-picker {
+  grid-area: 1/2;
+}
+.fieldnote .fn-receipt {
+  grid-area: 1/1;
+  align-self: start;
+  position: sticky;
+  top: 0;
+  padding: var(--pad) 2.5cqi;
+  max-height: 95vh;
+  overflow: auto;
+}
+.fieldnote .fn-receipt h2 {
+  font-size: clamp(1.75rem, 2.4cqi, 2.5rem);
+  margin-bottom: 1.5rem;
+}
+.fieldnote .fn-receipt .fn-pill {
+  background: var(--fn-light);
+  color: #21130e;
+  width: 100%;
+  justify-content: center;
+  line-height: 1.3;
+}
+.fieldnote .fn-receipt .fn-pill:hover:not(:disabled) {
+  background: white;
+}
+.fieldnote .fn-line {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  border-top: var(--fn-rule);
+  padding: 1rem 0;
+  font-size: 14px;
+}
+.fieldnote .fn-line > span:last-child {
+  font-family: var(--fn-mono);
+  flex: none;
+}
+.fieldnote .fn-total {
+  margin-top: 1.25rem;
+  font-size: 18px;
+}
+.fieldnote .fn-tools {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 2rem;
+}
+.fieldnote .fn-tools h2 {
+  margin-right: auto;
+}
+.fieldnote .fn-order-link {
+  display: none;
+}
+.fieldnote .fn-switch {
+  display: flex;
+  gap: 1.5rem;
+  border-bottom: var(--fn-rule);
+}
+.fieldnote .fn-switch button {
+  padding: 0.9rem 0;
+  opacity: 0.72;
+}
+.fieldnote .fn-switch button[aria-pressed="true"] {
+  opacity: 1;
+  box-shadow: inset 0 -2px;
+}
+.fieldnote .fn-entry {
+  display: grid;
+  grid-template-columns: 3rem minmax(0, 1fr);
+  align-items: start;
+  border-bottom: var(--fn-rule);
+  padding: 1.5rem 0;
+}
+.fieldnote .fn-index {
+  color: var(--fn-light);
+  padding-top: 0.4rem;
+}
+.fieldnote .fn-ticket button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 34px;
+  align-items: start;
+  gap: 1rem;
+  width: 100%;
+  text-align: left;
+}
+.fieldnote .fn-ticket button > span:first-child {
+  font: 400 clamp(1.3rem, 2cqi, 2rem)/1.2 var(--fn-serif);
+}
+.fieldnote .fn-ticket button > span:nth-child(2) {
+  text-align: right;
+  font: 16px var(--fn-mono);
+}
+.fieldnote .fn-ticket s {
+  display: block;
+  font-size: 12px;
+}
+.fieldnote .fn-ticket small {
+  margin-top: 0.35rem;
+  font-family: var(--font-geist-sans, Arial), sans-serif;
+}
+.fieldnote .fn-sign {
+  width: 34px;
+  height: 34px;
+  font-size: 20px;
+}
+.fieldnote
+  .fn-ticket
+  button:is(:hover:not(:disabled), [aria-pressed="true"])
+  .fn-sign {
+  background: var(--fn-light);
+  color: #20110d;
+}
+.fieldnote .fn-ticket :is(details, p),
+.fieldnote .fn-saving {
+  margin-top: 0.6rem;
+}
+.fieldnote .fn-ticket details {
+  font-size: 14px;
+}
+.fieldnote .fn-ticket ul {
+  columns: 2;
+  margin: 1rem 0;
+}
+.fieldnote .fn-ticket li {
+  border-top: var(--fn-rule);
+  padding: 0.4rem 0;
+  break-inside: avoid;
+}
+.fieldnote .fn-picker > article {
+  border-top: var(--fn-rule);
+  padding: 1.35rem 0;
+}
+.fieldnote h3 {
+  margin: 2rem 0 1rem;
+  font-size: 1.8rem;
+}
+.fieldnote .fn-sessions > p {
+  margin: 1.5rem 0;
+}
+.fieldnote .fn-plot {
+  background-color: #160e0bbd;
+  background-image:
+    linear-gradient(#fff1 1px, transparent 1px),
+    linear-gradient(90deg, #fff1 1px, transparent 1px);
+  background-size: 18px 18px;
+  padding: 18px;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(103px, 1fr));
+  gap: 6px;
+}
+.fieldnote .fn-plot button {
+  background: #ffffff0d;
+  min-height: 72px;
+  text-align: left;
+  padding: 0.75rem;
+}
+.fieldnote .fn-plot button:is(:hover, [aria-pressed="true"]) {
+  background: var(--fn-light);
+  color: #21130e;
+}
+.fieldnote .fn-plot button span {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+  margin-top: 0.6rem;
+}
+.fieldnote .fn-plot i {
+  width: 8px;
+  height: 8px;
+  border: 1px solid currentColor;
+  border-radius: 100%;
+}
+.fieldnote .fn-plot i[data-state="picked"] {
+  background: currentColor;
+}
+.fieldnote .fn-plot i[data-state="included"] {
+  background: linear-gradient(90deg, currentColor 50%, transparent 50%);
+}
+.fieldnote .fn-session {
+  width: 100%;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(85px, 24%);
+  text-align: left;
+  align-items: center;
+  gap: 1rem;
+  border-top: var(--fn-rule);
+  padding: 1rem 0.5rem;
+}
+.fieldnote .fn-session > span:last-child {
+  text-align: right;
+  color: var(--fn-light);
+}
+.fieldnote .fn-session:is(:hover, [aria-pressed="true"]) {
+  background: #0002;
+}
+.fieldnote .fn-split h2,
+.fieldnote #photos {
+  padding: var(--pad) 2.5cqi;
+}
+.fieldnote .fn-copy {
+  font: 1.3rem/1.6 var(--fn-serif);
+}
+.fieldnote .fn-copy :is(p, ul, ol) {
+  margin-bottom: 1rem;
+}
+.fieldnote .fn-copy :is(ul, ol) {
+  list-style: revert;
+  padding-left: 1.5rem;
+}
+.fieldnote .fn-copy a,
+.fieldnote .fn-receipt a {
+  text-decoration: underline;
+}
+.fieldnote .fn-end {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  background: radial-gradient(
+    ellipse at 30% 120%,
+    color-mix(in srgb, var(--brand-primary) 35%, #b4461e),
+    transparent 72%
+  );
+  padding: 6cqi 3cqi;
+}
+.fieldnote .fn-end svg {
+  color: #16090799;
+  width: 22cqi;
+}
+@container fieldnote (max-width:850px) {
+  .fieldnote .fn-sheet {
+    --pad: 16px;
+  }
+  .fieldnote :is(.fn-opening, .fn-split, .fn-book) {
+    display: flex;
+    flex-direction: column;
+  }
+  .fieldnote .fn-opening nav {
+    display: flex;
+    gap: 1rem;
+    padding: 0 16px;
+    flex-wrap: wrap;
+    font-size: 13px;
+  }
+  .fieldnote nav a {
+    border: 0;
+    gap: 5px;
+  }
+  .fieldnote nav a:before {
+    display: none;
+  }
+  .fieldnote .fn-mark {
+    flex-direction: row;
+    align-items: center;
+    padding: 16px;
+  }
+  .fieldnote .fn-mark img {
+    max-width: 135px;
+  }
+  .fieldnote .fn-orbit {
+    width: 72px;
+  }
+  .fieldnote .fn-opening header {
+    min-height: 0;
+    padding-block: 18px 34px;
+    gap: 1.5rem;
+  }
+  .fieldnote h1 {
+    font-size: clamp(2.7rem, 11cqi, 5rem);
+  }
+  .fieldnote .fn-print {
+    order: 5;
+  }
+  .fieldnote .fn-facts {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+    padding: 1rem;
+  }
+  .fieldnote .fn-facts dl {
+    order: -1;
+  }
+  .fieldnote .fn-picker,
+  .fieldnote .fn-split > div,
+  .fieldnote .fn-opening header,
+  .fieldnote .fn-facts {
+    border-left: none;
+  }
+  .fieldnote .fn-picker {
+    padding-block: 2rem;
+  }
+  .fieldnote .fn-order-link {
+    display: block;
+  }
+  .fieldnote .fn-receipt {
+    position: static;
+    width: 100%;
+    max-height: none;
+    padding: 24px 16px;
+    border-top: var(--fn-rule);
+    background: #0002;
+  }
+  .fieldnote .fn-entry {
+    grid-template-columns: 1fr;
+  }
+  .fieldnote .fn-index {
+    display: none;
+  }
+  .fieldnote .fn-ticket button {
+    gap: 0.5rem;
+    grid-template-columns: minmax(0, 1fr) minmax(82px, 30%) 34px;
+  }
+  .fieldnote .fn-ticket ul {
+    columns: 1;
+  }
+  .fieldnote .fn-split h2 {
+    padding: 24px 16px 0;
+  }
+}
+.fieldnote .fn-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  font: 12px var(--fn-mono);
+  padding-block: 12px;
+}
+@container fieldnote (max-width:850px) {
+  .fieldnote .fn-tools {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    background: var(--fn-ground);
+    padding-block: 12px;
+    margin-bottom: 12px;
+    border-bottom: var(--fn-rule);
+  }
+  .fieldnote .fn-tools h2 {
+    font-size: 1.65rem;
+  }
+  .fieldnote .fn-picker button {
+    scroll-margin-top: 6rem;
+  }
+  .fieldnote .fn-tier {
+    order: 3;
+  }
+}

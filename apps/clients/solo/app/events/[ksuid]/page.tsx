@@ -76,7 +76,7 @@ export default async function EventPage({
         {orgSlug === "default-org" ? (
           <div>Loading Event</div>
         ) : (
-          <Event org={org} eventKsuid={ksuid} preview={preview} discountCode={discountCode} discount={discount} />
+          <Event siteTheme={requestHeaders.get("x-site-theme") ?? undefined} org={org} eventKsuid={ksuid} preview={preview} discountCode={discountCode} discount={discount} />
         )}
       </main>
       <DanceEngineFooter />

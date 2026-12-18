@@ -10,6 +10,8 @@
   "exports": {
     "./styles.css": "./src/styles.css",
     "./*": "./src/*.tsx",
+    "./event/themes": "./src/event/themes/index.ts",
+    "./event/themeNames": "./src/event/themes/names.ts",
     "./Event": "./src/event/Event.tsx",
     "./EventPreview": "./src/event/EventPreview.tsx",
     "./EventSuccess": "./src/event/EventSuccess.tsx",
@@ -36,7 +38,7 @@
     "check-types": "tsc --noEmit",
     "dev": "tailwindcss -i ./src/styles.css -o ./dist/index.css --watch",
     "lint": "eslint src --max-warnings 0",
-    "test": "vitest run --config vitest.config.ts src/richText.test.ts src/theme/palette.test.ts src/pricingTable/pricingTable.test.ts src/event/contexts/passCalculator.test.ts src/event/contexts/PassSelectorContext.test.ts src/form/currencyDraft.test.ts"
+    "test": "vitest run --config vitest.config.ts src/richText.test.ts src/theme/palette.test.ts src/pricingTable/pricingTable.test.ts src/event/themes/eventTheme.test.ts src/event/contexts/passCalculator.test.ts src/event/contexts/PassSelectorContext.test.ts src/form/currencyDraft.test.ts"
   },
   "peerDependencies": {
     "@clerk/nextjs": "^6.14.0",

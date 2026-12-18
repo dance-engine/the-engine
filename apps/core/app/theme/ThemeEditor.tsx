@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEventHandler } from "react";
+import type { EventThemeName } from "@dance-engine/ui/event/themeNames";
 import EventPreview from "@dance-engine/ui/EventPreview";
 import {
   PALETTE_VERSION,
@@ -182,6 +183,7 @@ export default function ThemeEditor({
   onSubmit,
   isSaving,
   inheritedTheme,
+  eventLayout,
   showInheritanceToggle = false,
   saveMessage,
   siteOrg,
@@ -192,6 +194,13 @@ export default function ThemeEditor({
   isSaving: boolean;
   /** The organisation's theme, for an event's editor: shown as placeholders and filled into the preview. */
   inheritedTheme?: ThemeFields;
+  eventLayout?: {
+    value: string;
+    options: { name: EventThemeName; label: string }[];
+    inheritedLabel: string;
+    resolved: EventThemeName;
+    onChange: (name: string) => void;
+  };
   showInheritanceToggle?: boolean;
   saveMessage?: string;
   /** The organisation whose site the preview can show; without it only the sample event page is shown. */
@@ -226,6 +235,32 @@ export default function ThemeEditor({
     <div className="grid gap-6 xl:grid-cols-[minmax(0,24rem)_minmax(0,1fr)]">
       <section className="rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4 sm:p-6">
         <form onSubmit={onSubmit} className="space-y-6">
+          {eventLayout && (
+            <div className="space-y-2 border-b border-gray-200 pb-5 dark:border-slate-700">
+              <label htmlFor="event-layout" className="block text-sm font-semibold text-gray-900 dark:text-white">
+                Event page layout
+              </label>
+              <select
+                id="event-layout"
+                aria-describedby="event-layout-help"
+                className="w-full rounded-md border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 dark:border-slate-600 dark:bg-dark-background dark:text-white"
+                value={eventLayout.value}
+                disabled={isSaving}
+                onChange={e => eventLayout.onChange(e.target.value)}
+              >
+                <option value="">Follow website ({eventLayout.inheritedLabel})</option>
+                {eventLayout.value && !eventLayout.options.some(option => option.name === eventLayout.value) && (
+                  <option disabled value={eventLayout.value}>{eventLayout.value} (unavailable)</option>
+                )}
+                {eventLayout.options.map(option => (
+                  <option key={option.name} value={option.name}>{option.label}</option>
+                ))}
+              </select>
+              <p id="event-layout-help" className="text-sm text-gray-500 dark:text-gray-400">
+                Follow the website’s layout as it changes, or choose a fixed layout for this event. Colours are set separately.
+              </p>
+            </div>
+          )}
           {showInheritanceToggle ? (
             <label className="flex items-start gap-2 text-sm text-gray-700 dark:text-dark-secondary">
               <input
@@ -235,9 +270,9 @@ export default function ThemeEditor({
                 className="mt-0.5"
               />
               <span>
-                <span className="block font-medium">Inherit missing values from the organisation theme</span>
+                <span className="block font-medium">Inherit missing colours from the organisation theme</span>
                 <span className="text-gray-500 dark:text-gray-400">
-                  Turn this off to use the event theme on its own, with default values for anything left blank.
+                  Turn this off to use default colours for blank fields and only this event’s branding.
                 </span>
               </span>
             </label>
@@ -314,7 +349,7 @@ export default function ThemeEditor({
           {siteOrg && previewTab === "site" ? (
             <SitePreview org={siteOrg} palette={previewPalette} scheme={previewScheme} />
           ) : (
-            <EventPreview theme={{ ...previewPalette, palette_version: PALETTE_VERSION }} mode={previewScheme} />
+            <EventPreview layout={eventLayout?.resolved} theme={{ ...previewPalette, palette_version: PALETTE_VERSION }} mode={previewScheme} />
           )}
         </div>
       </section>

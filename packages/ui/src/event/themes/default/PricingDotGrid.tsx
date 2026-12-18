@@ -1,9 +1,9 @@
 "use client";
 
 import { useRef, type CSSProperties } from "react";
-import type { ItemType } from "@dance-engine/schemas/bundle";
-import { arrangeItems, cellId, type PricingTable } from "../pricingTable/pricingTable";
-import { ItemPopover, itemCellState, useItemPopover, type CellState } from "./pricingGridItem";
+import type { GridItem, PricingGridProps } from "../../buildTicketOptions";
+import { arrangeItems, cellId } from "../../../pricingTable/pricingTable";
+import { ItemPopover, useItemPopover } from "./ItemPopover";
 
 /**
  * The event's pricing table with a dot for each item instead of a card: the same rows and columns
@@ -16,11 +16,7 @@ import { ItemPopover, itemCellState, useItemPopover, type CellState } from "./pr
 export default function PricingDotGrid({
   table,
   items,
-  ...cellState
-}: CellState & {
-  table: PricingTable;
-  items: ItemType[];
-}) {
+}: PricingGridProps) {
   const columns = table.columns ?? [];
   const rows = table.rows ?? [];
   const { cells, unplaced, misplaced } = arrangeItems(table, items);
@@ -81,7 +77,7 @@ export default function PricingDotGrid({
               {columns.map((column) => (
                 <div key={column.key} role="cell" className="flex min-h-10 flex-wrap items-center justify-center gap-2 py-1">
                   {cellItems(column.key, row.key).map((item) => (
-                    <ItemDot key={item.ksuid} item={item} {...cellState} />
+                    <ItemDot key={item.ksuid} item={item} />
                   ))}
                 </div>
               ))}
@@ -103,7 +99,7 @@ export default function PricingDotGrid({
           <ul className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {extras.map((item) => (
               <li key={item.ksuid} className="flex items-center gap-3 text-sm font-semibold" style={{ color: "var(--area-page-text)" }}>
-                <ItemDot item={item} {...cellState} />
+                <ItemDot item={item} />
                 {item.name}
               </li>
             ))}
@@ -148,8 +144,8 @@ const availableStyle: CSSProperties = {
   outline: "2px solid var(--area-card-border)",
 };
 
-function ItemDot({ item, ...state }: CellState & { item: ItemType }) {
-  const { isRequested, isIncluded, isPreviewed, soldOut, canToggle, status, hint } = itemCellState(item, state);
+function ItemDot({ item }: { item: GridItem }) {
+  const { isRequested, isIncluded, isPreviewed, soldOut, canToggle, status, hint } = item;
   const description = item.description?.trim();
   const info = useItemPopover();
   // Phones have no hover, so a tap both picks the item and shows what it is.
@@ -167,7 +163,7 @@ function ItemDot({ item, ...state }: CellState & { item: ItemType }) {
         onFocus={(e) => info.show(e.currentTarget)}
         onBlur={info.hide}
         onClick={(e) => {
-          if (canToggle) state.onToggleItem(item);
+          if (canToggle) item.onClick();
           if (tapped.current) info.toggle(e.currentTarget);
         }}
         aria-disabled={!canToggle}

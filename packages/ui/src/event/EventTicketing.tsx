@@ -12,18 +12,16 @@ import {
   getPriceInCents,
   getPriceName,
   getStripePriceId,
-  isPassOnlyPricingTable,
   PriceTier,
 } from "./lib/eventPricing";
 import EventCheckoutSection from "./EventCheckoutSection";
 import type { DiscountPreview } from "./lib/discount";
-import EventTicketOptionsSection from "./EventTicketOptionsSection";
+import { useState } from "react";
+import { buildTicketOptions } from "./buildTicketOptions";
+import { defaultEventTheme } from "./themes/default";
+import type { EventThemeComponents } from "./themes";
 
-type CheckoutLineItem = (ItemType | BundleTypeExtended) & {
-  checkout_price?: number;
-  checkout_price_id?: string;
-  checkout_price_name?: string;
-};
+import type { CheckoutLineItem } from "./lib/orderSummary";
 
 const getHighlightBundleKsuid = (event: EventModelType) => {
   const metaBundleKsuid = event.meta?.highlight_bundle_ksuid;
@@ -45,23 +43,18 @@ const buildCheckoutItem = <T extends ItemType | BundleTypeExtended>(
   checkout_price_name: getPriceName(item, pricingTier),
 });
 
-function EventTicketingContent({
-  event,
-  org,
-  hasTicketItems,
-  isFutureEvent,
-  salesDisabled = false,
-  discountCode,
-  discount,
-}: {
+type Props = {
   event: EventModelType;
   org: OrganisationType;
   hasTicketItems: boolean;
-  isFutureEvent: boolean;
   salesDisabled?: boolean;
   discountCode?: string;
   discount?: DiscountPreview;
-}) {
+  components?: EventThemeComponents;
+};
+
+function useEventTicketing(event: EventModelType, discount?: DiscountPreview) {
+  const [previewBundleKsuid, setPreview] = useState<string | null>(null);
   const { selected, included, requested, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier } = usePassSelectorActions();
 
@@ -126,80 +119,94 @@ function EventTicketingContent({
   const savings = Math.max(0, directPriceTotal - checkoutTotal);
   const highlightedPassLabel = highlightBundle?.name || "Tickets";
 
-  const checkout = (compact: boolean) => (
-    <EventCheckoutSection
-      org={org}
-      lineItems={lineItems}
-      checkoutTotal={checkoutTotal}
-      savings={savings}
-      highlightedPassLabel={highlightedPassLabel}
-      salesDisabled={salesDisabled}
-      discountCode={discountCode}
-      discount={discount}
-      compact={compact}
-    />
-  );
-  // Pass-only events show the order summary under the dot grid, beside the passes.
-  const passOnly = isPassOnlyPricingTable(event.pricing_table, items);
-
-  return hasTicketItems ? (
-    <div className="space-y-8">
-      <EventTicketOptionsSection
-        event={event}
-        orderedBundles={orderedBundles}
-        items={items}
-        highlightBundleKsuid={highlightBundleKsuid}
-        selectedBundleIds={selectedBundleIds}
-        selectedItemIds={selectedItemIds}
-        includedItemIds={includedItemIds}
-        requestedItemIds={requestedItemIds}
-        pricingTier={pricingTier}
-        onToggleBundle={(bundle: BundleTypeExtended) =>
-          toggleBundle(bundle, event.items || {})
-        }
-        onToggleItem={toggleItem}
-        onTogglePricingTier={() =>
-          setPricingTier(pricingTier === "student" ? "standard" : "student")
-        }
-        discount={discount}
-        checkout={passOnly ? checkout(true) : undefined}
-      />
-
-      {passOnly ? null : checkout(false)}
-    </div>
-  ) : null
+  const options = buildTicketOptions({
+    event,
+    orderedBundles,
+    items,
+    highlightBundleKsuid,
+    selectedBundleIds,
+    selectedItemIds,
+    includedItemIds,
+    requestedItemIds,
+    pricingTier,
+    previewBundleKsuid,
+    onToggleBundle: (bundle) => toggleBundle(bundle, event.items || {}),
+    onToggleItem: toggleItem,
+    onTogglePricingTier: () =>
+      setPricingTier(pricingTier === "student" ? "standard" : "student"),
+    discount,
+  });
+  return {
+    options,
+    setPreview,
+    order: { lineItems, checkoutTotal, savings, highlightedPassLabel },
+  };
 }
 
-export default function EventTicketing({
+function EventTicketingContent({
   event,
   org,
-  hasTicketItems,
-  isFutureEvent,
-  salesDisabled = false,
+  components = defaultEventTheme,
+  salesDisabled,
   discountCode,
   discount,
-}: {
-  event: EventModelType;
-  org: OrganisationType;
-  hasTicketItems: boolean;
-  isFutureEvent: boolean;
-  /** Tickets can be picked but not bought (the event page was opened with ?preview). */
-  salesDisabled?: boolean;
-  /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
-  discountCode?: string;
-  discount?: DiscountPreview;
-}) {
+}: Props) {
+  const { options, setPreview, order } = useEventTicketing(event, discount);
+  const {
+    TicketingLayout,
+    TicketCard,
+    PricingTierSelector,
+    OrderSummary,
+    PricingDotGrid,
+    PricingCardGrid,
+  } = components;
+  const {
+    grid,
+    passOnly,
+    tier,
+    passes,
+    singles,
+    hasBundleCards,
+    bundleFallbackAsCards,
+    highlightBundleKsuid,
+  } = options;
+  const Grid = passOnly ? PricingDotGrid : PricingCardGrid;
   return (
-    <PassSelectorProvider event={event} org={org}>
-      <EventTicketingContent
-        event={event}
-        org={org}
-        hasTicketItems={hasTicketItems}
-        isFutureEvent={isFutureEvent}
-        salesDisabled={salesDisabled}
-        discountCode={discountCode}
-        discount={discount}
-      />
+    <TicketingLayout
+      {...{
+        passOnly,
+        hasBundleCards,
+        bundleFallbackAsCards,
+        highlightBundleKsuid,
+      }}
+      tier={tier && <PricingTierSelector {...tier} />}
+      passes={passes.map(({ id, saving, ...props }) => ({
+        id,
+        saving,
+        highlighted: props.highlighted,
+        card: <TicketCard {...props} />,
+        preview: (active) => setPreview(active ? id : null),
+      }))}
+      singles={singles.map(({ id, ...props }) => (
+        <TicketCard key={id} {...props} />
+      ))}
+      pricingTable={grid && <Grid {...grid} />}
+      checkout={
+        <EventCheckoutSection
+          {...order}
+          {...{ OrderSummary, org, salesDisabled, discountCode, discount }}
+          compact={passOnly}
+        />
+      }
+    />
+  );
+}
+
+export default function EventTicketing(props: Props) {
+  if (!props.hasTicketItems) return null;
+  return (
+    <PassSelectorProvider event={props.event} org={props.org}>
+      <EventTicketingContent {...props} />
     </PassSelectorProvider>
   );
 }

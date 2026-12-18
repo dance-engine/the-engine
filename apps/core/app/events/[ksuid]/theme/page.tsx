@@ -12,7 +12,7 @@ export default async function EventThemePage({
       <div className="w-full">
         <h1 className="mb-2 text-2xl font-bold">Event Theme</h1>
         <p className="mb-6 text-sm text-gray-600 dark:text-dark-secondary">
-          Set colours and CSS variables for this event page.
+          Choose the layout, colours and custom CSS for this event page.
         </p>
       </div>
       <EventThemePageClient ksuid={ksuid} />

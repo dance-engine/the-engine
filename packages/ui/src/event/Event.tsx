@@ -1,12 +1,15 @@
 "use client";
 
 import useSWR from "swr";
-import dynamic from "next/dynamic";
 import NextLink from "next/link";
 import type { CSSProperties } from "react";
-import { format } from "date-fns";
 import { Node, generateHTML, type JSONContent } from "@tiptap/core";
-import { createEvent, EventModelType, getEventLink, getExternalDestination } from "@dance-engine/schemas/events";
+import {
+  createEvent,
+  EventModelType,
+  getEventLink,
+  getExternalDestination,
+} from "@dance-engine/schemas/events";
 import type { ItemType } from "@dance-engine/schemas/bundle";
 import { isPassOnlyPricingTable } from "./lib/eventPricing";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
@@ -17,25 +20,11 @@ import {
   RICH_TEXT_ALLOWED_NODE_TYPES,
   richTextRenderExtensions,
 } from "../richText";
-import EventHeroBanner from "./EventHeroBanner";
-import EventFactsPanel from "./EventFactsPanel";
+import { getHero } from "./EventHeroBanner";
+import { getFacts } from "./getFacts";
 import EventTicketing from "./EventTicketing";
-import EventExternalTickets from "./EventExternalTickets";
-import MediaFilmStrip from "./MediaFilmStrip";
-// import EventFooter from "./EventFooter";
+import { resolveEventTheme, resolveEventThemeName } from "./themes";
 import DevThemeDebug from "./DevThemeDebug";
-
-const MapDisplay = dynamic(() => import("../Map"), {
-  loading: () => (
-    <p
-      className="flex h-[320px] items-center justify-center text-sm"
-      style={{ color: "var(--area-page-muted)" }}
-    >
-      Map loading
-    </p>
-  ),
-  ssr: false,
-});
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -147,11 +136,14 @@ const sanitizeMarks = (marks?: RichTextMark[]) => {
     .filter(Boolean);
 
   return sanitized.length > 0
-    ? (sanitized as Array<{ type: string; attrs?: Record<string, unknown> }> )
+    ? (sanitized as Array<{ type: string; attrs?: Record<string, unknown> }>)
     : undefined;
 };
 
-const sanitizeNode = (node: RichTextNodeRaw, parentType?: string): JSONContent[] => {
+const sanitizeNode = (
+  node: RichTextNodeRaw,
+  parentType?: string,
+): JSONContent[] => {
   const nodeType = typeof node?.type === "string" ? node.type : undefined;
   const sanitizedContent = Array.isArray(node?.content)
     ? node.content.flatMap((child) => sanitizeNode(child, nodeType))
@@ -198,7 +190,9 @@ const sanitizeNode = (node: RichTextNodeRaw, parentType?: string): JSONContent[]
 
   if (nodeType === "heading") {
     const level =
-      typeof node.attrs?.level === "number" && node.attrs.level >= 1 && node.attrs.level <= 6
+      typeof node.attrs?.level === "number" &&
+      node.attrs.level >= 1 &&
+      node.attrs.level <= 6
         ? node.attrs.level
         : 2;
     sanitizedNode.attrs = { level };
@@ -226,7 +220,10 @@ const safeGenerateEventDescriptionHtml = (description?: string) => {
     const sanitizedDoc: JSONContent =
       rootNode?.type === "doc" ? rootNode : { type: "doc", content: [] };
 
-    return generateHTML(sanitizedDoc, [...richTextRenderExtensions, UnsupportedBlock]);
+    return generateHTML(sanitizedDoc, [
+      ...richTextRenderExtensions,
+      UnsupportedBlock,
+    ]);
   } catch {
     return "";
   }
@@ -286,12 +283,14 @@ const isTbcDateValue = (value?: string): boolean =>
 export default function Event({
   org,
   eventKsuid,
+  siteTheme,
   preview = false,
   discountCode,
   discount,
 }: {
   org: OrganisationType;
   eventKsuid: string;
+  siteTheme?: string;
   /** Also load the event while it is still a draft (the page was opened with ?preview). */
   preview?: boolean;
   /** Promotion code from the page URL (?code=). The URL is the source of truth:
@@ -301,14 +300,7 @@ export default function Event({
   discount?: DiscountPreview;
 }) {
   const eventApiUrl = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${org.organisation}/events/${eventKsuid}${preview ? "?preview" : ""}`;
-  const {
-    data: eventData,
-    isLoading,
-    error,
-  } = useSWR(
-    eventApiUrl,
-    fetcher,
-  );
+  const { data: eventData, isLoading, error } = useSWR(eventApiUrl, fetcher);
 
   if (isLoading || !eventKsuid) {
     return (
@@ -347,10 +339,7 @@ export default function Event({
     return (
       <div className="px-4 py-16" style={{ color: "var(--area-page-text)" }}>
         <h1 className="text-xl font-semibold">Event Missing?</h1>
-        <p
-          className="mt-3 text-sm"
-          style={{ color: "var(--area-page-muted)" }}
-        >
+        <p className="mt-3 text-sm" style={{ color: "var(--area-page-muted)" }}>
           No event was found for this URL. Try the{" "}
           <NextLink className="underline cursor-pointer" href="/">
             main site
@@ -362,6 +351,22 @@ export default function Event({
   }
 
   const event = createEvent(eventData.event);
+  const name = resolveEventThemeName(
+    org.organisation,
+    event.theme?.presentation_theme,
+    siteTheme,
+  );
+  const components = resolveEventTheme(name);
+  const {
+    PageLayout,
+    Hero,
+    FactsPanel,
+    Gallery,
+    Concluded,
+    Description,
+    Venue,
+    ExternalTickets,
+  } = components;
   const organisationTheme = getEventTheme(org, event.theme);
   const isDateTbc = isTbcDateValue(event.starts_at);
   const startDate = parseEventDate(event.starts_at);
@@ -371,7 +376,8 @@ export default function Event({
   const eventDescription = safeGenerateEventDescriptionHtml(event.description);
   const debugEventState = process.env.NEXT_PUBLIC_EVENT_DEBUG === "true";
   const previousEventKsuid =
-    typeof event.previous_event_ksuid === "string" && event.previous_event_ksuid.trim().length > 0
+    typeof event.previous_event_ksuid === "string" &&
+    event.previous_event_ksuid.trim().length > 0
       ? event.previous_event_ksuid
       : undefined;
   const now = new Date();
@@ -381,15 +387,27 @@ export default function Event({
   // across environments and make ends_at appear earlier than starts_at.
   // Fail open for inconsistent ranges to avoid false "Event Concluded" states.
   const hasInconsistentDateRange =
-    Boolean(startDate) && Boolean(endDate) && Boolean(endDate && startDate && endDate < startDate);
+    Boolean(startDate) &&
+    Boolean(endDate) &&
+    Boolean(endDate && startDate && endDate < startDate);
   const effectiveEndDate = hasInconsistentDateRange ? undefined : endDate;
-  const hasEventPassed = isDateTbc ? false : effectiveEndDate ? effectiveEndDate <= now : false;
-  const hasTicketItems = Object.values(event.items || {}).some((item) => Boolean(item));
+  const hasEventPassed = isDateTbc
+    ? false
+    : effectiveEndDate
+      ? effectiveEndDate <= now
+      : false;
+  const hasTicketItems = Object.values(event.items || {}).some((item) =>
+    Boolean(item),
+  );
   // "External Sales Platform" events: tickets are bought on another site, not through our checkout.
   const externalTicketsHref = getEventLink(event).ticketsHref;
   const isFutureEvent = isDateTbc ? false : startDate ? startDate > now : false;
-  const canBook = !isDateTbc && (hasTicketItems || Boolean(externalTicketsHref)) && !hasEventPassed;
-  const showWaitlistCta = !externalTicketsHref && (isDateTbc || (!hasTicketItems && isFutureEvent));
+  const canBook =
+    !isDateTbc &&
+    (hasTicketItems || Boolean(externalTicketsHref)) &&
+    !hasEventPassed;
+  const showWaitlistCta =
+    !externalTicketsHref && (isDateTbc || (!hasTicketItems && isFutureEvent));
   // const hasEventPassed = false;
 
   if (debugEventState && typeof window !== "undefined") {
@@ -408,21 +426,30 @@ export default function Event({
       hasEventPassed,
     });
   }
-  
-  // Passes beside a dot grid (see EventTicketOptionsSection) need a little more room than the usual page.
+
+  // Passes beside a dot grid (see TicketingLayout) need a little more room than the usual page.
   const wideLayout = isPassOnlyPricingTable(
     event.pricing_table,
-    Object.values(event.items || {}).filter((item): item is ItemType => Boolean(item)),
+    Object.values(event.items || {}).filter((item): item is ItemType =>
+      Boolean(item),
+    ),
   );
 
   return (
     <div
       className="w-full"
       id="event-page"
-      style={{ "--event-page-width": wideLayout ? "88rem" : "80rem" } as CSSProperties}
+      data-event-theme={name}
+      style={
+        {
+          "--event-page-width": wideLayout ? "88rem" : "80rem",
+        } as CSSProperties
+      }
     >
-      {/* <div>{JSON.stringify(event, null, 2)}</div> */}
-      <style data-theme-preview-event={organisationTheme.previewEventTheme} dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
+      <style
+        data-theme-preview-event={organisationTheme.previewEventTheme}
+        dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }}
+      />
       <div
         className="min-h-screen"
         style={{
@@ -433,221 +460,62 @@ export default function Event({
         {process.env.NODE_ENV === "development" ? (
           <DevThemeDebug theme={organisationTheme} />
         ) : null}
-        <EventHeroBanner event={event} org={org} theme={organisationTheme} />
-        <EventFactsPanel
-          event={event}
-          highlightedPassLabel={highlightPassLabel}
-          showBookingCta={canBook}
-          bookingTargetId="ticket-options"
-          showWaitlistCta={showWaitlistCta}
-        />
-
-        {previousEventKsuid ? (
-          <div className="mt-10 w-full p-0 ">
-            <div className=" inset-0 z-10 opacity-50 mx-auto max-w-[var(--event-page-width,80rem)]">
-              <h2 className=" inline text-lg font-bold z-40 bg-(--area-section-alt) text-(--area-section-alt-text) rounded px-4 pt-2 pb-4">Our last event</h2>
-            </div>
-
-            <MediaFilmStrip
-              orgSlug={org.organisation}
-              previousEventKsuid={previousEventKsuid}
+        <PageLayout
+          hero={<Hero {...getHero({ event, org, theme: organisationTheme })} />}
+          facts={
+            <FactsPanel
+              {...getFacts(event)}
+              highlightedPassLabel={highlightPassLabel}
+              showBookingCta={canBook}
+              bookingTargetId="ticket-options"
+              showWaitlistCta={showWaitlistCta}
             />
-            <div className="py-0 -z-10 opacity-50 mx-auto max-w-[var(--event-page-width,80rem)]">
-              <NextLink
-                href={`/events/${previousEventKsuid}/media`}
-                className="inline-block text-lg font-bold z-40 bg-(--area-section-alt) text-(--area-section-alt-text) rounded-b px-4 py-2 m-0"
-              >
-                View all previous event photos
-              </NextLink>
-            </div>
-          </div>
-        ) : null}
-
-        <main className="mx-auto mt-10 w-full max-w-[var(--event-page-width,80rem)] px-4 pb-16 sm:px-6 lg:px-8">
-          {hasEventPassed ? (
-            <div className="w-full max-w-4xl px-4 py-12 mx-auto">
-              <div
-                className="text-center rounded-xl"
-                style={{
-                  background: "var(--area-section-main)",
-                  color: "var(--area-section-main-text)",
-                  padding: "2.5rem 2rem"
-                }}
-              >
-                <h1 className="text-4xl font-bold mb-4">
-                  Event Concluded
-                </h1>
-                <p className="text-lg mb-8" style={{ color: "var(--area-section-main-muted)" }}>
-                  This event has already taken place. Check out photos from the event below.
-                </p>
-                <NextLink
-                  href={`/events/${eventKsuid}/media`}
-                  className="inline-block px-8 py-3 font-semibold rounded-lg transition-colors mb-12"
-                  style={{
-                    background: "var(--brand-primary)",
-                    color: "var(--brand-primary-text)",
-                  }}
-                >
-                  View Event Photos
-                </NextLink>
-              </div>
-            </div>
-          ) : (
-            <>
-              {externalTicketsHref ? (
-                <EventExternalTickets
-                  ticketsHref={externalTicketsHref}
-                  destination={getExternalDestination(event)}
-                  label={event.external_cta_label}
-                />
-              ) : (
-                <EventTicketing
-                  event={event}
-                  org={org}
-                  hasTicketItems={hasTicketItems}
-                  isFutureEvent={isFutureEvent}
-                  salesDisabled={preview}
-                  discountCode={discountCode}
-                  discount={discount}
-                />
-              )}
-              <section className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-                <div
-                  className="p-6"
-                  style={{ color: "var(--area-page-text)" }}
-                >
-                  <p
-                    className="text-xs font-semibold uppercase tracking-[0.28em]"
-                    style={{ color: "var(--area-page-muted)" }}
-                  >
-                    About this event
-                  </p>
-                  <h2 className="mt-2 text-3xl font-black tracking-tight">
-                    What you&apos;re booking
-                  </h2>
-                  <div
-                    className="prose mt-6 max-w-none prose-headings:font-black prose-li:mb-0 [&_li_p]:my-1 [&_mark]:bg-[var(--brand-accent)] [&_mark]:text-[var(--brand-accent-text)]"
-                    style={
-                      {
-                        color: "var(--area-page-text)",
-                        "--tw-prose-body": "var(--area-page-text)",
-                        "--tw-prose-headings": "var(--area-page-text)",
-                        "--tw-prose-links": "var(--brand-primary-on-page)",
-                        "--tw-prose-bold": "var(--area-page-text)",
-                        "--tw-prose-bullets": "var(--brand-accent-on-page)",
-                        "--tw-prose-counters": "var(--area-page-muted)",
-                      } as CSSProperties
-                    }
-                    dangerouslySetInnerHTML={{ __html: eventDescription }}
-                  />
-                  <div className="mt-8 px-5 py-4">
-                    <p
-                      className="text-xs font-semibold uppercase tracking-[0.24em]"
-                      style={{ color: "var(--area-page-muted)" }}
-                    >
-                      Schedule
-                    </p>
-                    <p className="mt-2 text-lg font-semibold">
-                      {isDateTbc
-                        ? "TBC"
-                        : startDate
-                        ? format(startDate, "EEEE d MMMM yyyy, h:mmaaa")
-                        : "Date TBC"}
-                    </p>
-                    {isDateTbc ? (
-                      <p
-                        className="text-sm"
-                        style={{ color: "var(--area-page-muted)" }}
-                      >
-                        Ends TBC
-                      </p>
-                    ) : endDate ? (
-                      <p
-                        className="text-sm"
-                        style={{ color: "var(--area-page-muted)" }}
-                      >
-                        Ends {format(endDate, "h:mmaaa")}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div
-                  className="p-3"
-                  style={{ color: "var(--area-page-text)" }}
-                >
-                  <div className="px-3 pb-5">
-                    <p
-                      className="text-xs font-semibold uppercase tracking-[0.24em]"
-                      style={{ color: "var(--area-page-muted)" }}
-                    >
-                      Venue
-                    </p>
-                    <p className="mt-2 text-2xl font-black tracking-tight">
-                      {event.location?.name || "Venue TBC"}
-                    </p>
-                    {event.location?.address ? (
-                      <p
-                        className="mt-2 whitespace-pre-line text-sm leading-6"
-                        style={{ color: "var(--area-page-muted)" }}
-                      >
-                        {event.location.address}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  {typeof event.location?.lat === "number" &&
-                  typeof event.location?.lng === "number" ? (
-                    process.env.NODE_ENV === "development" ? (
-                      <div
-                        className="flex h-[320px] w-full items-center justify-center rounded-md border text-sm font-medium"
-                        style={{
-                          background: "#fff",
-                          borderColor: "var(--area-page-muted)",
-                          color: "var(--area-page-muted)",
-                        }}
-                      >
-                        Map Placeholder (lat: {event.location.lat}, lng: {event.location.lng})
-                      </div>
-                    ) : (
-                      <MapDisplay lat={event.location.lat} lng={event.location.lng} />
-                    )
-                  ) : (
-                    <div
-                      className="flex h-[320px] items-center justify-center text-sm"
-                      style={{ color: "var(--area-page-muted)" }}
-                    >
-                      Venue map unavailable
-                    </div>
-                  )}
-
-                  <div className="px-3 pt-5">
-                    {directionsHref ? (
-                      <a
-                        href={directionsHref}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="cursor-pointer text-sm font-semibold underline underline-offset-4"
-                        style={{ color: "var(--brand-primary-on-page)" }}
-                      >
-                        Get directions
-                      </a>
-                    ) : (
-                      <p
-                        className="text-sm"
-                        style={{ color: "var(--area-page-muted)" }}
-                      >
-                        Directions will appear once a venue location is available.
-                      </p>
-                    )}
-                  </div>
-                </div>
-              </section>
-            </>
-          )}
-        </main>
-
-        {/* <EventFooter org={org} theme={organisationTheme} /> */}
+          }
+          gallery={
+            previousEventKsuid ? (
+              <Gallery
+                orgSlug={org.organisation}
+                previousEventKsuid={previousEventKsuid}
+              />
+            ) : null
+          }
+          booking={
+            hasEventPassed ? (
+              <Concluded eventKsuid={eventKsuid} />
+            ) : externalTicketsHref ? (
+              <ExternalTickets
+                ticketsHref={externalTicketsHref}
+                destination={getExternalDestination(event)}
+                label={event.external_cta_label}
+              />
+            ) : (
+              <EventTicketing
+                event={event}
+                org={org}
+                hasTicketItems={hasTicketItems}
+                components={components}
+                salesDisabled={preview}
+                discountCode={discountCode}
+                discount={discount}
+              />
+            )
+          }
+          description={
+            hasEventPassed ? null : (
+              <Description
+                {...{ eventDescription, startDate, endDate, isDateTbc }}
+              />
+            )
+          }
+          venue={
+            hasEventPassed ? null : (
+              <Venue
+                location={event.location}
+                directionsHref={directionsHref}
+              />
+            )
+          }
+        />
       </div>
     </div>
   );

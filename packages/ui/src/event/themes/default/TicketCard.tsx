@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { SparklesIcon } from "./Icons";
+import { SparklesIcon } from "../../Icons";
 
 
 /** The card colour made deeper in oklch: lower lightness, a touch more chroma, the same hue. */

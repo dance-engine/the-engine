@@ -1,4 +1,4 @@
-import { TicketIcon } from "./Icons";
+import { TicketIcon } from "../../Icons";
 
 const siteName = (url: string) => {
   try {

@@ -1,8 +1,8 @@
 "use client";
 
-import type { ItemType } from "@dance-engine/schemas/bundle";
-import { arrangeItems, cellId, type PricingTable } from "../pricingTable/pricingTable";
-import { ItemPopover, itemCellState, useItemPopover, type CellState } from "./pricingGridItem";
+import type { GridItem, PricingGridProps } from "../../buildTicketOptions";
+import { arrangeItems, cellId } from "../../../pricingTable/pricingTable";
+import { ItemPopover, useItemPopover } from "./ItemPopover";
 
 /**
  * The event's items laid out in its pricing table: e.g. days across the top and classes, workshops and
@@ -16,11 +16,7 @@ import { ItemPopover, itemCellState, useItemPopover, type CellState } from "./pr
 export default function PricingCardGrid({
   table,
   items,
-  ...cellState
-}: CellState & {
-  table: PricingTable;
-  items: ItemType[];
-}) {
+}: PricingGridProps) {
   const columns = table.columns ?? [];
   const rows = table.rows ?? [];
   const { cells, unplaced, misplaced } = arrangeItems(table, items);
@@ -63,7 +59,7 @@ export default function PricingCardGrid({
               </div>
               {columns.map((column) => (
                 <div key={column.key} role="cell" className="min-w-0">
-                  <CellItems items={cellItems(column.key, row.key)} {...cellState} />
+                  <CellItems items={cellItems(column.key, row.key)} />
                 </div>
               ))}
             </div>
@@ -91,7 +87,7 @@ export default function PricingCardGrid({
                       {row.title}
                     </p>
                     <div className="mt-1.5">
-                      <CellItems items={cellItems(column.key, row.key)} columns {...cellState} />
+                      <CellItems items={cellItems(column.key, row.key)} columns />
                     </div>
                   </div>
                 ))}
@@ -111,7 +107,7 @@ export default function PricingCardGrid({
           </h4>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
             {extras.map((item) => (
-              <CellItem key={item.ksuid} item={item} {...cellState} />
+              <CellItem key={item.ksuid} item={item} />
             ))}
           </div>
         </section>
@@ -121,7 +117,7 @@ export default function PricingCardGrid({
 }
 
 /** A cell's cards, stacked; on phones (`columns`) two to a row. An empty cell is a faint dashed slot. */
-function CellItems({ items, columns = false, ...state }: CellState & { items: ItemType[]; columns?: boolean }) {
+function CellItems({ items, columns = false }: { items: GridItem[]; columns?: boolean }) {
   if (!items.length) {
     return (
       <div
@@ -135,15 +131,15 @@ function CellItems({ items, columns = false, ...state }: CellState & { items: It
     <ul className={columns ? "grid gap-2 sm:grid-cols-2" : "space-y-2"}>
       {items.map((item) => (
         <li key={item.ksuid}>
-          <CellItem item={item} {...state} />
+          <CellItem item={item} />
         </li>
       ))}
     </ul>
   );
 }
 
-function CellItem({ item, ...state }: CellState & { item: ItemType }) {
-  const { isRequested, isIncluded, isPreviewed, soldOut, passOnly, canToggle, status, hint, note } = itemCellState(item, state, { showValue: true });
+function CellItem({ item }: { item: GridItem }) {
+  const { isRequested, isIncluded, isPreviewed, soldOut, passOnly, canToggle, status, hint, note } = item;
   const description = item.description?.trim();
   const info = useItemPopover();
   const showDescription = (target: HTMLElement) => {
@@ -166,7 +162,7 @@ function CellItem({ item, ...state }: CellState & { item: ItemType }) {
       onFocus={(e) => showDescription(e.currentTarget)}
       onBlur={info.hide}
       aria-describedby={description || hint || note ? info.id : undefined}
-      onClick={() => canToggle && state.onToggleItem(item)}
+      onClick={() => canToggle && item.onClick()}
       disabled={!canToggle}
       aria-pressed={canToggle ? isRequested : undefined}
       className={`flex w-full items-start justify-between gap-3 rounded-lg px-3 py-2 text-left text-sm shadow-sm transition ${

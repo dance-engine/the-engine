@@ -4,6 +4,7 @@ import { locationSchema } from "./locationSchema.js";
 import { ItemType, BundleTypeExtended } from "./bundleSchema.js";
 
 export const eventThemeSchema = z.object({
+  presentation_theme: z.string().optional(),
   inherit_organisation_theme: z.boolean().optional(),
   css_vars: z.string().optional(),
   colour_primary: z.string().optional(),

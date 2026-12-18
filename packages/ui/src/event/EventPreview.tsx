@@ -1,14 +1,14 @@
 "use client";
 
-import { format } from "date-fns";
 import { generateHTML } from "@tiptap/core";
-import type { CSSProperties } from "react";
+import { resolveEventTheme } from "./themes";
+import type { EventThemeName } from "./themes/names";
 import { EventModelType } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
 import { richTextRenderExtensions } from "../richText";
-import EventFactsPanel from "./EventFactsPanel";
+import { getFacts } from "./getFacts";
 import EventFooter from "./EventFooter";
-import EventHeroBanner from "./EventHeroBanner";
+import { getHero } from "./EventHeroBanner";
 import EventTicketing from "./EventTicketing";
 import { getOrganisationTheme } from "./lib/organisationTheme";
 import type { ThemeFields } from "../theme/palette";
@@ -154,11 +154,15 @@ const getHighlightBundleLabel = (event: EventModelType) => {
 
 export default function EventPreview({
   theme,
+  layout = "default",
   mode,
 }: {
   theme: ThemeFields;
+  layout?: EventThemeName;
   mode: "light" | "dark";
 }) {
+  const components = resolveEventTheme(layout);
+  const {PageLayout, Hero, FactsPanel, Description, Venue} = components;
   const org = getPreviewOrg(theme);
   const organisationTheme = getOrganisationTheme(org);
   const scopedCss = getScopedThemeCss(organisationTheme.cssText);
@@ -166,7 +170,7 @@ export default function EventPreview({
   const startDate = event.starts_at ? new Date(event.starts_at) : undefined;
   const endDate = event.ends_at ? new Date(event.ends_at) : undefined;
   const hasTicketItems = Object.values(event.items || {}).some((item) => Boolean(item));
-  const isFutureEvent = startDate ? startDate > new Date() : false;
+
   const highlightPassLabel = getHighlightBundleLabel(event);
   const eventDescription = event.description
     ? generateHTML(JSON.parse(event.description), richTextRenderExtensions)
@@ -192,122 +196,14 @@ export default function EventPreview({
               color: "var(--area-page-text)",
             }}
           >
-            <EventHeroBanner
-              event={event}
-              org={org}
-              theme={organisationTheme}
+            <PageLayout
+              hero={<Hero {...getHero({event, org, theme: organisationTheme})} />}
+              facts={<FactsPanel {...getFacts(event)} highlightedPassLabel={highlightPassLabel} />}
+              gallery={null}
+              booking={<EventTicketing event={event} org={org} components={components} hasTicketItems={hasTicketItems} salesDisabled />}
+              description={<Description {...{eventDescription, startDate, endDate}} isDateTbc={false} />}
+              venue={<Venue location={event.location} />}
             />
-            <EventFactsPanel
-              event={event}
-              highlightedPassLabel={highlightPassLabel}
-            />
-
-            <main className="mx-auto mt-10 w-full max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
-              <EventTicketing
-                event={event}
-                org={org}
-                hasTicketItems={hasTicketItems}
-                isFutureEvent={isFutureEvent}
-              />
-
-              <section className="mt-8 grid gap-8 lg:grid-cols-[1.05fr_0.95fr]">
-                <div
-                  className="p-6"
-                  style={{ color: "var(--area-page-text)" }}
-                >
-                  <p
-                    className="text-xs font-semibold uppercase tracking-[0.28em]"
-                    style={{ color: "var(--area-page-muted)" }}
-                  >
-                    About this event
-                  </p>
-                  <h2 className="mt-2 text-3xl font-black tracking-tight">
-                    What you&apos;re booking
-                  </h2>
-                  <div
-                    className="prose mt-6 max-w-none prose-headings:font-black [&_mark]:bg-[var(--brand-accent)] [&_mark]:text-[var(--brand-accent-text)]"
-                    style={
-                      {
-                        color: "var(--area-page-text)",
-                        "--tw-prose-body": "var(--area-page-text)",
-                        "--tw-prose-headings": "var(--area-page-text)",
-                        "--tw-prose-links": "var(--brand-primary-on-page)",
-                        "--tw-prose-bold": "var(--area-page-text)",
-                        "--tw-prose-bullets": "var(--brand-accent-on-page)",
-                        "--tw-prose-counters": "var(--area-page-muted)",
-                      } as CSSProperties
-                    }
-                    dangerouslySetInnerHTML={{ __html: eventDescription }}
-                  />
-                  <div className="mt-8 px-5 py-4">
-                    <p
-                      className="text-xs font-semibold uppercase tracking-[0.24em]"
-                      style={{ color: "var(--area-page-muted)" }}
-                    >
-                      Schedule
-                    </p>
-                    <p className="mt-2 text-lg font-semibold">
-                      {startDate
-                        ? format(startDate, "EEEE d MMMM yyyy, h:mmaaa")
-                        : "Date TBC"}
-                    </p>
-                    {endDate ? (
-                      <p
-                        className="text-sm"
-                        style={{ color: "var(--area-page-muted)" }}
-                      >
-                        Ends {format(endDate, "h:mmaaa")}
-                      </p>
-                    ) : null}
-                  </div>
-                </div>
-
-                <div
-                  className="p-3"
-                  style={{ color: "var(--area-page-text)" }}
-                >
-                  <div className="px-3 pb-5">
-                    <p
-                      className="text-xs font-semibold uppercase tracking-[0.24em]"
-                      style={{ color: "var(--area-page-muted)" }}
-                    >
-                      Venue
-                    </p>
-                    <p className="mt-2 text-2xl font-black tracking-tight">
-                      {event.location?.name || "Venue TBC"}
-                    </p>
-                    {event.location?.address ? (
-                      <p
-                        className="mt-2 whitespace-pre-line text-sm leading-6"
-                        style={{ color: "var(--area-page-muted)" }}
-                      >
-                        {event.location.address}
-                      </p>
-                    ) : null}
-                  </div>
-
-                  <div
-                    className="flex h-[320px] items-center justify-center rounded-xl border"
-                    style={{
-                      color: "var(--area-page-muted)",
-                      borderColor: "var(--area-page-border)",
-                    }}
-                  >
-                    Map preview
-                  </div>
-
-                  <div className="px-3 pt-5">
-                    <p
-                      className="text-sm font-semibold underline underline-offset-4"
-                      style={{ color: "var(--brand-primary-on-page)" }}
-                    >
-                      Get directions
-                    </p>
-                  </div>
-                </div>
-              </section>
-            </main>
-
             <EventFooter org={org} theme={organisationTheme} />
           </div>
         </div>

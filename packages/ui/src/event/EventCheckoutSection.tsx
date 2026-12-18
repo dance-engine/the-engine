@@ -1,9 +1,10 @@
 "use client";
 
+import { useCheckoutPayment } from "./useCheckoutPayment";
 import NextLink from "next/link";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
 import { loadStripe } from "@stripe/stripe-js";
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, type FormEvent } from "react";
 import type { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import { type PriceTier } from "./lib/eventPricing";
@@ -73,19 +74,12 @@ export default function EventCheckoutSection({
     editingHolders,
     setEditingHolders,
   } = useTicketCart().details;
-  const [paymentStarted, setPaymentStarted] = useState(false);
-  const [clientSecret, setClientSecret] = useState<string | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const { paymentStarted, setPaymentStarted, session, setSession, loading, setLoading, error, setError, backToDetails } =
+    useCheckoutPayment();
+  const clientSecret = session?.clientSecret;
   const checkoutOptions = useMemo(() => (clientSecret ? { clientSecret } : null), [clientSecret]);
   const estimate = estimateDiscount(discount, lineItems);
   const total = estimate.kind === "saving" ? estimate.total : checkoutTotal;
-
-  const backToDetails = () => {
-    setPaymentStarted(false);
-    setClientSecret(null);
-    setError(null);
-  };
 
   const startCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -142,10 +136,10 @@ export default function EventCheckoutSection({
         );
       }
       const data = await response.json();
-      if (typeof data.clientSecret !== "string") {
-        throw new Error("The checkout session did not include a client secret.");
+      if (typeof data?.clientSecret !== "string" || typeof data.sessionId !== "string") {
+        throw new Error("Invalid checkout session. Please try again.");
       }
-      setClientSecret(data.clientSecret);
+      setSession({ sessionId: data.sessionId, clientSecret: data.clientSecret });
     } catch (caught) {
       setError(
         caught instanceof Error && caught.name !== "AbortError"
@@ -164,7 +158,15 @@ export default function EventCheckoutSection({
         {/* Each stage is a link to it: back to the tickets, back to the details form, or on to payment (the form's submit). */}
         <li>
           {backHref ? (
-            <NextLink href={backHref} className={stepLink}>
+            <NextLink
+              href={backHref}
+              className={stepLink}
+              onNavigate={(navigation) => {
+                if (!paymentStarted) return;
+                navigation.preventDefault();
+                void backToDetails(backHref);
+              }}
+            >
               ✓ Tickets
             </NextLink>
           ) : (
@@ -174,7 +176,7 @@ export default function EventCheckoutSection({
         <li aria-hidden>—</li>
         <li aria-current={!paymentStarted ? "step" : undefined} className={paymentStarted ? "" : "font-bold"}>
           {paymentStarted ? (
-            <button type="button" className={stepLink} onClick={backToDetails}>
+            <button type="button" className={stepLink} disabled={loading} onClick={() => backToDetails()}>
               ✓ Your details
             </button>
           ) : (
@@ -214,7 +216,7 @@ export default function EventCheckoutSection({
         </div>
         {paymentStarted ? (
           <div className="min-w-0">
-            {loading ? <p className="text-sm">Preparing secure payment form…</p> : null}
+            {loading ? <p className="text-sm">{session ? "Closing checkout…" : "Preparing secure payment form…"}</p> : null}
             {clientSecret && stripePromise && checkoutOptions ? (
               // Stripe paints the iframe in the theme's card colour (branding_settings), so it's a card: rounded like ours,
               // its left edge in line with the heading. From xl it's 992px, the narrowest at which Stripe keeps its two-column
@@ -234,7 +236,7 @@ export default function EventCheckoutSection({
               <button
                 type="button"
                 className="mt-4 text-sm font-semibold underline"
-                onClick={backToDetails}
+                onClick={() => backToDetails()}
               >
                 Back to details
               </button>

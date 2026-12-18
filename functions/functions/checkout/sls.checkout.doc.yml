@@ -26,9 +26,9 @@ endpoints:
         - statusCode: 500
           responseBody:
             description: Internal Server Error
-    Validate:
-      summary: "POST to validate checkout"
-      description: "Handle POST requests for public/{organisation}/checkout/validate"
+    Expire:
+      summary: "Expire a Checkout"
+      description: "Handle POST requests for expiring a checkout at public/{organisation}/checkout/expire"
       tags:
         - Checkout
       security:
@@ -41,20 +41,11 @@ endpoints:
       requestBody:
        description: "Description of the request body"
       requestModels:
-       application/json: "ValidateCheckoutOrderRequest" # models defined in serverless.models.yml in top level for now
+       application/json: "ExpireCheckoutRequest" # models defined in serverless.models.yml in top level for now
       methodResponses:
         - statusCode: 200
           responseBody:
             description: Success
-        - statusCode: 400
-          responseBody:
-            description: Invalid order or unavailable selection
-        - statusCode: 404
-          responseBody:
-            description: Event not found
-        - statusCode: 409
-          responseBody:
-            description: Insufficient capacity
         - statusCode: 405
           responseBody:
             description: Method Not Allowed

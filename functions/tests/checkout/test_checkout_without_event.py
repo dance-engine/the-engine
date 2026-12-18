@@ -330,3 +330,32 @@ def test_a_price_stored_as_text_is_refused(start, key, request_for):
     assert response["statusCode"] == 400
     assert "no valid published price" in _message(response)
     create.assert_not_called()
+
+
+# --- Going back from payment expires the open Stripe session ---
+
+@pytest.mark.parametrize("status, org, secret, expected", [
+    ("open", "demo", "secret", 200),
+    ("expired", "demo", "secret", 200),
+    ("complete", "demo", "secret", 409),
+    ("open", "other", "secret", 404),
+    ("open", "demo", "wrong", 403),
+])
+def test_expire_checkout(status, org, secret, expected):
+    session = {"status": status, "metadata": {"organisation": org}, "client_secret": "secret"}
+    event = {
+        "rawPath": "/public/demo/checkout/expire",
+        "pathParameters": {"organisation": "demo"},
+        "requestContext": {"http": {"method": "POST"}},
+        "body": json.dumps({"stripe_session_id": "cs_1", "stripe_client_secret": secret}),
+    }
+    with mock.patch.object(lambda_checkout, "get_organisation_settings", return_value=SimpleNamespace(account_id="acct_org")), \
+         mock.patch.object(lambda_checkout.stripe.checkout.Session, "retrieve", return_value=session), \
+         mock.patch.object(lambda_checkout.stripe.checkout.Session, "expire") as expire, \
+         mock.patch.object(lambda_checkout, "_event_capacity_mutation") as capacity:
+        assert lambda_checkout.lambda_handler(event, None)["statusCode"] == expected
+        if status == "open" and expected == 200:
+            expire.assert_called_once_with("cs_1", stripe_account="acct_org")
+        else:
+            expire.assert_not_called()
+        capacity.assert_not_called()

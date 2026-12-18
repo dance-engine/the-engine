@@ -5,7 +5,7 @@ from typing import Literal
 from pydantic import BaseModel, Field
 
 from _shared.included_items import included_item_sort_keys
-from _pydantic.models.checkout_models import ValidateCheckoutOrderRequest, CreateCheckoutRequest
+from _pydantic.models.checkout_models import CreateCheckoutRequest
 
 
 class OrderProduct(BaseModel):
@@ -173,7 +173,7 @@ def _require_checkout_account(table, organisation_slug: str) -> None:
 def build_order(
     table,
     organisation_slug: str,
-    request: ValidateCheckoutOrderRequest | CreateCheckoutRequest,
+    request: CreateCheckoutRequest,
 ) -> CheckoutOrder:
     """An event order, or a shop order when the request has shop items. The two can't be mixed."""
     shop_items = getattr(request, "items", None)
@@ -249,7 +249,7 @@ def build_shop_order(table, organisation_slug: str, request: CreateCheckoutReque
 def build_checkout_order(
     table,
     organisation_slug: str,
-    request: ValidateCheckoutOrderRequest | CreateCheckoutRequest,
+    request: CreateCheckoutRequest,
 ) -> CheckoutOrder:
     buyer, phone = _buyer(request)
 

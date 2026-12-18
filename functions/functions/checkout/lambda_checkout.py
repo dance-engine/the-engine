@@ -18,10 +18,10 @@ sys.path.append(os.path.dirname(__file__))
 from _shared.parser import parse_event
 from _shared.DecimalEncoder import DecimalEncoder
 from _shared.helpers import make_response, get_organisation_settings
-from _pydantic.models.checkout_models import CreateCheckoutRequest, CheckoutObjectPublic, LineItemObjectPublic, ValidateCheckoutOrderRequest
+from _pydantic.models.checkout_models import CreateCheckoutRequest, ExpireCheckoutRequest, CheckoutObjectPublic, LineItemObjectPublic
 from _pydantic.models.models_extended import EventModel, OrganisationModel
 from functions.checkout.capacity import event_capacity_mutation as _event_capacity_mutation, is_external_event as _is_external_event
-from functions.checkout.order import build_order, build_checkout_order, build_stripe_line_items, OrderValidationError, OrderNotFoundError, OrderConflictError
+from functions.checkout.order import build_order, build_stripe_line_items, OrderValidationError, OrderNotFoundError, OrderConflictError
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
 
 ## logger setup
@@ -512,33 +512,30 @@ def completed(stripe_event: dict):
         logger.error(traceback.format_exc())
         return make_response(500, {"message": "Internal server error.", "error": str(e)})
 
-def validate_order(parsed_event: dict, organisation_slug: str):
-    try:
-        request = ValidateCheckoutOrderRequest(**parsed_event)
-    except ValidationError:
-        return make_response(400, {"message": "Invalid checkout order."})
+def expire(validated_request: ExpireCheckoutRequest, organisation_slug: str, actor: str):
+    stripe.api_key = STRIPE_API_KEY
 
-    if not organisation_slug:
-        return make_response(400, {"message": "Organisation is required."})
+    organisation: OrganisationModel = get_organisation_settings(organisation_slug, db, OrganisationModel, ORG_TABLE_NAME_TEMPLATE)
+    account_id = organisation.account_id
 
-    try:
-        table = db.Table(ORG_TABLE_NAME_TEMPLATE.replace("org_name", organisation_slug))
-        order = build_checkout_order(table, organisation_slug, request)
-    except OrderNotFoundError as e:
-        return make_response(404, {"message": str(e)})
-    except OrderConflictError as e:
-        return make_response(409, {"message": str(e)})
-    except OrderValidationError as e:
-        return make_response(400, {"message": str(e)})
-    except Exception as e:
-        logger.error("Checkout validation failed: %s", type(e).__name__)
-        return make_response(500, {"message": "Unable to validate checkout."})
+    session_id = validated_request.stripe_session_id
 
-    return make_response(200, {
-        "ticket_count": len(order.tickets),
-        "subtotal": order.subtotal,
-        "platform_fee": order.platform_fee,
-    })
+    if not account_id or not session_id or not validated_request.stripe_client_secret:
+        return make_response(400, {"message": "Invalid checkout session."})
+
+    session = stripe.checkout.Session.retrieve(session_id, stripe_account=account_id)
+    if (session.get("metadata") or {}).get("organisation") != organisation_slug:
+        return make_response(404, {"message": "Checkout session not found."})
+    if session.get("status") == "complete":
+        return make_response(409, {"message": "Checkout already completed."})
+    if session.get("status") != "expired":
+        # Only the browser that received this embedded session may close it.
+        if session.get("client_secret") != validated_request.stripe_client_secret:
+            return make_response(403, {"message": "Invalid checkout session."})
+        stripe.checkout.Session.expire(session_id, stripe_account=account_id)
+
+    # Stripe's checkout.session.expired event handles the reservation.
+    return make_response(200, {"message": "Checkout expired."})
 
 
 def lambda_handler(event, context):
@@ -553,10 +550,12 @@ def lambda_handler(event, context):
 
         # POST /{organisation}/checkout/start
         if http_method == "POST":
-            if event.get("rawPath", "").rstrip("/").endswith("/checkout/validate"):
-                return validate_order(parsed_event, organisationSlug)
-            validated_request = CreateCheckoutRequest(**parsed_event)
-            return start(validated_request, organisationSlug, actor)
+            if event.get("rawPath", "").endswith("start"):
+                validated_request = CreateCheckoutRequest(**parsed_event)
+                return start(validated_request, organisationSlug, actor)
+            elif event.get("rawPath", "").endswith("expire"):
+                validated_request = ExpireCheckoutRequest(**parsed_event)
+                return expire(validated_request, organisationSlug, actor)
         else:
             return make_response(405, {"message": "Method not implemented."})
     except ValueError as e:

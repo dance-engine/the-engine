@@ -5,6 +5,8 @@ Branch `feature/checkout-experience-v3`, cut from `main` at `19c15736`, with
 This log records each change made where the two sides behaved differently, what was decided and why,
 so it can be summarised back to Connor.
 
+Connor's replies (18 Dec, his commit `b3372202`) sit under the point they answer, marked **Connor:**.
+
 ## 0. The merge itself (`c1579143`)
 
 - **`_bundle_includes`**: both sides wrote the same fix (pass `includes` no longer go in Stripe metadata,
@@ -19,6 +21,13 @@ so it can be summarised back to Connor.
 - **Found, not caused by the merge**: `EventCheckout.tsx` passes `compact` to `EventHeroBanner`, which has no
   such prop on either branch, so the solo app fails type-checking. Connor: is there an uncommitted
   `EventHeroBanner` change?
+
+> **Connor:** Retain both fixes. Keeping bundle contents out of Stripe metadata avoids the size limit.
+> Passing the API's buyer-facing message through Solo on 5xx responses preserves the explanation and Stripe
+> reference without exposing the technical error.
+>
+> No missing banner change: `compact` was left on the checkout page even though `EventHeroBanner` didn't
+> support it. Removing the prop in `d39091f2` fixed the Solo type check.
 
 ## 1. Ticket creation after payment (`completed()`)
 
@@ -45,6 +54,15 @@ Decisions:
 Tests: `functions/tests/checkout/test_checkout_completed.py` (4 tests: tickets get their holder and the
 session's buyer, the phone rule, no crash without a Stripe name, paging past 10 lines). All 4 fail on the
 merged code and pass after the fix.
+
+> **Connor:** Keep the per-ticket phone rule. Reading the buyer once from the session and each holder from
+> their ticket lines keeps the two roles separate. Matching email addresses is a sensible way to decide whose
+> customer record gets the buyer's phone number. The fixes for missing names and orders over ten lines are
+> already in place.
+>
+> Sessions opened on the old checkout and paid after deployment lack the holder details expected by the new
+> flow. The plan allows for manual correction because the overlap is limited to roughly 30 minutes. No
+> compatibility path has been added.
 
 ## 2. Shop items (organisation items, no event)
 
@@ -98,15 +116,35 @@ chosen tier, unnamed/unpublished/draft/pass-only refused, buyer required, failed
 nothing). `tests/events/test_external_events.py` updated the same way. Whole backend suite (bar the
 `tests/pydantic` failures that are on main too): 280 passed.
 
+> **Connor:** Keep the shared flow. The shared buyer form captures the details organisers need for shop sales,
+> which are still recorded only in Stripe. Routing both purchase types through `/checkout/start` keeps pricing
+> and availability checks together. The specific message for tickets sold elsewhere also makes sense.
+
 For Connor:
 - `validate_order()` returns `order.platform_fee`, which `CheckoutOrder` doesn't have, so `/checkout/validate`
   always answers "Unable to validate checkout." Nothing in the frontend calls it yet. Intended to be used?
+
+  > **Connor:** No longer needed. It let us validate multi-ticket orders while payment still supported only
+  > one ticket. Once the frontend could send the whole order to `/checkout/start`, that extra request became
+  > redundant. Commit `cd5ec211` removed the endpoint and request model. The order checks in `order.py` still
+  > run before payment.
 - `apps/clients/solo/contexts/CartContext.tsx` (the old event `CartProvider` with `StripeMultiPurchaseButton`)
   isn't rendered anywhere, and its request is now refused by the route. Delete?
+
+  > **Connor:** Yes, `CartContext.tsx` and `StripeMultiPurchaseButton` can go. The current checkout uses
+  > `TicketCartProvider`, and the Rebel and POW buttons use the separate single-purchase path. Left out of
+  > this feature as a separate cleanup, since it doesn't change the active checkout flow.
 - The platform fee is worked out in the solo route from the browser's `cartValue`, for event orders (already
   on the branch) and now shop orders. The backend knows the real subtotal; worth moving the fee there.
+
+  > **Connor:** Agree with the concern, defer the change. Moving the existing formula into the Lambda now
+  > would mean revisiting it when the fee rules move into DynamoDB. That's the point to improve the
+  > calculation, potentially alongside the coupon manager. Solo still calculates the fee for both event and
+  > shop orders in this release.
 - Not from this work: ESLint crashes on main too. The root `package.json` override `"ajv@<6.14.0": ">=6.14.0"`
   gives `@eslint/eslintrc` ajv 8, which it can't load.
+
+  > **Connor:** The AJV conflict also affects main. Left out of this feature as a separate cleanup.
 
 ## 3. "Only sold in a pass" check
 
@@ -115,6 +153,8 @@ to add back in.`). No decision needed: `order.py` already covers it, and more st
 exists or isn't live is refused, an item marked `not_purchaseable` is refused, and so is an item with no price
 of its own (as `isSoldOnItsOwn` in the frontend; Stripe can't take a £0 card payment anyway). Shop items get
 the same rules in `build_shop_order()`. Removed the unused function and the TODO.
+
+> **Connor:** `order.py` covers the pass-only rule, so the old helper can stay deleted.
 
 ## 4. Stripe payment receipt
 
@@ -126,6 +166,10 @@ Decision: **every order sets `receipt_email` to the buyer's email** (event and s
 *Why:* shop buyers get no confirmation from us (no purchase record or receipt email yet), and with several
 tickets per order a buyer who bought only for friends gets no ticket email either. Stripe then sends a receipt
 whatever the organiser's own Stripe email settings are. A buyer who also holds a ticket gets both.
+
+> **Connor:** Keep the buyer receipt. The earlier receipt code was added in `da10f8e9` and removed in
+> `dbc50447`. Commit `2206fabb` restores it using the buyer's email. That gives someone buying only for friends
+> a payment confirmation while the tickets go to their holders.
 
 ## Deploy step: Stripe publishable key for the solo app
 
@@ -139,6 +183,17 @@ redirected to Stripe), and it wasn't in any env file, so every order, even a sin
   `pk_live_` on prod). Not the Clerk key, which also starts `pk_test_`.
 - Considered a fallback to Stripe's hosted page when the key is missing; decided against it, because it would
   hide a missing key and leave two payment paths to maintain.
+
+> **Connor:** Still outstanding for release: verify the Solo Stripe key in Vercel. The local test key is
+> present. Preview needs the platform's test key and production needs its live key in
+> `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY`. If either value changes, Solo needs a fresh build. Both event and shop
+> checkout depend on it.
+>
+> Agree with leaving automatic fallback out for now, for a different reason. Solo can already request a
+> hosted URL by setting `embedded: false`. The unresolved question is when to switch. Once an embedded
+> session holds tickets, starting a hosted session could reserve the same places twice. Even after expiry, the
+> first reservation may still be waiting for EventBridge to release it. The fallback can wait until there's a
+> clear rule for when to switch safely.
 
 ## 5. Payment step layout
 
@@ -164,6 +219,10 @@ Stripe's form shows the order; kept it, so the buyer keeps the same summary from
   - **Below lg:** stacked, our order summary (collapsible on mobile) above Stripe's form.
   The details step is unchanged. The summary's "reset discount" link stays hidden while paying, as Connor had it.
 
+> **Connor:** Keep the responsive summary. The card colour keeps Stripe consistent with the event theme
+> without a second wrapper. Showing Solo's summary on smaller screens and hiding it when Stripe displays its
+> own avoids repeating the order on wide screens.
+
 ## 6. Clickable checkout stages
 
 Decision (18 Dec): the stages above the checkout are links. **Tickets** (or the item's name in the shop
@@ -172,6 +231,16 @@ content page the item card was on). **Your details**, from the payment step, goe
 **Payment**, from the details step, submits the details form, so the browser checks the fields first. The
 stage you're on is plain bold text.
 *Why:* buyers can move between stages from the top of the page, not only the buttons at the bottom.
+
+> **Connor:** Agree with the links, with one change to going back. Previously, going back cleared the payment
+> form while the Stripe session still held the tickets. With `2f266d3b`, **Your details**, **Back to details**
+> and the first stage link expire the active session before leaving payment (new
+> `POST /public/{organisation}/checkout/expire`, called through Solo's `checkout_session/expire` route).
+> Returning to the form preserves the entered details. Proceeding to payment creates a fresh session, so a
+> change to the ticket holder can't leave the previous name or email attached to the payment.
+>
+> The existing `checkout.session.expired` event still calls `unreserve()`. Capacity can take a moment to
+> return. Leaving the release to EventBridge avoids a second capacity update from the expiry endpoint.
 
 ## 7. Passes can include the organisation's own items
 

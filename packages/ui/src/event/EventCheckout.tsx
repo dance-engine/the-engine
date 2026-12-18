@@ -76,7 +76,7 @@ export default function EventCheckout({
         className="min-h-screen"
         style={{ backgroundColor: "var(--area-page)", color: "var(--area-page-text)" }}
       >
-        <EventHeroBanner compact event={event} org={org} theme={theme} />
+        <EventHeroBanner event={event} org={org} theme={theme} />
         <main className="mx-auto mt-6 w-full max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-black tracking-tight">Secure checkout</h1>
           {validCart ? (

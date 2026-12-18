@@ -119,10 +119,11 @@ export async function POST(req: Request) {
           : "Unable to create checkout session.";
         return errorResponse(message, response.status);
       }
+      const sessionId = data?.checkout?.stripe_session_id;
       const clientSecret = data?.checkout?.stripe_client_secret;
       const url = data?.checkout?.stripe_checkout_url;
-      if (embedded && typeof clientSecret === "string" && clientSecret) {
-        return NextResponse.json({ clientSecret });
+      if (embedded && hasText(sessionId) && typeof clientSecret === "string" && clientSecret) {
+        return NextResponse.json({ clientSecret, sessionId });
       }
       if (!embedded && typeof url === "string" && url) return NextResponse.json({ url });
       return errorResponse("Invalid checkout response.", 502);

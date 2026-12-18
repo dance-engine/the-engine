@@ -81,22 +81,6 @@ def _resolve_discount(code: str | None, account_id: str) -> dict:
     logger.info("Discount code %s not found or inactive, falling back to promo code entry", code)
     return {"allow_promotion_codes": True}
 
-
-def _items_not_sold_alone(table, line_items, organisation_slug: str) -> list[str]:
-    """
-    Names of the items in the basket that can't be bought on their own: they're only sold as part
-    of a bundle (not_purchaseable), or no longer exist. Bundles are checked by Stripe's price.
-    """
-    refused = []
-    for line in line_items:
-        if str(line.entity_type).upper() != "ITEM":
-            continue
-        sort_key = f"EVENT#{line.event_ksuid}" if line.event_ksuid else f"ORG#{organisation_slug}"
-        stored = table.get_item(Key={"PK": f"ITEM#{line.ksuid}", "SK": sort_key}).get("Item")
-        if not stored or stored.get("not_purchaseable") is True:
-            refused.append(line.name or line.ksuid)
-    return refused
-
 def _bundle_includes(table, event_ksuid: str, line_metadata: dict) -> list[str]:
     """
     The item ids a bought pass includes, for its ticket. Read from the stored bundle: they no longer go in
@@ -154,8 +138,6 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         return make_response(409, {"message": str(e)})
     except OrderValidationError as e:
         return make_response(400, {"message": str(e)})
-
-    # TODO: Removed can be purchased alone, might need to add back in.
 
     ticket_count = len(order.tickets)
 

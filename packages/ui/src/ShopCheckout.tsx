@@ -7,7 +7,7 @@ import { useMemo, useState, type FormEvent } from "react";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getOrganisationTheme } from "./event/lib/organisationTheme";
 import BuyerDetailsFields, { type BuyerDetails } from "./event/BuyerDetailsFields";
-import { cardStyle, money, primaryButton, primaryStyle, textAction } from "./event/checkoutStyles";
+import { cardStyle, money, primaryButton, primaryStyle, stepLink, textAction } from "./event/checkoutStyles";
 
 export type ShopCheckoutItem = {
   ksuid: string;
@@ -47,6 +47,12 @@ export default function ShopCheckout({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const checkoutOptions = useMemo(() => (clientSecret ? { clientSecret } : null), [clientSecret]);
+
+  const backToDetails = () => {
+    setPaymentStarted(false);
+    setClientSecret(null);
+    setError(null);
+  };
 
   const startCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -98,24 +104,47 @@ export default function ShopCheckout({
       <div style={{ backgroundColor: "var(--area-page)", color: "var(--area-page-text)" }}>
         <main className="mx-auto w-full max-w-6xl px-4 py-10 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-black tracking-tight">Secure checkout</h1>
-          <ol className="mb-6 mt-4 flex items-center gap-2 text-sm sm:gap-5">
-            <li>✓ {item.name}</li>
+          <ol className="mb-6 flex items-center gap-2 text-sm sm:gap-5">
+            {/* Each stage is a link to it: back (backHref: the home page unless given), back to the details form, or on to payment (the form's submit). */}
+            <li>
+              <NextLink href={backHref} className={stepLink}>
+                ✓ {item.name}
+              </NextLink>
+            </li>
             <li aria-hidden>—</li>
             <li aria-current={!paymentStarted ? "step" : undefined} className={paymentStarted ? "" : "font-bold"}>
-              {paymentStarted ? "✓" : "2."} Your details
+              {paymentStarted ? (
+                <button type="button" className={stepLink} onClick={backToDetails}>
+                  ✓ Your details
+                </button>
+              ) : (
+                "2. Your details"
+              )}
             </li>
             <li aria-hidden>—</li>
             <li aria-current={paymentStarted ? "step" : undefined} className={paymentStarted ? "font-bold" : ""}>
-              3. Payment
+              {paymentStarted ? (
+                "3. Payment"
+              ) : (
+                <button type="submit" form="checkout-details" className={stepLink}>
+                  3. Payment
+                </button>
+              )}
             </li>
           </ol>
-          {/* On the payment step the order summary narrows so Stripe's form has more room. */}
+          {/* Payment step: from xl Stripe's form is alone at full width (its two-column layout shows the order); narrower,
+              Stripe goes single-column and our order summary comes back beside it (stacked below lg). */}
           <div
             className={`grid gap-5 lg:gap-8 ${
-              paymentStarted ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : "lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)]"
+              paymentStarted
+                ? "lg:grid-cols-[minmax(0,30rem)_minmax(20rem,24rem)] xl:block"
+                : "lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)]"
             }`}
           >
-            <aside className="h-fit min-w-0 rounded-xl p-4 sm:p-6 lg:order-2" style={cardStyle}>
+            <aside
+              className={`h-fit min-w-0 rounded-xl p-4 sm:p-6 lg:order-2 ${paymentStarted ? "xl:hidden" : ""}`}
+              style={cardStyle}
+            >
               <h2 className="text-lg font-bold">Your order</h2>
               <div className="mt-4 flex items-start justify-between gap-3">
                 <div className="min-w-0 [overflow-wrap:anywhere]">
@@ -131,12 +160,13 @@ export default function ShopCheckout({
               </div>
             </aside>
             {paymentStarted ? (
-              // Stripe's embedded form is shown as it is, without a card or heading around it.
               <div className="min-w-0 lg:order-1">
                 {loading ? <p className="text-sm">Preparing secure payment form…</p> : null}
                 {clientSecret && stripePromise && checkoutOptions ? (
-                  // Rounded like the order summary card: Stripe paints the iframe in the theme's card colour.
-                  <div className="overflow-hidden rounded-xl">
+                  // Stripe paints the iframe in the theme's card colour (branding_settings), so it's a card: rounded like ours,
+                  // its left edge in line with the heading. From xl it's 992px, the narrowest at which Stripe keeps its two-column
+                  // layout (found by trying), so the card fits it; below xl Stripe centres its single column inside.
+                  <div className="overflow-hidden rounded-xl xl:max-w-[992px]">
                     <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
                       <EmbeddedCheckout />
                     </EmbeddedCheckoutProvider>
@@ -147,18 +177,14 @@ export default function ShopCheckout({
                   <button
                     type="button"
                     className="mt-4 text-sm font-semibold underline"
-                    onClick={() => {
-                      setPaymentStarted(false);
-                      setClientSecret(null);
-                      setError(null);
-                    }}
+                    onClick={backToDetails}
                   >
                     Back to details
                   </button>
                 ) : null}
               </div>
             ) : (
-              <form className="min-w-0 space-y-6 lg:order-1" onSubmit={startCheckout}>
+              <form id="checkout-details" className="min-w-0 space-y-6 lg:order-1" onSubmit={startCheckout}>
                 <BuyerDetailsFields value={buyer} onChange={setBuyer} />
                 {error && <p className="text-sm" role="alert">{error}</p>}
                 <div className="flex flex-wrap items-center justify-between gap-4 border-t border-(--area-page-border) pt-4">

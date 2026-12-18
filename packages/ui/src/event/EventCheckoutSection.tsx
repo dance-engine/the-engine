@@ -14,6 +14,7 @@ import {
   money,
   primaryButton,
   primaryStyle,
+  stepLink,
   textAction,
   ticketCount,
 } from "./checkoutStyles";
@@ -79,6 +80,12 @@ export default function EventCheckoutSection({
   const checkoutOptions = useMemo(() => (clientSecret ? { clientSecret } : null), [clientSecret]);
   const estimate = estimateDiscount(discount, lineItems);
   const total = estimate.kind === "saving" ? estimate.total : checkoutTotal;
+
+  const backToDetails = () => {
+    setPaymentStarted(false);
+    setClientSecret(null);
+    setError(null);
+  };
 
   const startCheckout = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -154,37 +161,65 @@ export default function EventCheckoutSection({
   return (
     <section id="checkout" className="mt-4 scroll-mt-6">
       <ol className="mb-6 flex items-center gap-2 text-sm sm:gap-5">
-        <li>✓ Tickets</li>
+        {/* Each stage is a link to it: back to the tickets, back to the details form, or on to payment (the form's submit). */}
+        <li>
+          {backHref ? (
+            <NextLink href={backHref} className={stepLink}>
+              ✓ Tickets
+            </NextLink>
+          ) : (
+            "✓ Tickets"
+          )}
+        </li>
         <li aria-hidden>—</li>
         <li aria-current={!paymentStarted ? "step" : undefined} className={paymentStarted ? "" : "font-bold"}>
-          {paymentStarted ? "✓" : "2."} Your details
+          {paymentStarted ? (
+            <button type="button" className={stepLink} onClick={backToDetails}>
+              ✓ Your details
+            </button>
+          ) : (
+            "2. Your details"
+          )}
         </li>
         <li aria-hidden>—</li>
         <li aria-current={paymentStarted ? "step" : undefined} className={paymentStarted ? "font-bold" : ""}>
-          3. Payment
+          {paymentStarted ? (
+            "3. Payment"
+          ) : (
+            <button type="submit" form="checkout-details" className={stepLink}>
+              3. Payment
+            </button>
+          )}
         </li>
       </ol>
-      {/* On the payment step the order summary narrows so Stripe's form has more room. */}
+      {/* Payment step: from xl Stripe's form is alone at full width (its two-column layout shows the order); narrower,
+          Stripe goes single-column and our order summary comes back beside it (stacked below lg). */}
       <div
         className={`grid gap-5 lg:gap-8 ${
-          paymentStarted ? "lg:grid-cols-[minmax(0,1fr)_18rem]" : "lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)]"
+          paymentStarted
+            ? "lg:grid-cols-[minmax(0,30rem)_minmax(20rem,24rem)] xl:block"
+            : "lg:grid-cols-[minmax(0,1.85fr)_minmax(20rem,1fr)]"
         }`}
       >
-        <OrderSummary
-          tickets={tickets}
-          total={total}
-          saving={estimate.kind === "saving" ? estimate.saving : 0}
-          discountCode={discountCode}
-          discountResetHref={paymentStarted ? undefined : discountResetHref}
-          backHref={backHref}
-        />
+        {/* display: contents keeps OrderSummary a grid item; from xl on the payment step it's hidden. */}
+        <div className={paymentStarted ? "contents xl:hidden" : "contents"}>
+          <OrderSummary
+            tickets={tickets}
+            total={total}
+            saving={estimate.kind === "saving" ? estimate.saving : 0}
+            discountCode={discountCode}
+            discountResetHref={paymentStarted ? undefined : discountResetHref}
+            backHref={backHref}
+          />
+        </div>
         {paymentStarted ? (
-          // Stripe's embedded form is shown as it is, without a card or heading around it.
           <div className="min-w-0">
             {loading ? <p className="text-sm">Preparing secure payment form…</p> : null}
             {clientSecret && stripePromise && checkoutOptions ? (
-              // Rounded like the order summary card: Stripe paints the iframe in the theme's card colour.
-              <div className="overflow-hidden rounded-xl">
+              // Stripe paints the iframe in the theme's card colour (branding_settings), so it's a card: rounded like ours,
+              // its left edge in line with the heading. From xl it's 992px, the narrowest at which Stripe keeps its two-column
+              // layout (found by trying), so the card fits it; below xl Stripe centres its single column inside.
+              <div className="overflow-hidden rounded-xl xl:max-w-[992px]">
                 <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
                   <EmbeddedCheckout />
                 </EmbeddedCheckoutProvider>
@@ -199,18 +234,14 @@ export default function EventCheckoutSection({
               <button
                 type="button"
                 className="mt-4 text-sm font-semibold underline"
-                onClick={() => {
-                  setPaymentStarted(false);
-                  setClientSecret(null);
-                  setError(null);
-                }}
+                onClick={backToDetails}
               >
                 Back to details
               </button>
             ) : null}
           </div>
         ) : (
-          <form className="min-w-0 space-y-6" onSubmit={startCheckout}>
+          <form id="checkout-details" className="min-w-0 space-y-6" onSubmit={startCheckout}>
             <BuyerDetailsFields value={buyer} onChange={setBuyer} />
 
             <section className="space-y-3">

@@ -11,13 +11,31 @@ type Name = {
 }[SoloThemeName];
 
 // Only list Solo themes with event components. CMS-only themes use the default layout.
-export const eventThemeNames = ["default"] as const satisfies readonly Name[];
+// Event-only layouts don't belong in the website theme picker.
+const eventOnly = { bold: { label: "Bold" } };
+export const eventThemeNames = ["default", "bold"] as const satisfies readonly (
+  | Name
+  | keyof typeof eventOnly
+)[];
+
+function eventOnlyTheme(name: string) {
+  return Object.hasOwn(eventOnly, name)
+    ? eventOnly[name as keyof typeof eventOnly]
+    : undefined;
+}
+
+function available(org: string, name: string) {
+  return Boolean(eventOnlyTheme(name)) || canOrgUseTheme(org, name);
+}
 export type EventThemeName = (typeof eventThemeNames)[number];
 
 export function eventThemesForOrg(org: string) {
   return eventThemeNames
-    .filter((name) => canOrgUseTheme(org, name))
-    .map((name) => ({ name, label: getSoloTheme(name)!.label }));
+    .filter((name) => available(org, name))
+    .map((name) => ({
+      name,
+      label: (eventOnlyTheme(name) ?? getSoloTheme(name))!.label,
+    }));
 }
 
 export function resolveEventThemeName(
@@ -26,7 +44,7 @@ export function resolveEventThemeName(
   site?: string,
 ): EventThemeName {
   // Site assignments already passed Solo's access checks (including super admin assignments).
-  if (override && canOrgUseTheme(org, override)) {
+  if (override && available(org, override)) {
     const allowed = eventThemeNames.find((name) => name === override);
     if (allowed) return allowed;
   }

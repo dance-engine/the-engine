@@ -1,3 +1,4 @@
+import bold from "./bold";
 import type { ComponentProps, ComponentType } from "react";
 import { splitSoloThemeName } from "@dance-engine/utils/solo-themes";
 import { defaultEventTheme } from "./default";
@@ -12,7 +13,7 @@ export type EventThemeComponents = {
 };
 export type EventTheme = Partial<EventThemeComponents>;
 
-const overrides: Record<Exclude<EventThemeName, "default">, EventTheme> = {};
+const overrides: Record<Exclude<EventThemeName, "default">, EventTheme> = { bold };
 
 export function resolveEventTheme(name: EventThemeName): EventThemeComponents {
   const registry: Partial<Record<string, EventTheme>> = overrides;

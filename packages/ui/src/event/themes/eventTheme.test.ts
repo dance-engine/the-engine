@@ -134,3 +134,14 @@ it("prepares pass-only grid cells and keeps preview separate from selection", ()
   cell.onClick();
   expect(onToggleItem).toHaveBeenCalledWith(session);
 });
+
+it("makes Bold available independently of the site theme", () => {
+  expect(eventThemesForOrg("demo")).toContainEqual({
+    name: "bold",
+    label: "Bold",
+  });
+  expect(resolveEventThemeName("demo", "bold", "modern-edge")).toBe("bold");
+  expect(resolveEventThemeName("demo", undefined, "modern-edge")).toBe(
+    "default",
+  );
+});

@@ -284,6 +284,7 @@ export default function Event({
   org,
   eventKsuid,
   siteTheme,
+  previewLayout,
   preview = false,
   discountCode,
   discount,
@@ -291,6 +292,7 @@ export default function Event({
   org: OrganisationType;
   eventKsuid: string;
   siteTheme?: string;
+  previewLayout?: string;
   /** Also load the event while it is still a draft (the page was opened with ?preview). */
   preview?: boolean;
   /** Promotion code from the page URL (?code=). The URL is the source of truth:
@@ -353,7 +355,7 @@ export default function Event({
   const event = createEvent(eventData.event);
   const name = resolveEventThemeName(
     org.organisation,
-    event.theme?.presentation_theme,
+    (preview && previewLayout) || event.theme?.presentation_theme,
     siteTheme,
   );
   const components = resolveEventTheme(name);

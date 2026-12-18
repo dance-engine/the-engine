@@ -7,7 +7,8 @@ The site header and footer remain outside the event layout.
 
 ## Adding a layout
 
-1. Define the name, label and access in `packages/utils/src/solo-themes.ts`. Build utils if its
+1. For a public event-only layout like Bold, add its label to `eventOnly` in `names.ts`.
+   For a shared website theme, define the name, label and access in `packages/utils/src/solo-themes.ts`. Build utils if its
    distribution is stale. Add the name (or full `theme--variant`) to `eventThemeNames` in
    `names.ts`. Core lists registered layouts available to the organisation.
 2. Create a sibling of `default/` and export a partial object using `satisfies EventTheme`.
@@ -29,6 +30,8 @@ The site header and footer remain outside the event layout.
   and selected states. Keep pricing and selection changes in the shared model.
 - OrderSummary calls purchaseButton with optional className and style. The checkout controller
   owns the Stripe account, line items, discount code and purchase restrictions.
+
+Use `?preview&layout=bold` on a Solo event URL to preview a registered layout without saving. Preview disables sales.
 
 Deploy the events API with the updated EventThemeObject before saving fixed layouts in Core.
 The API stores the layout name as a string. Core filters choices and Solo ignores unknown or

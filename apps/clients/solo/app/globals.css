@@ -163,15 +163,12 @@ body {
   }
 }
 
-/* Countdown "Between sections" (themes/default/CountdownSection.tsx): from small screens up, the row is zero height
+/* Countdown "Between sections" (themes/default/CountdownSection.tsx): the row is zero height
    and its card is centred on it (flex, align-items: center), so the card overhangs it equally: half over the
    section above, half over the one below. The card paints its own "Background colour" (SanityPage doesn't wrap it).
    themes/StraddleRow.tsx then adds half the card's height to the neighbours' padding so it doesn't cover their content.
-   As the first or last section there's nothing to straddle, and on phones the card would cover too much, so it
-   stays an ordinary band there. */
-@media (width >= 40rem) {
-  [data-countdown-between]:not(:first-child):not(:last-child) {
-    height: 0;
-    padding-block: 0;
-  }
+   As the first or last section there's nothing to straddle, so it stays an ordinary band there. */
+[data-countdown-between]:not(:first-child):not(:last-child) {
+  height: 0;
+  padding-block: 0;
 }

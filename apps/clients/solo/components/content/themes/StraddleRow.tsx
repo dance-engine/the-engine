@@ -16,7 +16,7 @@ type Props = {
  * the extra space, and their content moves clear of the card.
  *
  * The card's height depends on its text and the screen width, so it is measured in the browser and kept up to date
- * as it changes. Where the row isn't zero height (phones, first or last on the page) the neighbours are left alone.
+ * as it changes. Where the row isn't zero height (first or last on the page) the neighbours are left alone.
  */
 export default function StraddleRow({ className = "", children }: Props) {
   const rowRef = useRef<HTMLDivElement>(null);
@@ -45,15 +45,15 @@ export default function StraddleRow({ className = "", children }: Props) {
 
     const update = () => {
       restore();
-      if (row.getBoundingClientRect().height > 0) return; // An ordinary band here: nothing overhangs.
+      if (row.getBoundingClientRect().height > 0) return; // An ordinary band (first or last): nothing overhangs.
       const overhang = Math.ceil(card.getBoundingClientRect().height / 2);
       pad(row.previousElementSibling, "paddingBottom", overhang);
       pad(row.nextElementSibling, "paddingTop", overhang);
     };
 
     update();
-    // The card changes size with its text and the screen width; the row switches between zero height and a band
-    // at the breakpoint; in Sanity's preview the neighbouring sections can be added, moved or replaced.
+    // The card changes size with its text and the screen width; in Sanity's preview the neighbouring sections can
+    // be added, moved or replaced (which can also make the row first or last, and so a band).
     const resizes = new ResizeObserver(update);
     resizes.observe(card);
     resizes.observe(row);

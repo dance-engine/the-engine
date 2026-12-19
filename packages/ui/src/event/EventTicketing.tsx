@@ -13,6 +13,8 @@ import EventCartSummary from "./EventCartSummary";
 import { TicketCartBoundary, useTicketCart, type TicketSelection } from "./contexts/TicketCartContext";
 import type { DiscountPreview } from "./lib/discount";
 import EventTicketOptionsSection from "./EventTicketOptionsSection";
+import EventTicketingLegacy from "./legacy/EventTicketingLegacy";
+import { usesCurrentCheckout } from "@dance-engine/schemas/checkoutVersion";
 
 const getHighlightBundleKsuid = (event: EventModelType) => {
   const metaBundleKsuid = event.meta?.highlight_bundle_ksuid;
@@ -117,15 +119,7 @@ function EventTicketingContent({
   ) : null;
 }
 
-export default function EventTicketing({
-  event,
-  eventKsuid,
-  org,
-  hasTicketItems,
-  salesDisabled = false,
-  discountCode,
-  discount,
-}: {
+type EventTicketingProps = {
   event: EventModelType;
   eventKsuid?: string;
   org: OrganisationType;
@@ -136,7 +130,22 @@ export default function EventTicketing({
   /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
   discountCode?: string;
   discount?: DiscountPreview;
-}) {
+};
+
+/** The organisation's checkout: the cart and checkout pages if its checkout_version is current, otherwise the one before. */
+export default function EventTicketing(props: EventTicketingProps) {
+  return usesCurrentCheckout(props.org) ? <EventTicketingCart {...props} /> : <EventTicketingLegacy {...props} />;
+}
+
+function EventTicketingCart({
+  event,
+  eventKsuid,
+  org,
+  hasTicketItems,
+  salesDisabled = false,
+  discountCode,
+  discount,
+}: EventTicketingProps) {
   return (
     <TicketCartBoundary>
       <PassSelectorProvider event={event} org={org}>

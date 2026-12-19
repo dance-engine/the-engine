@@ -32,6 +32,9 @@
     "./item": {
       "default": "./dist/itemSchema.js"
     },
+    "./checkoutVersion": {
+      "default": "./dist/checkoutVersion.js"
+    },
     ".": {
       "default": "./dist/index.js"
     },

@@ -60,6 +60,7 @@ models:
   - ${file(functions/checkout/sls.checkout.models.yml):CheckoutBuyerPublic}
   - ${file(functions/checkout/sls.checkout.models.yml):CheckoutShopItemPublic}
   - ${file(functions/checkout/sls.checkout.models.yml):ExpireCheckoutRequest}
+  - ${file(functions/checkout/sls.checkout.models.yml):LegacyCreateCheckoutRequest}
 
   - ${file(functions/epos/sls.epos.models.yml):EposLineItemObject}
   - ${file(functions/epos/sls.epos.models.yml):EposCustomerObject}

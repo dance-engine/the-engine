@@ -85,3 +85,15 @@ def test_an_order_over_ten_lines_is_paged_in(complete):
     published = complete(_session(all_lines[:10], has_more=True))
     complete.list_line_items.assert_called_once_with("cs_1", limit=100, stripe_account="acct_org")
     assert len(published) == 12
+
+
+def test_each_ticket_of_a_session_gets_its_own_ticket_creation_key(complete):
+    # Ticket creation drops a request whose key it has already seen: one key per session would lose the second ticket.
+    from functions.tickets.shared.shared_tickets import build_ticket_creation_key
+
+    published = complete(_session([
+        _line("t1", "Bea Buyer", "bea@example.com"),
+        _line("t2", "Fran Friend", "fran@example.com"),
+    ]))
+    keys = [build_ticket_creation_key(ticket_data=p["data"], meta=p["meta"]) for p in published]
+    assert keys == ["checkout:cs_1:t1", "checkout:cs_1:t2"]

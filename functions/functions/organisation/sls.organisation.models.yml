@@ -124,6 +124,12 @@ _OrganisationCommonShared: &OrganisationCommonShared
   single_page_site:
     type: boolean
     description: "When true, the site root renders the Sanity page with slug 'home' instead of the default events page"
+  checkout_version:
+    type: string
+    description: "Which checkout the organisation's sites show, by the date its request format was fixed (e.g. '2026-12-18'). Left out, 'legacy' or any other value: the checkout from before 2026-12-18. Only a super admin can change it."
+  checkout_ui_mode:
+    type: string
+    description: "Where buyers pay in the 2026-12-18 checkout: 'embedded' (Stripe's form in the site's checkout page, the default when left out) or 'hosted' (Stripe's own checkout page). Only a super admin can change it."
 
 _OrganisationCommon: &OrganisationCommon
   <<: *OrganisationCommonShared

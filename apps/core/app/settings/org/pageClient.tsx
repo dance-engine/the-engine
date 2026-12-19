@@ -9,7 +9,9 @@ import {
 } from "@dance-engine/schemas/organisation";
 import { FieldValues } from "react-hook-form";
 import { useOrgContext } from "@dance-engine/utils/OrgContext";
-import { useAuth } from "@clerk/nextjs";
+import { useAuth, useUser } from "@clerk/nextjs";
+import { CHECKOUT_VERSION } from "@dance-engine/schemas/checkoutVersion";
+import { isSuperAdmin } from "../../lib/isSuperAdmin";
 import { useRouter } from "next/navigation";
 import useClerkSWR from "@dance-engine/utils/clerkSWR";
 import { useEffect, useMemo, useState } from "react";
@@ -22,7 +24,7 @@ type OrgEntity = DanceEngineEntity & {
 };
 
 type SectionConfig = {
-  key: "details" | "branding" | "system";
+  key: "details" | "branding" | "payments" | "system";
   title: string;
   description: string;
   fields: string[];
@@ -37,10 +39,12 @@ const detailFields = [
   "description",
   "organisation",
   "status",
-  "account_id",
   "whatsapp_join_url",
   "single_page_site",
 ] as const;
+// Where the organisation's payments go and which checkout its sites show: only super admins change these (the API
+// refuses anyone else), but everyone who edits the organisation sends them back unchanged with each save.
+const paymentFields = ["account_id", "checkout_version", "checkout_ui_mode"] as const;
 const brandingFields = [
   "banner",
   "banner_overlay",
@@ -51,6 +55,7 @@ const brandingFields = [
 const systemFields = ["created_at", "updated_at", "version"] as const;
 const editableBaseFields = [
   ...detailFields,
+  ...paymentFields,
   ...brandingFields,
   ...systemFields,
 ] as const;
@@ -63,6 +68,13 @@ const sections: SectionConfig[] = [
     fields: [...detailFields],
     editable: true,
     editLabel: "Edit details",
+  },
+  {
+    key: "payments",
+    title: "Payments & Checkout",
+    description: "The organisation's Stripe account, which checkout its sites show and where buyers pay in it. Only super admins can change these.",
+    fields: [...paymentFields],
+    editLabel: "Edit payments",
   },
   {
     key: "branding",
@@ -85,7 +97,6 @@ const detailSchema = organisationSchema.pick({
   description: true,
   organisation: true,
   status: true,
-  account_id: true,
   whatsapp_join_url: true,
   single_page_site: true,
 });
@@ -98,8 +109,27 @@ const brandingSchema = organisationSchema.pick({
   logo_icon_url: true,
 });
 
+const paymentsSchema = organisationSchema.pick({
+  account_id: true,
+  checkout_version: true,
+  checkout_ui_mode: true,
+});
+
+// "legacy" (or nothing) is the checkout from before CHECKOUT_VERSION: anything but CHECKOUT_VERSION is.
+const checkoutVersionOptions = [
+  { value: "legacy", label: "Legacy: the checkout from before 2026-12-18" },
+  { value: CHECKOUT_VERSION, label: `${CHECKOUT_VERSION}: cart and checkout pages` },
+];
+
+// Where buyers pay in the 2026-12-18 checkout. Nothing set is "embedded".
+const checkoutUiModeOptions = [
+  { value: "embedded", label: "In the page: Stripe's payment form inside the site's checkout" },
+  { value: "hosted", label: "On Stripe: buyers go to Stripe's own checkout page to pay" },
+];
+
 const sectionSchemas = {
   details: detailSchema,
+  payments: paymentsSchema,
   branding: brandingSchema,
 };
 
@@ -107,9 +137,14 @@ const sectionMetadata = {
   details: {
     description: organisationMetadata.description,
     organisation: organisationMetadata.organisation,
-    account_id: organisationMetadata.account_id,
     whatsapp_join_url: organisationMetadata.whatsapp_join_url,
     single_page_site: organisationMetadata.single_page_site,
+  },
+  payments: {
+    // Not once-only here, as it is in onboarding: a super admin can move the organisation to another account.
+    account_id: {},
+    checkout_version: { selectField: true, selectOptions: checkoutVersionOptions },
+    checkout_ui_mode: { selectField: true, selectOptions: checkoutUiModeOptions },
   },
   branding: {
     banner: organisationMetadata.banner,
@@ -124,6 +159,16 @@ const isImageField = (field: string) =>
   field === "banner" || field.includes("logo");
 
 const formatFieldValue = (field: string, value: unknown) => {
+  if (field === "checkout_version") {
+    const option = checkoutVersionOptions.find((candidate) => candidate.value === (value === CHECKOUT_VERSION ? value : "legacy"));
+    return <span className="text-gray-900 dark:text-white">{option?.label}</span>;
+  }
+
+  if (field === "checkout_ui_mode") {
+    const option = checkoutUiModeOptions.find((candidate) => candidate.value === (value === "hosted" ? value : "embedded"));
+    return <span className="text-gray-900 dark:text-white">{option?.label}</span>;
+  }
+
   if (value === undefined || value === null || value === "") {
     return <span className="text-gray-400 dark:text-gray-500">Not set</span>;
   }
@@ -281,6 +326,8 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
   const router = useRouter();
   const { activeOrg } = useOrgContext();
   const { getToken } = useAuth();
+  const { user } = useUser();
+  const superAdmin = isSuperAdmin(user?.publicMetadata);
 
   const baseUrlEndpoint =
     `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/{org}/settings`.replace(
@@ -386,7 +433,9 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
       </div>
 
       <div className="space-y-6">
-        {sections.map((section) => {
+        {sections
+          .map((section) => (section.key === "payments" ? { ...section, editable: superAdmin } : section))
+          .map((section) => {
           const isEditing = editingSection === section.key;
           const sectionValues = entity as Record<string, unknown>;
 
@@ -405,7 +454,7 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
                 section.editable ? () => setEditingSection(null) : undefined
               }
             >
-              {section.key === "details" || section.key === "branding" ? (
+              {section.key === "details" || section.key === "payments" || section.key === "branding" ? (
                 <DynamicForm
                   schema={sectionSchemas[section.key]}
                   {...(activeOrg ? { orgSlug: activeOrg } : {})}

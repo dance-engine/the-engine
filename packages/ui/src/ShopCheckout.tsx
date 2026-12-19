@@ -60,6 +60,7 @@ export default function ShopCheckout({
     setPaymentStarted(true);
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+    let redirecting = false;
     try {
       const response = await fetch("/api/stripe/checkout_session", {
         method: "POST",
@@ -69,12 +70,17 @@ export default function ShopCheckout({
           items: [{ ksuid: item.ksuid, price_tier: item.priceTier }],
           buyer,
           cartValue: item.amount,
-          embedded: true,
         }),
       });
       const data = await response.json().catch(() => null);
       if (!response.ok) {
         throw new Error(typeof data?.message === "string" ? data.message : "Unable to start checkout. Please try again.");
+      }
+      // The organisation pays on Stripe's hosted page (its checkout_ui_mode): go there, staying in the loading state.
+      if (typeof data?.url === "string" && data.url) {
+        redirecting = true;
+        window.location.assign(data.url);
+        return;
       }
       if (typeof data?.clientSecret !== "string" || typeof data.sessionId !== "string") {
         throw new Error("Invalid checkout session. Please try again.");
@@ -88,7 +94,7 @@ export default function ShopCheckout({
       );
     } finally {
       window.clearTimeout(timeoutId);
-      setLoading(false);
+      if (!redirecting) setLoading(false);
     }
   };
 

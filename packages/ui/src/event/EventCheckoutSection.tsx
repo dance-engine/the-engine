@@ -115,6 +115,7 @@ export default function EventCheckoutSection({
     document.getElementById("checkout")?.scrollIntoView();
     const controller = new AbortController();
     const timeoutId = window.setTimeout(() => controller.abort(), 15000);
+    let redirecting = false;
     try {
       const response = await fetch("/api/stripe/checkout_session", {
         method: "POST",
@@ -124,7 +125,6 @@ export default function EventCheckoutSection({
           ...orderRequest,
           couponCode: discountCode,
           cartValue: checkoutTotal,
-          embedded: true,
         }),
       });
       if (!response.ok) {
@@ -136,6 +136,12 @@ export default function EventCheckoutSection({
         );
       }
       const data = await response.json();
+      // The organisation pays on Stripe's hosted page (its checkout_ui_mode): go there, staying in the loading state.
+      if (typeof data?.url === "string" && data.url) {
+        redirecting = true;
+        window.location.assign(data.url);
+        return;
+      }
       if (typeof data?.clientSecret !== "string" || typeof data.sessionId !== "string") {
         throw new Error("Invalid checkout session. Please try again.");
       }
@@ -148,7 +154,7 @@ export default function EventCheckoutSection({
       );
     } finally {
       window.clearTimeout(timeoutId);
-      setLoading(false);
+      if (!redirecting) setLoading(false);
     }
   };
 

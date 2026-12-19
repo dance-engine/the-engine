@@ -120,6 +120,10 @@ class ExpireCheckoutRequest(BaseModel):
     stripe_client_secret: str
 
 
+class LegacyCreateCheckoutRequest(BaseModel):
+    checkout: List[CheckoutObjectPublic]
+
+
 class CheckoutTicketPublic(BaseModel):
     ticket_id: str = Field(..., max_length=64, min_length=1)
     tier: Tier
@@ -128,6 +132,10 @@ class CheckoutTicketPublic(BaseModel):
 
 
 class CreateCheckoutRequest(BaseModel):
+    checkout_version: str = Field(
+        ...,
+        description="The checkout request format, by the date it was fixed: '2026-12-18'. A request without it is read as the older LegacyCreateCheckoutRequest.",
+    )
     event_ksuid: Optional[str] = None
     buyer: Optional[CheckoutBuyerPublic] = None
     tickets: Optional[List[CheckoutTicketPublic]] = None

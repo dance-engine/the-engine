@@ -16,6 +16,7 @@ sys.path.append(os.path.join(os.path.dirname(__file__), "..", "..", "functions",
 import lambda_checkout  # noqa: E402
 
 BUYER = {"name": "Bea Buyer", "email": "bea@example.com", "phone": "07700900000"}
+VERSION = {"checkout_version": lambda_checkout.CHECKOUT_VERSION}
 URLS = {"success_url": "https://demo.example/checkout/success", "cancel_url": "https://demo.example/", "application_fee_amount": 90}
 
 
@@ -46,13 +47,13 @@ def _stored(rows):
 
 
 def _shop_request(*items, **overrides):
-    return lambda_checkout.CreateCheckoutRequest(buyer=BUYER, items=list(items), **URLS, **overrides)
+    return lambda_checkout.CreateCheckoutRequest(buyer=BUYER, items=list(items), **VERSION, **URLS, **overrides)
 
 
 def _event_request(*products, **overrides):
     tickets = [{"ticket_id": "tk1", "tier": "standard", "holder": {"name": "Bea Buyer", "email": "bea@example.com"},
                 "products": [{"ksuid": ksuid, "entity_type": entity_type} for ksuid, entity_type in products]}]
-    return lambda_checkout.CreateCheckoutRequest(event_ksuid="e1", buyer=BUYER, tickets=tickets, **URLS, **overrides)
+    return lambda_checkout.CreateCheckoutRequest(event_ksuid="e1", buyer=BUYER, tickets=tickets, **VERSION, **URLS, **overrides)
 
 
 SHOP_ITEM = {"ksuid": "i1", "price_tier": "primary"}
@@ -90,7 +91,7 @@ def test_shop_item_checks_out_without_reserving(start):
     assert params["line_items"] == [{"price": "price_pass", "quantity": 1, "metadata": {
         "ksuid": "i1", "entity_type": "ITEM", "name": "Class pass", "price_tier": "primary"}}]
     # No event, so no event_ksuid: completed() and unreserve() then know there's nothing to count or release.
-    assert params["metadata"] == {"organisation": "demo", "customer_name": "Bea Buyer",
+    assert params["metadata"] == {"organisation": "demo", "checkout_version": "2026-12-18", "customer_name": "Bea Buyer",
                                   "customer_email": "bea@example.com", "buyer_phone": "07700900000"}
     assert params["customer_email"] == "bea@example.com"
     assert params["payment_intent_data"]["receipt_email"] == "bea@example.com"
@@ -133,10 +134,18 @@ def test_bundle_only_shop_item_says_so(start):
     assert "only be bought as part of a pass" in _message(run(_shop_request(SHOP_ITEM)))
 
 
+def test_sessions_carry_the_checkout_version(start):
+    # eventbridge_handler reads it to fulfil the session with this code, not the legacy checkout's.
+    run, create, _ = start
+    for request in (_event_request(TICKET), _shop_request(SHOP_ITEM)):
+        assert run(request)["statusCode"] == 201
+        assert create.call_args.kwargs["metadata"]["checkout_version"] == "2026-12-18"
+
+
 def test_shop_items_and_event_tickets_cannot_be_mixed(start):
     run, create, reserve = start
     request = _event_request(TICKET)
-    request.items = [lambda_checkout.CreateCheckoutRequest(items=[SHOP_ITEM]).items[0]]
+    request.items = [lambda_checkout.CreateCheckoutRequest(items=[SHOP_ITEM], **VERSION).items[0]]
     response = run(request)
     assert response["statusCode"] == 400
     reserve.assert_not_called()
@@ -145,7 +154,7 @@ def test_shop_items_and_event_tickets_cannot_be_mixed(start):
 
 def test_shop_order_needs_the_buyer(start):
     run, create, _ = start
-    response = run(lambda_checkout.CreateCheckoutRequest(items=[SHOP_ITEM], **URLS))
+    response = run(lambda_checkout.CreateCheckoutRequest(items=[SHOP_ITEM], **VERSION, **URLS))
     assert response["statusCode"] == 400
     create.assert_not_called()
 
@@ -160,6 +169,23 @@ def test_event_ticket_still_reserves(start):
     metadata = create.call_args.kwargs["metadata"]
     assert metadata["event_ksuid"] == "e1" and metadata["ticket_count"] == "1"
     assert create.call_args.kwargs["payment_intent_data"]["receipt_email"] == "bea@example.com"
+
+
+def test_several_tickets_check_out_with_a_live_stripe_key(start):
+    # Each ticket is fulfilled on its own (completed() publishes one per ticket), so live mode takes them too.
+    run, create, reserve = start
+    holders = [("tk1", "Bea Buyer", "bea@example.com"), ("tk2", "Fran Friend", "fran@example.com")]
+    request = lambda_checkout.CreateCheckoutRequest(
+        event_ksuid="e1", buyer=BUYER, **VERSION, **URLS,
+        tickets=[{"ticket_id": ticket_id, "tier": "standard", "holder": {"name": name, "email": email},
+                  "products": [{"ksuid": "t1", "entity_type": "ITEM"}]} for ticket_id, name, email in holders],
+    )
+    with mock.patch.object(lambda_checkout, "STRIPE_API_KEY", "sk_live_x"):
+        response = run(request)
+    assert response["statusCode"] == 201, response
+    assert reserve.call_args.kwargs["reserved_delta"] == 2
+    assert create.call_args.kwargs["metadata"]["ticket_count"] == "2"
+    assert [line["metadata"]["ticket_id"] for line in create.call_args.kwargs["line_items"]] == ["tk1", "tk2"]
 
 
 def test_bundle_only_event_item_cannot_be_bought_alone(start):

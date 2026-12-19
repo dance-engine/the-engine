@@ -102,7 +102,11 @@ CreateCheckoutRequest:
         $schema: "http://json-schema.org/draft-04/schema#"
         type: object
         description: "An event order (event_ksuid and tickets) or a shop order (items, with no event). Both need the buyer."
+        required: ["checkout_version"]
         properties:
+          checkout_version:
+            type: string
+            description: "The checkout request format, by the date it was fixed: '2026-12-18'. A request without it is read as the older LegacyCreateCheckoutRequest."
           event_ksuid:
             type: string
           buyer:
@@ -251,3 +255,19 @@ ExpireCheckoutRequest:
             type: string
           stripe_client_secret:
             type: string
+LegacyCreateCheckoutRequest:
+  name: "LegacyCreateCheckoutRequest"
+  description: "Request model for creating a checkout before checkout_version 2026-12-18. Deprecated: remove once every organisation uses 2026-12-18."
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        $schema: "http://json-schema.org/draft-04/schema#"
+        type: object
+        required: ["checkout"]
+        properties:
+          checkout:
+            type: array
+            items:
+              $ref: "#/components/schemas/CheckoutObjectPublic"

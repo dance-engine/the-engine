@@ -170,6 +170,7 @@ def test_external_event_refuses_items_and_bundles(call):
 
 def _checkout_request():
     return lambda_checkout.CreateCheckoutRequest(
+        checkout_version=lambda_checkout.CHECKOUT_VERSION,
         event_ksuid="e1",
         buyer={"name": "Bea Buyer", "email": "bea@example.com", "phone": "07700900000"},
         tickets=[{"ticket_id": "tk1", "tier": "standard", "holder": {"name": "Bea Buyer", "email": "bea@example.com"},

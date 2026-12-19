@@ -18,11 +18,12 @@ sys.path.append(os.path.dirname(__file__))
 from _shared.parser import parse_event
 from _shared.DecimalEncoder import DecimalEncoder
 from _shared.helpers import make_response, get_organisation_settings
-from _pydantic.models.checkout_models import CreateCheckoutRequest, ExpireCheckoutRequest, CheckoutObjectPublic, LineItemObjectPublic
+from _pydantic.models.checkout_models import CreateCheckoutRequest, ExpireCheckoutRequest, CheckoutObjectPublic, LineItemObjectPublic, LegacyCreateCheckoutRequest
 from _pydantic.models.models_extended import EventModel, OrganisationModel
 from functions.checkout.capacity import event_capacity_mutation as _event_capacity_mutation, is_external_event as _is_external_event
 from functions.checkout.order import build_order, build_stripe_line_items, OrderValidationError, OrderNotFoundError, OrderConflictError
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
+from functions.checkout import legacy_checkout
 
 ## logger setup
 logger = logging.getLogger()
@@ -37,6 +38,10 @@ eventbridge = boto3.client('events')
 STAGE_NAME = os.environ.get('STAGE_NAME') or (_ for _ in ()).throw(KeyError("Environment variable 'STAGE_NAME' not found"))
 ORG_TABLE_NAME_TEMPLATE = os.environ.get('ORG_TABLE_NAME_TEMPLATE') or (_ for _ in ()).throw(KeyError("Environment variable 'ORG_TABLE_NAME_TEMPLATE' not found"))
 STRIPE_API_KEY = os.environ.get('STRIPE_API_KEY') or (_ for _ in ()).throw(KeyError("Environment variable 'STRIPE_API_KEY' not found"))
+
+# The checkout this file handles, by the date its request format was fixed. Requests sent without it, and Stripe
+# sessions whose metadata has none, are the older checkout: legacy_checkout.py.
+CHECKOUT_VERSION = "2026-12-18"
 
 def _theme_colour(theme: dict, field: str) -> str | None:
     colour = theme.get(field)
@@ -141,10 +146,6 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
 
     ticket_count = len(order.tickets)
 
-    # Multi-ticket fulfilment is still pending. Allow Stripe test sessions.
-    if ticket_count > 1 and not STRIPE_API_KEY.startswith(("sk_test_", "rk_test_")):
-        return make_response(409, {"message": "Multi-ticket checkout is available in Stripe test mode only."})
-
     try:
         # A shop order (organisation items, no event) has no event capacity to reserve.
         result = _event_capacity_mutation(
@@ -232,7 +233,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
             payment_intent_data=payment_intent_data,
             expires_at=expires_at,
             stripe_account = account_id,
-            metadata={"organisation": organisation_slug, **({"event_ksuid": order.event_ksuid, "ticket_count": str(ticket_count)} if order.event_ksuid else {}), **extra_metadata},
+            metadata={"organisation": organisation_slug, "checkout_version": CHECKOUT_VERSION, **({"event_ksuid": order.event_ksuid, "ticket_count": str(ticket_count)} if order.event_ksuid else {}), **extra_metadata},
             **stripe_customer_fields
         )
         event_theme = order.event.get("theme") or {}
@@ -551,8 +552,14 @@ def lambda_handler(event, context):
         # POST /{organisation}/checkout/start
         if http_method == "POST":
             if event.get("rawPath", "").endswith("start"):
-                validated_request = CreateCheckoutRequest(**parsed_event)
-                return start(validated_request, organisationSlug, actor)
+                checkout_version = parsed_event.get("checkout_version")
+                if checkout_version == CHECKOUT_VERSION:
+                    validated_request = CreateCheckoutRequest(**parsed_event)
+                    return start(validated_request, organisationSlug, actor)
+                if checkout_version is not None:
+                    return make_response(400, {"message": f"Unsupported checkout_version: {checkout_version}."})
+                validated_request = LegacyCreateCheckoutRequest(**parsed_event)
+                return legacy_checkout.start(validated_request, organisationSlug, actor)
             elif event.get("rawPath", "").endswith("expire"):
                 validated_request = ExpireCheckoutRequest(**parsed_event)
                 return expire(validated_request, organisationSlug, actor)
@@ -577,7 +584,12 @@ def eventbridge_handler(event, context):
         return unreserve(event)
     elif type == "checkout.session.completed":
         logger.info("Received checkout.session.completed event.") 
-        return completed(event)
+        # The session's metadata is in the event: the version start() put there picks the code that fulfils it.
+        metadata = event.get("detail", {}).get("data", {}).get("object", {}).get("metadata") or {}
+        if metadata.get("checkout_version") == CHECKOUT_VERSION:
+            return completed(event)
+        logger.info("Completed session has no checkout_version %s: fulfilling it as a legacy checkout.", CHECKOUT_VERSION)
+        return legacy_checkout.completed(event)
     else:
         logger.warning(f"Received event type I can not currently process: {type}")
         return make_response(400, {"message": f"Unhandled event type: {type}"})

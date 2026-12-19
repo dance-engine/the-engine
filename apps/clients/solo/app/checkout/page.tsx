@@ -8,10 +8,12 @@ import { getPublicCatalogueItem } from "@/components/content/themes/default/Item
 import { ORG_COLOURS_CLASS, orgColourCss } from "@/lib/orgColourCss";
 import { priceOptions } from "@/lib/itemPrices";
 import { withThemePreview } from "@/lib/themePreview";
+import { usesCurrentCheckout } from "@dance-engine/schemas/checkoutVersion";
 
 // Checkout for one shop item (an organisation item, not tied to an event), from an item purchase section's
 // button: /checkout?item={ksuid}&price={primary|secondary|tertiary}. Items that can't be bought on their own,
 // and prices that aren't offered or published to Stripe, aren't found. The API checks all of this again.
+// Only organisations on the current checkout_version have this page: the others buy from the item's own button.
 export default async function ShopCheckoutPage({
   searchParams,
 }: {
@@ -24,7 +26,7 @@ export default async function ShopCheckoutPage({
 
   const [item, savedOrg] = await Promise.all([getPublicCatalogueItem(organisation, ksuid), getOrganisationSettings(organisation)]);
   const price = item ? priceOptions(item).find((option) => option.tier === tier) : undefined;
-  if (!item || !savedOrg || !price?.priceId) notFound();
+  if (!item || !savedOrg || !usesCurrentCheckout(savedOrg) || !price?.priceId) notFound();
   const org = await withThemePreview(savedOrg);
 
   return (

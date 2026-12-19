@@ -5,12 +5,15 @@ import {
   getSoloEdgeConfig,
   getUrlOfAccount,
 } from "@dance-engine/utils/solo-edge-config";
+import { CHECKOUT_VERSION } from "@dance-engine/schemas/checkoutVersion";
+import { legacyCheckoutSession, type LegacyCheckoutBody } from "@/lib/legacyCheckoutSession";
 
 type CheckoutBody = {
   event_ksuid?: string;
   buyer?: unknown;
   tickets?: unknown[];
   couponCode?: unknown;
+  // Only the legacy price-only buttons choose: an order's payment page is the organisation's checkout_ui_mode.
   embedded?: boolean;
   // A shop order: shop items (organisation items, no event), each { ksuid, price_tier }.
   items?: unknown[];
@@ -18,6 +21,9 @@ type CheckoutBody = {
   // The legacy price-only purchase buttons (StripePurchaseButton).
   priceId?: string;
   accountId?: string;
+  // The checkout from before checkout_version 2026-12-18 (StripeMultiPurchaseButton): see lib/legacyCheckoutSession.ts.
+  lineItems?: unknown[];
+  org?: unknown;
 };
 
 const mainStripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
@@ -80,10 +86,12 @@ export async function POST(req: Request) {
         { next: { revalidate: 30, tags: [`org-settings-${organisation}`] } },
       );
       const settings = settingsResponse.ok
-        ? await settingsResponse.json() as { organisation?: { account_id?: string } }
+        ? await settingsResponse.json() as { organisation?: { account_id?: string; checkout_ui_mode?: string } }
         : null;
       const accountId = settings?.organisation?.account_id;
       if (!accountId) return errorResponse("Checkout is temporarily unavailable.", 503);
+      // Stripe's payment form in the page (embedded, the default), or its own hosted page: a super admin's setting.
+      const embeddedPayment = settings?.organisation?.checkout_ui_mode !== "hosted";
 
       const platformFee = accountId === "acct_1RnpiyD1ZofqWwLa" || !body.cartValue
         ? 0 : Math.round(body.cartValue * 0.015 + 15);
@@ -99,8 +107,9 @@ export async function POST(req: Request) {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
+            checkout_version: CHECKOUT_VERSION,
             ...order,
-            embedded,
+            embedded: embeddedPayment,
             coupon_code: discountCode,
             application_fee_amount: platformFee,
             success_url: isEventOrder ? `${returnUrl}/success` : `${siteUrl}/checkout/success`,
@@ -122,10 +131,10 @@ export async function POST(req: Request) {
       const sessionId = data?.checkout?.stripe_session_id;
       const clientSecret = data?.checkout?.stripe_client_secret;
       const url = data?.checkout?.stripe_checkout_url;
-      if (embedded && hasText(sessionId) && typeof clientSecret === "string" && clientSecret) {
+      if (embeddedPayment && hasText(sessionId) && typeof clientSecret === "string" && clientSecret) {
         return NextResponse.json({ clientSecret, sessionId });
       }
-      if (!embedded && typeof url === "string" && url) return NextResponse.json({ url });
+      if (!embeddedPayment && typeof url === "string" && url) return NextResponse.json({ url });
       return errorResponse("Invalid checkout response.", 502);
     }
 
@@ -152,6 +161,11 @@ export async function POST(req: Request) {
       return embedded
         ? NextResponse.json({ clientSecret: session.client_secret })
         : NextResponse.json({ url: session.url });
+    }
+
+    // An organisation not on the current checkout_version: its order goes to the API as the legacy request.
+    if (Array.isArray(body.lineItems) && body.org && typeof body.org === "object") {
+      return legacyCheckoutSession(body as LegacyCheckoutBody, accountUrls);
     }
 
     return errorResponse("Invalid checkout request.", 400);

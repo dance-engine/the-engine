@@ -4,6 +4,7 @@ import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import EventCheckout from "@dance-engine/ui/event/EventCheckout";
 import { getDiscountPreview } from "@/lib/stripeDiscount";
 import { withThemePreview } from "@/lib/themePreview";
+import { usesCurrentCheckout } from "@dance-engine/schemas/checkoutVersion";
 
 export default async function EventCheckoutPage({
   params,
@@ -25,7 +26,8 @@ export default async function EventCheckoutPage({
 
   const eventData = await eventResponse.json();
   const { organisation } = (await orgResponse.json()) as { organisation?: OrganisationType };
-  if (!eventData.event || !organisation) notFound();
+  // Only organisations on the current checkout_version have this page: the others check out from the event page.
+  if (!eventData.event || !organisation || !usesCurrentCheckout(organisation)) notFound();
 
   const org = await withThemePreview(organisation);
   const code = typeof query.code === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(query.code) ? query.code : undefined;

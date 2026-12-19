@@ -3,6 +3,9 @@
 import { useState } from "react";
 import Link from "next/link";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
+import type { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
+import { usesCurrentCheckout } from "@dance-engine/schemas/checkoutVersion";
+import { StripeMultiPurchaseButton } from "@dance-engine/ui/StripePurchaseButton";
 import { priceOptions, type PriceOption, type PurchasableItem } from "@/lib/itemPrices";
 
 export type { PurchasableItem };
@@ -13,6 +16,8 @@ const formatPrice = (pence: number) => (pence === 0 ? "Free" : `£${(pence / 100
  * The price and buy button of an item purchase section. When the item has more than one price
  * (e.g. standard and student) the buyer picks one with a toggle; the button then takes them to the shop
  * checkout (/checkout) for that price, which asks for their details before payment like the event checkout.
+ * Organisations not on the current checkout_version keep the checkout from before: the button buys the price
+ * straight away through the same checkout as event tickets (StripeMultiPurchaseButton).
  */
 export default function ItemPurchaseCard({
   item,
@@ -33,6 +38,9 @@ export default function ItemPurchaseCard({
   if (!selected) return null;
 
   const checkoutHref = `/checkout?item=${encodeURIComponent(item.ksuid)}&price=${selected.tier}`;
+  // Legacy checkout: one line item, priced like an event ticket's (checkout_price_id is the chosen price's Stripe
+  // price). It has no event, so the checkout skips event reservations and returns buyers to this site.
+  const legacyLineItems = [{ ...item, entity_type: "ITEM", checkout_price_id: selected.priceId }] as unknown as (ItemType | BundleTypeExtended)[];
 
   return (
     <div className="flex flex-col items-center gap-5" data-item-ksuid={item.ksuid} data-price-tier={selected.tier}>
@@ -63,7 +71,19 @@ export default function ItemPurchaseCard({
         {formatPrice(selected.amount)}
         {options.length === 1 && selected.name !== "Standard" && <span className="ml-2 text-base font-medium opacity-75">{selected.name}</span>}
       </p>
-      {org && (
+      {org && !usesCurrentCheckout(org) && (
+        <StripeMultiPurchaseButton
+          accountId={org.account_id || "acct_1Ry9rvDqtDds31FK"}
+          org={org}
+          lineItems={legacyLineItems}
+          cartValue={selected.amount}
+          // A price that isn't in Stripe yet can't be bought (the checkout route would otherwise fall back to the main price).
+          disabled={!selected.priceId}
+          label={selected.priceId ? buttonLabel : "Not available yet"}
+          className={buttonClassName}
+        />
+      )}
+      {org && usesCurrentCheckout(org) && (
         // A price that isn't in Stripe yet can't be bought.
         selected.priceId ? (
           <Link href={checkoutHref} className={buttonClassName}>

@@ -43,7 +43,7 @@ export default function Header({ org, links }: HeaderProps) {
               Desktop: logo centre is ml-10 + w-32/2 = 104px into the max-w-6xl (1152px) column, so
               100vw - 104px below 1152px wide, and 50vw + 576px - 104px above it. */}
           <Link href="/" className="flex w-full items-center justify-center md:justify-start translate-y-[calc(50vw*0.0218)] md:translate-y-[calc(min(100vw_-_104px,50vw_+_472px)*0.0218)]">
-            {org.logo ? <img src={org.logo} alt={org.name} className="max-w-full md:w-32 md:ml-10 w-16" /> : org.name}
+            {org.logo ? <img src={org.logo} alt={org.name} className="max-w-full md:w-32 md:ml-10 w-28" /> : org.name}
           </Link>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
+import { stegaClean } from "next-sanity";
 import type { PageSection, SanityContentPage } from "@/lib/sanity/content";
 import type { SanityProjectConfig } from "@/lib/sanity/projects";
 import { resolveTheme } from "./themes/registry";
@@ -36,7 +37,9 @@ export default function SanityPage({
     // A section's "Background colour" (offered on sections without a colour of their own, and on testimonials,
     // whose own band then gives way to it) wraps it in that
     // colour. In a grid or sidebar the wrapper fills the cell, as the section itself does.
-    const background = sectionBackground(section);
+    // A "Between sections" countdown paints its colour on its own card (the row it sits on has no height).
+    const paintsOwnBackground = !options.compact && section._type === "countdownSection" && stegaClean(section.placement) === "between";
+    const background = paintsOwnBackground ? undefined : sectionBackground(section);
     if (!background) return rendered;
     return (
       <div key={section._key} data-slope-fill="" data-section-background="" className={`${sectionBackgroundClasses[background]} ${options.compact ? "h-full" : ""}`}>

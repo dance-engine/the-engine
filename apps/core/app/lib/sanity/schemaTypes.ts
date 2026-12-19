@@ -4,7 +4,7 @@ import { HelpTooltipBooleanInput } from "./HelpTooltipBooleanInput";
 import { ItemPickerInput } from "./ItemPickerInput";
 import { convertPlainTextFields } from "./PlainTextToBlocksInput";
 import { videoEmbedUrl } from "@dance-engine/utils/video-embed";
-import { BulbOutlineIcon, CodeIcon, ImagesIcon, TagIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
+import { BulbOutlineIcon, ClockIcon, CodeIcon, ImagesIcon, TagIcon, CalendarIcon, CogIcon, LinkIcon, MenuIcon, SplitVerticalIcon, CommentIcon, HelpCircleIcon, HomeIcon, ImageIcon, LaunchIcon, ShareIcon, SplitHorizontalIcon, TextIcon, ThLargeIcon } from "@sanity/icons";
 
 // "Background colour" for sections that have no colour of their own: one of the org's theme colours
 // (core app → Settings → Theme), or left empty for the theme's usual look. Text colours follow automatically.
@@ -760,6 +760,7 @@ const sectionGrid = defineType({
         defineArrayMember({ type: "faqSection" }),
         defineArrayMember({ type: "itemPurchaseSection" }),
         defineArrayMember({ type: "embedSection" }),
+        defineArrayMember({ type: "countdownSection" }),
       ],
     }),
     backgroundField(),
@@ -786,6 +787,7 @@ const columnSectionMembers = () => [
   defineArrayMember({ type: "faqSection" }),
   defineArrayMember({ type: "itemPurchaseSection" }),
   defineArrayMember({ type: "embedSection" }),
+  defineArrayMember({ type: "countdownSection" }),
 ];
 
 const sectionCount = (sections: unknown) => {
@@ -1177,6 +1179,74 @@ const embedSection = defineType({
   },
 });
 
+// A countdown to a date and time, ticking down in days, hours, minutes (and seconds). "Between sections" draws it
+// as a card centred on the join between the sections above and below, half over each; on a phone, or as the first
+// or last section, or inside a grid or sidebar, it sits in its own band.
+const countdownSection = defineType({
+  name: "countdownSection",
+  title: "Countdown",
+  type: "object",
+  icon: ClockIcon,
+  fieldsets: [callToActionFieldset],
+  fields: [
+    eyebrowField(),
+    defineField({ name: "heading", title: "Heading", type: "string" }),
+    headingSizeField(),
+    defineField({ name: "body", title: "Introduction", type: "text", rows: 3 }),
+    defineField({
+      name: "countdownTo",
+      title: "Count down to",
+      description: "The date and time it reaches zero, in your own time zone.",
+      type: "datetime",
+      options: { timeStep: 15 },
+      validation: (rule) => rule.required(),
+    }),
+    defineField({
+      name: "countdownLabel",
+      title: "What it counts down to",
+      description: "Optional. Shown with the numbers, e.g. \"until early bird tickets end\".",
+      type: "string",
+    }),
+    defineField({
+      name: "showSeconds",
+      title: "Show seconds",
+      type: "boolean",
+      initialValue: true,
+    }),
+    defineField({
+      name: "finishedText",
+      title: "When it reaches zero",
+      description: "Optional. Shown in place of the numbers once the time has passed, e.g. \"We're live!\". Left empty, the numbers stay at zero.",
+      type: "string",
+    }),
+    defineField({
+      name: "placement",
+      title: "Placement",
+      type: "string",
+      initialValue: "band",
+      options: {
+        layout: "radio",
+        list: [
+          { title: "In its own band", value: "band" },
+          { title: "Between sections: a card centred on the join, half over the section above and half over the one below", value: "between" },
+        ],
+      },
+    }),
+    buttonsField({ fieldset: "callToAction" }),
+    defineField({
+      ...backgroundField(),
+      description: "Optional. For \"Between sections\", the card's colour. Uses the organisation's theme colours; text switches to stay readable.",
+    }),
+  ],
+  preview: {
+    select: { title: "heading", countdownTo: "countdownTo", placement: "placement" },
+    prepare: ({ title, countdownTo, placement }) => ({
+      title: title || "Countdown",
+      subtitle: `${countdownTo ? new Date(countdownTo).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : "No date yet"}${placement === "between" ? " · Between sections" : ""}`,
+    }),
+  },
+});
+
 const site = defineType({
   name: "site",
   title: "Site settings",
@@ -1219,9 +1289,9 @@ const page = defineType({
     defineField({ name: "title", title: "Page title", type: "string", group: "settings", validation: (rule) => rule.required() }),
     defineField({ name: "slug", title: "Page address", type: "slug", group: "settings", options: { source: "title" }, validation: (rule) => rule.required() }),
     defineField({ name: "seoDescription", title: "Search description", type: "text", group: "settings", rows: 3 }),
-    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", group: "content", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "logoCarouselSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" }), defineArrayMember({ type: "itemPurchaseSection" }), defineArrayMember({ type: "embedSection" })] }),
+    defineField({ name: "sections", title: "Page sections", description: "Drag sections to change their order.", type: "array", group: "content", of: [defineArrayMember({ type: "heroSection" }), defineArrayMember({ type: "richTextSection" }), defineArrayMember({ type: "imageTextSection" }), defineArrayMember({ type: "imageSection" }), defineArrayMember({ type: "callToActionSection" }), defineArrayMember({ type: "threeColumnCalloutSection" }), defineArrayMember({ type: "socialMediaSection" }), defineArrayMember({ type: "testimonialsSection" }), defineArrayMember({ type: "logoCarouselSection" }), defineArrayMember({ type: "sectionGrid" }), defineArrayMember({ type: "sidebarSection" }), defineArrayMember({ type: "faqSection" }), defineArrayMember({ type: "menuSection" }), defineArrayMember({ type: "menuJumpSection" }), defineArrayMember({ type: "eventListSection" }), defineArrayMember({ type: "itemPurchaseSection" }), defineArrayMember({ type: "embedSection" }), defineArrayMember({ type: "countdownSection" })] }),
   ],
   preview: { select: { title: "title", subtitle: "slug.current" } },
 });
 
-export const schemaTypes = [blockContent, heroButton, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, logo, logoCarouselSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, itemPurchaseSection, embedSection, site, page];
+export const schemaTypes = [blockContent, heroButton, heroSection, richTextSection, imageTextSection, imageSection, callToActionSection, threeColumnCalloutSection, socialProfile, socialMediaSection, testimonial, testimonialsSection, logo, logoCarouselSection, sectionGrid, sidebarSection, faqItem, faqSection, menuLink, menuSection, menuJumpSection, eventListSection, itemPurchaseSection, embedSection, countdownSection, site, page];

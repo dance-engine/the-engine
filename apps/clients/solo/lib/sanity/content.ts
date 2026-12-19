@@ -46,7 +46,10 @@ export type GridSectionItem =
   // Dance Engine. The heading and body are the section's own text, shown beside the card.
   | { _key: string; _type: "itemPurchaseSection"; item?: string; eyebrow?: string; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; cardPosition?: "left" | "right"; buttonLabel?: string }
   // A third-party embed: pasted embed code (run in an isolated frame) or a web address shown in a frame.
-  | { _key: string; _type: "embedSection"; eyebrow?: string; heading?: string; headingSize?: string; body?: PortableTextBlock[]; embedType?: "code" | "url"; code?: string; url?: string; height?: number; width?: "narrow" | "wide"; background?: string };
+  | { _key: string; _type: "embedSection"; eyebrow?: string; heading?: string; headingSize?: string; body?: PortableTextBlock[]; embedType?: "code" | "url"; code?: string; url?: string; height?: number; width?: "narrow" | "wide"; background?: string }
+  // A countdown to countdownTo (an ISO date-time). "between" draws it as a card straddling the join between the
+  // sections above and below; in a grid or sidebar it is always a band.
+  | { _key: string; _type: "countdownSection"; eyebrow?: string; heading?: string; headingSize?: string; body?: PlainOrRichTextValue; countdownTo?: string; countdownLabel?: string; showSeconds?: boolean; finishedText?: string; placement?: "band" | "between"; buttons?: Array<SectionButton | null>; background?: string };
 
 // Sections without a colour of their own also carry an optional "background" (one of the org's theme colours),
 // applied by SanityPage around the section; see sectionBackground in components/content/themes/shared.ts.

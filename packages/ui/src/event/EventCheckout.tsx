@@ -1,5 +1,6 @@
 "use client";
 
+import { useHostedReturn } from "./useHostedReturn";
 import Link from "next/link";
 import { createEvent, type EventResponseType } from "@dance-engine/schemas/events";
 import type { BundleTypeExtended } from "@dance-engine/schemas/bundle";
@@ -26,6 +27,7 @@ export default function EventCheckout({
   discount?: DiscountPreview;
 }) {
   const cart = useTicketCart();
+  const { status, retry } = useHostedReturn(eventKsuid, cart.restoreCheckout);
   const event = createEvent(eventData.event);
   const theme = getEventTheme(org, event.theme);
   const products = [...(event.bundles || []), ...Object.values(event.items || {})];
@@ -79,7 +81,15 @@ export default function EventCheckout({
         <EventHeroBanner event={event} org={org} theme={theme} />
         <main className="mx-auto mt-6 w-full max-w-6xl px-4 pb-16 sm:px-6 lg:px-8">
           <h1 className="text-3xl font-black tracking-tight">Secure checkout</h1>
-          {validCart ? (
+          {status === "checking" ? (
+            <p role="status">Loading checkout…</p>
+          ) : status === "failed" ? (
+            <p role="alert">
+              Unable to close checkout. <button className="underline" onClick={retry}>Try again</button>
+            </p>
+          ) : status === "complete" ? (
+            <p role="status">This checkout has already completed. Please check your email.</p>
+          ) : status === "ready" && validCart ? (
             <EventCheckoutSection
               org={org}
               eventKsuid={eventKsuid}

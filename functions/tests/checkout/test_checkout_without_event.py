@@ -385,3 +385,19 @@ def test_expire_checkout(status, org, secret, expected):
         else:
             expire.assert_not_called()
         capacity.assert_not_called()
+
+
+def test_hosted_event_cancel_requires_the_issued_secret(start):
+    run, create, _ = start
+    response = run(_event_request(TICKET, embedded=False))
+    secret = json.loads(response["body"])["checkout"]["hosted_cancel_secret"]
+    metadata = create.call_args.kwargs["metadata"]
+    assert secret not in metadata.values()
+    session = {"status": "open", "metadata": metadata, "client_secret": None}
+    with mock.patch.object(lambda_checkout, "get_organisation_settings", return_value=SimpleNamespace(account_id="acct_org")), \
+         mock.patch.object(lambda_checkout.stripe.checkout.Session, "retrieve", return_value=session), \
+         mock.patch.object(lambda_checkout.stripe.checkout.Session, "expire") as expire:
+        for credential, expected in [("wrong", 403), (secret, 200)]:
+            request = lambda_checkout.ExpireCheckoutRequest(stripe_session_id="cs_1", stripe_client_secret=credential)
+            assert lambda_checkout.expire(request, "demo", "buyer")["statusCode"] == expected
+        expire.assert_called_once_with("cs_1", stripe_account="acct_org")

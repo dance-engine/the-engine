@@ -1,13 +1,16 @@
-import { NextResponse } from "next/server";
+import { readReturn } from "../hostedReturn";
+import { NextResponse, type NextRequest } from "next/server";
 
-export async function POST(request: Request) {
+export async function POST(request: NextRequest) {
   const organisation = request.headers.get("x-site-org");
   const apiBase = process.env.NEXT_PUBLIC_DANCE_ENGINE_API?.replace(/\/$/, "");
   if (!organisation || organisation === "default-org") {
     return NextResponse.json({ message: "Organisation not found." }, { status: 404 });
   }
 
-  const body = await request.json().catch(() => null);
+  const input = await request.json().catch(() => null);
+  const body = input?.hosted ? readReturn(request, input.hosted, organisation, input.eventId) : input;
+  if (input?.hosted && !body) return new NextResponse(null, { status: 410 });
   if (typeof body?.sessionId !== "string" || !body.sessionId ||
       typeof body?.clientSecret !== "string" || !body.clientSecret) {
     return NextResponse.json({ message: "Invalid checkout session." }, { status: 400 });
@@ -24,6 +27,9 @@ export async function POST(request: Request) {
         signal: request.signal,
       },
     ).catch(() => null);
+    if (response?.ok && input.hosted) {
+      return NextResponse.json({ cart: body.cart }, { headers: { "Cache-Control": "no-store" } });
+    }
     if (response?.ok) return new NextResponse(null, { status: 204 });
     if (response?.status === 409) {
       return NextResponse.json({ message: "This checkout has already completed." }, { status: 409 });

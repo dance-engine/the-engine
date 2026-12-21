@@ -1,5 +1,6 @@
 "use client";
 
+import { hostedKey } from "./useHostedReturn";
 import { useCheckoutPayment } from "./useCheckoutPayment";
 import NextLink from "next/link";
 import { EmbeddedCheckout, EmbeddedCheckoutProvider } from "@stripe/react-stripe-js";
@@ -64,6 +65,7 @@ export default function EventCheckoutSection({
     () => (publishableKey ? loadStripe(publishableKey, { stripeAccount: accountId }) : null),
     [accountId, publishableKey],
   );
+  const { entries, details } = useTicketCart();
   const {
     buyer,
     setBuyer,
@@ -73,7 +75,7 @@ export default function EventCheckoutSection({
     setHolders,
     editingHolders,
     setEditingHolders,
-  } = useTicketCart().details;
+  } = details;
   const { paymentStarted, setPaymentStarted, session, setSession, loading, setLoading, error, setError, backToDetails } =
     useCheckoutPayment();
   const clientSecret = session?.clientSecret;
@@ -123,6 +125,11 @@ export default function EventCheckoutSection({
         signal: controller.signal,
         body: JSON.stringify({
           ...orderRequest,
+          cart: {
+            entries, buyer,
+            holders: Object.fromEntries(tickets.filter(t => differentDetails[t.id]).map(t => [t.id, holders[t.id]])),
+            differentDetails, editingHolders,
+          },
           couponCode: discountCode,
           cartValue: checkoutTotal,
         }),
@@ -138,8 +145,17 @@ export default function EventCheckoutSection({
       const data = await response.json();
       // The organisation pays on Stripe's hosted page (its checkout_ui_mode): go there, staying in the loading state.
       if (typeof data?.url === "string" && data.url) {
-        redirecting = true;
-        window.location.assign(data.url);
+        try {
+          sessionStorage.setItem(hostedKey(eventKsuid), JSON.stringify(data.hosted));
+          window.location.assign(data.url);
+          redirecting = true;
+        } catch {
+          await fetch("/api/stripe/checkout_session/expire", {
+            method: "POST", headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ eventId: eventKsuid, hosted: data.hosted }),
+          });
+          throw new Error("Enable browser storage to continue to Stripe.");
+        }
         return;
       }
       if (typeof data?.clientSecret !== "string" || typeof data.sessionId !== "string") {

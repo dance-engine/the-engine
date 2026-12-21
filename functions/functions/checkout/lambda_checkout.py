@@ -1,4 +1,6 @@
 ## python libraries
+import hashlib
+import secrets
 import os
 import json
 import re
@@ -249,6 +251,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         if branding:
             session_params["branding_settings"] = branding
 
+        hosted_secret = None
         if validated_request.embedded:
             session_params["ui_mode"] = "embedded"
             session_params["return_url"] = (
@@ -258,6 +261,10 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
         else:
             session_params["success_url"] = validated_request.success_url
             session_params["cancel_url"] = validated_request.cancel_url
+            if order.event_ksuid:
+                # Hosted sessions have no Stripe client secret. Keep only a digest in Stripe.
+                hosted_secret = secrets.token_urlsafe(32)
+                session_params["metadata"]["cancel_digest"] = hashlib.sha256(hosted_secret.encode()).hexdigest()
         discount_params = _resolve_discount(validated_request.coupon_code, account_id)
 
         try:
@@ -277,6 +284,7 @@ def start(validated_request: CreateCheckoutRequest, organisation_slug: str, acto
                 "stripe_session_id": session.get("id"),
                 "stripe_checkout_url": session.get("url"),
                 "stripe_client_secret": session.get("client_secret"),
+                **({"hosted_cancel_secret": hosted_secret} if hosted_secret else {}),
                 "expires_at": expires_at,
             },
         })
@@ -530,8 +538,13 @@ def expire(validated_request: ExpireCheckoutRequest, organisation_slug: str, act
     if session.get("status") == "complete":
         return make_response(409, {"message": "Checkout already completed."})
     if session.get("status") != "expired":
-        # Only the browser that received this embedded session may close it.
-        if session.get("client_secret") != validated_request.stripe_client_secret:
+        secret = validated_request.stripe_client_secret
+        if session.get("client_secret"):
+            authorised = session["client_secret"] == secret
+        else:
+            digest = session["metadata"].get("cancel_digest", "")
+            authorised = secrets.compare_digest(digest, hashlib.sha256(secret.encode()).hexdigest())
+        if not authorised:
             return make_response(403, {"message": "Invalid checkout session."})
         stripe.checkout.Session.expire(session_id, stripe_account=account_id)
 

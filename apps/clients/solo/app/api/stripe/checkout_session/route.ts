@@ -1,3 +1,4 @@
+import { hostedRedirect } from "./hostedReturn";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 import {
@@ -11,6 +12,7 @@ import { legacyCheckoutSession, type LegacyCheckoutBody } from "@/lib/legacyChec
 type CheckoutBody = {
   event_ksuid?: string;
   buyer?: unknown;
+  cart?: unknown;
   tickets?: unknown[];
   couponCode?: unknown;
   // Only the legacy price-only buttons choose: an order's payment page is the organisation's checkout_ui_mode.
@@ -101,6 +103,19 @@ export async function POST(req: Request) {
         ? { event_ksuid: body.event_ksuid!.trim(), buyer: body.buyer, tickets: body.tickets }
         : { buyer: body.buyer, items: body.items };
       const returnUrl = isEventOrder ? `${siteUrl}/events/${encodeURIComponent(body.event_ksuid!.trim())}` : siteUrl;
+      // Stay on the originating event domain, including aliases. The return cookie is host-only.
+      const origin = req.headers.get("origin");
+      const hostedEvent = isEventOrder && !embeddedPayment;
+      let cancelUrl = returnUrl;
+      let successUrl = isEventOrder ? `${returnUrl}/success` : `${siteUrl}/checkout/success`;
+      if (hostedEvent) {
+        if (!origin || new URL(origin).hostname !== req.headers.get("x-site-domain") || !body.cart) {
+          return errorResponse("Unable to prepare the checkout return.", 400);
+        }
+        const eventUrl = `${new URL(origin).origin}/events/${encodeURIComponent(body.event_ksuid!.trim())}`;
+        cancelUrl = `${eventUrl}/checkout`;
+        successUrl = `${eventUrl}/success`;
+      }
       const response = await fetch(
         `${apiBase}/public/${encodeURIComponent(organisation)}/checkout/start`,
         {
@@ -112,9 +127,9 @@ export async function POST(req: Request) {
             embedded: embeddedPayment,
             coupon_code: discountCode,
             application_fee_amount: platformFee,
-            success_url: isEventOrder ? `${returnUrl}/success` : `${siteUrl}/checkout/success`,
+            success_url: successUrl,
             // Keep the code on the way back from Stripe, otherwise landing on the bare URL would clear it.
-            cancel_url: discountCode ? `${returnUrl}?code=${encodeURIComponent(discountCode)}` : returnUrl,
+            cancel_url: discountCode ? `${cancelUrl}?code=${encodeURIComponent(discountCode)}` : cancelUrl,
           }),
           cache: "no-store",
         },
@@ -134,7 +149,13 @@ export async function POST(req: Request) {
       if (embeddedPayment && hasText(sessionId) && typeof clientSecret === "string" && clientSecret) {
         return NextResponse.json({ clientSecret, sessionId });
       }
-      if (!embeddedPayment && typeof url === "string" && url) return NextResponse.json({ url });
+      if (hostedEvent && hasText(url, 8192) && hasText(sessionId) && hasText(data.checkout.hosted_cancel_secret)) {
+        return hostedRedirect(url, {
+          sessionId, clientSecret: data.checkout.hosted_cancel_secret, organisation,
+          eventId: body.event_ksuid!.trim(), cart: body.cart, expiresAt: data.checkout.expires_at * 1000,
+        });
+      }
+      if (!isEventOrder && !embeddedPayment && typeof url === "string" && url) return NextResponse.json({ url });
       return errorResponse("Invalid checkout response.", 502);
     }
 

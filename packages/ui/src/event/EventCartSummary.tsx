@@ -43,10 +43,8 @@ export default function EventCartSummary({
   event,
   eventKsuid,
   draft,
-  editingId,
-  onSave,
-  onEdit,
-  onCancelEdit,
+  onAdd,
+  onDiscard,
   salesDisabled,
   discountCode,
   discount,
@@ -56,10 +54,8 @@ export default function EventCartSummary({
   event: EventModelType;
   eventKsuid?: string;
   draft: TicketSelection;
-  editingId: string | null;
-  onSave: (quantity: number) => void;
-  onEdit: (id: string) => void;
-  onCancelEdit: () => void;
+  onAdd: (quantity: number) => void;
+  onDiscard: () => void;
   salesDisabled: boolean;
   discountCode?: string;
   discount?: DiscountPreview;
@@ -73,7 +69,7 @@ export default function EventCartSummary({
     index?: number;
   } | null>(null);
   const [confirming, setConfirming] = useState(false);
-  const pending = Boolean(draft.productIds.length || editingId);
+  const pending = draft.productIds.length > 0;
   useEffect(() => {
     if (!notice) return;
     const timer = window.setTimeout(() => setNotice(null), notice.removed ? 10000 : 4500);
@@ -85,7 +81,6 @@ export default function EventCartSummary({
       setConfirming(false);
     }
   }, [pending]);
-  const editingCount = cart.entries.find((entry) => entry.id === editingId)?.ticketIds.length || 1;
   const products = [...(event.bundles || []), ...Object.values(event.items || {})];
   const findProduct = (id: string) => products.find((product) => product.ksuid === id);
   const price = (selection: TicketSelection) =>
@@ -105,14 +100,13 @@ export default function EventCartSummary({
     selection.productIds.map((id) => findProduct(id)?.name || "Ticket option").join(" + ");
 
   const count = cart.entries.reduce((n, entry) => n + entry.ticketIds.length, 0);
-  const units = editingId ? editingCount : quantity;
-  const canSave = !salesDisabled && draft.productIds.length > 0;
+  const canAdd = !salesDisabled && draft.productIds.length > 0;
   const href = `/events/${encodeURIComponent(eventKsuid || "")}/checkout${discountCode ? `?code=${encodeURIComponent(discountCode)}` : ""}`;
-  const save = () => {
-    if (!canSave) return;
-    onSave(units);
+  const add = () => {
+    if (!canAdd) return;
+    onAdd(quantity);
     setNotice({
-      message: `${units} × ${names(draft)} ${editingId ? "updated" : "added to cart"}`,
+      message: `${quantity} × ${names(draft)} added to cart`,
       selection: draft,
     });
   };
@@ -147,35 +141,29 @@ export default function EventCartSummary({
         <div className="flex min-w-0 flex-1 items-center justify-between gap-3">
           <div className="min-w-0">
             <p className="text-sm">
-              {editingId ? `Editing ${ticketCount(units)}` : "Your selection"} ·{" "}
+              Your selection ·{" "}
               {draft.tier === "student" ? "Student" : "Standard"}
             </p>
             <p className="line-clamp-2 font-bold [overflow-wrap:anywhere]" title={names(draft)}>
               {names(draft) || "Select a pass or item"}
             </p>
           </div>
-          <strong className="text-lg tabular-nums">{money(price(draft) * units)}</strong>
+          <strong className="text-lg tabular-nums">{money(price(draft) * quantity)}</strong>
         </div>
         <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
-          {editingId ? (
-            <button type="button" className={textAction} onClick={onCancelEdit}>
-              Cancel edit
-            </button>
-          ) : (
-            <Quantity
-              label="Selection quantity"
-              value={quantity}
-              change={(delta) => setQuantity((n) => Math.max(1, n + delta))}
-            />
-          )}
+          <Quantity
+            label="Selection quantity"
+            value={quantity}
+            change={(delta) => setQuantity((n) => Math.max(1, n + delta))}
+          />
           <button
             type="button"
             className={primaryButton + " flex-1 px-3"}
             style={primaryStyle}
-            disabled={!canSave}
-            onClick={save}
+            disabled={!canAdd}
+            onClick={add}
           >
-            {editingId ? "Save changes" : "Add to cart"}
+            Add to cart
           </button>
         </div>
       </div>
@@ -228,32 +216,17 @@ export default function EventCartSummary({
                       value={n}
                       change={(delta) => cart.changeQuantity(entry.id, delta)}
                     />
-                    <div className="flex gap-4">
-                      <button
-                        type="button"
-                        className={textAction + " min-h-11 disabled:opacity-50"}
-                        disabled={pending}
-                        onClick={() => {
-                          setNotice(null);
-                          onEdit(entry.id);
-                        }}
-                      >
-                        {n === 1 ? "Edit" : `Edit all ${n}`}
-                      </button>
-                      <button
-                        type="button"
-                        className="min-h-11 cursor-pointer text-sm hover:underline disabled:opacity-50"
-                        // Removing a line leaves the selection being picked alone; only the line being edited stays.
-                        disabled={entry.id === editingId}
-                        onClick={() => {
-                          setNotice({ message: `${ticketCount(n)} removed`, removed: entry, index });
-                          requestAnimationFrame(() => document.getElementById("undo-remove")?.focus());
-                          cart.remove(entry.id);
-                        }}
-                      >
-                        {n > 1 ? "Remove all" : "Remove"}
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      className="min-h-11 cursor-pointer text-sm hover:underline"
+                      onClick={() => {
+                        setNotice({ message: `${ticketCount(n)} removed`, removed: entry, index });
+                        requestAnimationFrame(() => document.getElementById("undo-remove")?.focus());
+                        cart.remove(entry.id);
+                      }}
+                    >
+                      {n > 1 ? "Remove all" : "Remove"}
+                    </button>
                   </div>
                 </div>
               );
@@ -295,18 +268,18 @@ export default function EventCartSummary({
                 className="mt-4 flex flex-wrap items-center justify-end gap-4 rounded-lg p-2"
               >
                 <p role="alert" className="w-full text-right font-semibold">
-                  {editingId ? "You have unsaved changes." : "Your selection isn’t in the cart yet."} {units} ×{" "}
-                  {names(draft)} · {money(price(draft) * units)}
+                  Your selection isn’t in the cart yet. {quantity} ×{" "}
+                  {names(draft)} · {money(price(draft) * quantity)}
                 </p>
                 <button type="button" className={textAction} onClick={() => setConfirming(false)}>
                   Cancel
                 </button>
-                <Link className={textAction} href={href} onClick={onCancelEdit}>
+                <Link className={textAction} href={href} onClick={onDiscard}>
                   Discard and continue
                 </Link>
-                {canSave && (
-                  <Link className={primaryButton} style={primaryStyle} href={href} onClick={save}>
-                    {editingId ? "Save" : "Add"} and continue
+                {canAdd && (
+                  <Link className={primaryButton} style={primaryStyle} href={href} onClick={add}>
+                    Add and continue
                   </Link>
                 )}
               </div>

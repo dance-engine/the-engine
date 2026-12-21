@@ -38,7 +38,6 @@ type TicketCart = {
   restore: (entry: CartEntry, index: number) => void;
   entries: CartEntry[];
   add: (selection: TicketSelection, quantity: number) => void;
-  update: (id: string, selection: TicketSelection) => void;
   changeQuantity: (id: string, delta: 1 | -1) => void;
   remove: (id: string) => void;
 };
@@ -66,22 +65,6 @@ export function TicketCartProvider({ children }: { children: ReactNode }) {
     });
   };
 
-  const update = (id: string, selection: TicketSelection) => {
-    setEntries((current) => {
-      const edited = current.find((entry) => entry.id === id);
-      if (!edited) return current;
-      const matching = current.find((entry) => entry.id !== id && sameSelection(entry, selection));
-      if (matching) {
-        return current
-          .filter((entry) => entry.id !== id)
-          .map((entry) =>
-            entry.id === matching.id ? { ...entry, ticketIds: [...entry.ticketIds, ...edited.ticketIds] } : entry,
-          );
-      }
-      return current.map((entry) => (entry.id === id ? { ...entry, ...selection } : entry));
-    });
-  };
-
   const changeQuantity = (id: string, delta: 1 | -1) => {
     const ticketId = delta === 1 ? newId() : undefined;
     setEntries((current) =>
@@ -100,7 +83,7 @@ export function TicketCartProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <Context.Provider value={{ details, restore, entries, add, update, changeQuantity, remove }}>
+    <Context.Provider value={{ details, restore, entries, add, changeQuantity, remove }}>
       {children}
     </Context.Provider>
   );

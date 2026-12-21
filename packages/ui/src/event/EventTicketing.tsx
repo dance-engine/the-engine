@@ -1,6 +1,5 @@
 "use client";
 
-import { useState } from "react";
 import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import { EventModelType } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
@@ -42,7 +41,6 @@ function EventTicketingContent({
   const { selected, included, requested, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier, setSelection } = usePassSelectorActions();
   const cart = useTicketCart();
-  const [editingId, setEditingId] = useState<string | null>(null);
 
   const items = getAllItems(event);
   const highlightBundleKsuid = getHighlightBundleKsuid(event);
@@ -66,22 +64,9 @@ function EventTicketingContent({
     requestedIds: requested,
     tier: pricingTier,
   };
-  const save = (quantity: number) => {
+  const add = (quantity: number) => {
     if (!draft.productIds.length || salesDisabled) return;
-    if (editingId && cart.entries.some((entry) => entry.id === editingId)) cart.update(editingId, draft);
-    else cart.add(draft, quantity);
-    setEditingId(null);
-    setSelection([], pricingTier);
-  };
-  const edit = (id: string) => {
-    const entry = cart.entries.find((item) => item.id === id);
-    if (!entry) return;
-    setEditingId(id);
-    setSelection(entry.requestedIds, entry.tier);
-    document.getElementById("ticket-options")?.scrollIntoView({ behavior: "smooth" });
-  };
-  const cancelEdit = () => {
-    setEditingId(null);
+    cart.add(draft, quantity);
     setSelection([], pricingTier);
   };
   return hasTicketItems ? (
@@ -89,10 +74,8 @@ function EventTicketingContent({
       event={event}
       eventKsuid={eventKsuid}
       draft={draft}
-      editingId={editingId}
-      onSave={save}
-      onEdit={edit}
-      onCancelEdit={cancelEdit}
+      onAdd={add}
+      onDiscard={() => setSelection([], pricingTier)}
       salesDisabled={salesDisabled}
       discountCode={discountCode}
       discount={discount}

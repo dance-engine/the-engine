@@ -40,10 +40,10 @@ it("groups identical passes while retaining a unique ID per recipient and separa
   expect(new Set(cart.entries.flatMap((row) => row.ticketIds)).size).toBe(4);
 });
 
-it("keeps assigned recipients through quantity changes, merging groups and undo", () => {
+it("keeps assigned recipients through quantity changes, adding matching tickets and undo", () => {
   act(() => {
     cart.add(full, 2);
-    cart.add(premium, 1);
+    cart.add(full, 1);
   });
   const group = cart.entries[0]!;
   const second = group.ticketIds[1]!;
@@ -52,7 +52,6 @@ it("keeps assigned recipients through quantity changes, merging groups and undo"
     cart.details.setHolders({ [second]: recipient });
     cart.details.setDifferentDetails({ [second]: true });
     cart.changeQuantity(group.id, 1);
-    cart.update(group.id, premium);
   });
   expect(cart.entries).toHaveLength(1);
   const merged = cart.entries[0]!;
@@ -63,4 +62,14 @@ it("keeps assigned recipients through quantity changes, merging groups and undo"
   expect(cart.entries[0]?.ticketIds).toContain(second);
   expect(cart.details.holders[second]).toEqual(recipient);
   expect(cart.details.differentDetails[second]).toBe(true);
+});
+
+it("lets a buyer remove a ticket and add a different pass", () => {
+  act(() => cart.add(full, 1));
+  const original = cart.entries[0]!;
+  act(() => cart.remove(original.id));
+  act(() => cart.add(premium, 1));
+  expect(cart.entries).toHaveLength(1);
+  expect(cart.entries[0]).toMatchObject(premium);
+  expect(cart.entries[0]?.ticketIds).not.toEqual(original.ticketIds);
 });

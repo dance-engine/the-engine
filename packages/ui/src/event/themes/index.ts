@@ -1,3 +1,4 @@
+import afterglow from "./afterglow";
 import fieldnote from "./fieldnote";
 import atelier from "./atelier";
 import bold from "./bold";
@@ -19,6 +20,7 @@ const overrides: Record<Exclude<EventThemeName, "default">, EventTheme> = {
   bold,
   atelier,
   fieldnote,
+  afterglow,
 };
 
 export function resolveEventTheme(name: EventThemeName): EventThemeComponents {

@@ -139,6 +139,7 @@ it.each([
   { name: "bold", label: "Bold" },
   { name: "atelier", label: "Atelier" },
   { name: "fieldnote", label: "Fieldnote" },
+  { name: "afterglow", label: "Afterglow" },
 ])(
   "makes $label available independently of the site theme",
   ({ name, label }) => {

@@ -7,6 +7,8 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
+    "dev-docs": "turbo run dev --filter=internal-docs",
+    "build-docs": "turbo run build --filter=internal-docs",
     "build-json": "cd functions && pnpm build-json",
     "build-models": "cd functions && pnpm build-models",
     "update-schema": "pnpm build-json && pnpm build-models"

@@ -1,0 +1,20 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "inputs": [
+        "app/**",
+        "components/**",
+        "content/**",
+        "lib/**",
+        "public/**",
+        "*.config.*",
+        "package.json",
+        "tsconfig.json",
+        ".env*"
+      ],
+      "outputs": [".next/**", "!.next/cache/**", ".source/**"]
+    }
+  }
+}

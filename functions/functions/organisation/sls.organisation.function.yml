@@ -9,6 +9,7 @@ Organisation:
       - "_shared/**"
       - "_pydantic/**" 
   environment:
+    STAGE_NAME: ${sls:stage} # Preview's events are only sent as preview's (see _pydantic/EventBridge.py) with this
     ORG_TABLE_NAME_TEMPLATE: ${self:custom.dynamodb_table_format}
   layers:
     - !Ref UtilsLambdaLayer
@@ -51,6 +52,6 @@ EventbridgeOrganisation:
     - eventBridge:
         pattern:
           source:
-            - "dance-engine.core"
+            - ${param:default_event_bus_source}
           detail-type:
             - "organisation.updated"

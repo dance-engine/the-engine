@@ -8,6 +8,8 @@ TriggerUploadProcessing:
       - "functions/utils/s3/trigger_upload_processing/**"
       - "_shared/**"
       - "_pydantic/**"
+  environment:
+    STAGE_NAME: ${sls:stage}
   layers:
     - !Ref PydanticLambdaLayer
   events:

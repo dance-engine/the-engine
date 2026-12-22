@@ -1,0 +1,26 @@
+---
+title: Dance Engine
+description: Internal documentation for the Dance Engine engineering team.
+---
+
+## Previewing documentation
+
+Run the docs app from the repository root.
+
+```bash
+pnpm --filter internal-docs dev
+```
+
+Open [the local documentation](http://localhost:3006/docs). Changes to MDX files appear as you save them.
+
+## Adding a page
+
+Create an MDX file in `apps/tools/documentation/content/docs`. For example,
+`checkout.mdx` appears at `/docs/checkout`. Give each page a title and description.
+
+```mdx
+---
+title: Checkout
+description: How Dance Engine creates a checkout session.
+---
+```

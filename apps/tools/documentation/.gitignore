@@ -26,3 +26,4 @@ yarn-error.log*
 next-env.d.ts
 # Generated from functions/openapi.json
 /content/docs/api/
+/.generated/

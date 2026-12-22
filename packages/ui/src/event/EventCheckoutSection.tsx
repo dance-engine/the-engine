@@ -107,7 +107,8 @@ export default function EventCheckoutSection({
       })),
     };
 
-    if (!publishableKey) {
+    // Only the embedded form needs the key: on "hosted", buyers go to Stripe's own page. Must match route.ts's default.
+    if (!publishableKey && org.checkout_ui_mode !== "hosted") {
       setError("Checkout is temporarily unavailable.");
       return;
     }

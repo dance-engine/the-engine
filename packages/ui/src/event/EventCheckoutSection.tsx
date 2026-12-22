@@ -243,7 +243,8 @@ export default function EventCheckoutSection({
               // Stripe paints the iframe in the theme's card colour (branding_settings), so it's a card: rounded like ours,
               // its left edge in line with the heading. From xl it's 992px, the narrowest at which Stripe keeps its two-column
               // layout (found by trying), so the card fits it; below xl Stripe centres its single column inside.
-              <div className="overflow-hidden rounded-xl xl:max-w-[992px]">
+              // The padding below the iframe is painted in the light card colour in dark mode too, as that is what Stripe is sent.
+              <div className="overflow-hidden rounded-xl bg-(--org-color-surface-light) pb-8 xl:pt-8 xl:max-w-[992px]">
                 <EmbeddedCheckoutProvider stripe={stripePromise} options={checkoutOptions}>
                   <EmbeddedCheckout />
                 </EmbeddedCheckoutProvider>

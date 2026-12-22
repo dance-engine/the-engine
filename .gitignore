@@ -44,9 +44,6 @@ functions/.serverless/**
 _venv
 .venv
 
-# Docs
-apps/tools/documentation/docs/core/
-apps/tools/documentation/docs/core/**
 **/__pycache__/
 tests/Dance Engine API/environments/
 .env*

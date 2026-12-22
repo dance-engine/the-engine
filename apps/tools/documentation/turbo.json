@@ -7,6 +7,9 @@
         "app/**",
         "components/**",
         "content/**",
+        "!content/docs/api/**",
+        "scripts/**",
+        "$TURBO_ROOT$/functions/openapi.json",
         "lib/**",
         "public/**",
         "*.config.*",
@@ -14,7 +17,7 @@
         "tsconfig.json",
         ".env*"
       ],
-      "outputs": [".next/**", "!.next/cache/**", ".source/**"]
+      "outputs": [".next/**", "!.next/cache/**", ".source/**", "content/docs/api/**"]
     }
   }
 }

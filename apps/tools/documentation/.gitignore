@@ -24,3 +24,5 @@ yarn-error.log*
 .env*.local
 .vercel
 next-env.d.ts
+# Generated from functions/openapi.json
+/content/docs/api/

@@ -2,10 +2,11 @@
   "name": "internal-docs",
   "private": true,
   "scripts": {
-    "dev": "next dev --port 3006",
-    "build": "next build",
+    "generate-api": "node scripts/generate-api.mjs",
+    "dev": "pnpm generate-api && next dev --port 3006",
+    "build": "pnpm generate-api && next build",
     "start": "next start",
-    "check-types": "fumadocs-mdx && tsc --noEmit"
+    "check-types": "pnpm generate-api && fumadocs-mdx && tsc --noEmit"
   },
   "dependencies": {
     "fumadocs-core": "15.8.5",

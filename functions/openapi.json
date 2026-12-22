@@ -2431,9 +2431,6 @@
         "tags": [
           "Tickets"
         ],
-        "security": [
-          {}
-        ],
         "requestBody": {
           "description": "Ticket JWT validation request.",
           "required": false,
@@ -2529,9 +2526,6 @@
         ],
         "tags": [
           "Tickets"
-        ],
-        "security": [
-          {}
         ],
         "requestBody": {
           "description": "Ticket admission update request.",
@@ -2632,9 +2626,6 @@
         ],
         "tags": [
           "Tickets"
-        ],
-        "security": [
-          {}
         ],
         "requestBody": {
           "description": "Ticket admission update request.",
@@ -3216,9 +3207,6 @@
         "tags": [
           "EPOS"
         ],
-        "security": [
-          {}
-        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3255,9 +3243,6 @@
         ],
         "tags": [
           "EPOS"
-        ],
-        "security": [
-          {}
         ],
         "responses": {
           "200": {
@@ -3307,9 +3292,6 @@
         "tags": [
           "EPOS"
         ],
-        "security": [
-          {}
-        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3357,9 +3339,6 @@
         ],
         "tags": [
           "EPOS"
-        ],
-        "security": [
-          {}
         ],
         "responses": {
           "200": {
@@ -3409,9 +3388,6 @@
         "tags": [
           "EPOS"
         ],
-        "security": [
-          {}
-        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3458,9 +3434,6 @@
         "tags": [
           "EPOS"
         ],
-        "security": [
-          {}
-        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3503,9 +3476,6 @@
         "tags": [
           "EPOS"
         ],
-        "security": [
-          {}
-        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3546,9 +3516,6 @@
         "tags": [
           "EPOS"
         ],
-        "security": [
-          {}
-        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3583,9 +3550,6 @@
         ],
         "tags": [
           "EPOS"
-        ],
-        "security": [
-          {}
         ],
         "responses": {
           "200": {
@@ -3625,9 +3589,6 @@
         ],
         "tags": [
           "EPOS"
-        ],
-        "security": [
-          {}
         ],
         "responses": {
           "200": {
@@ -3677,9 +3638,6 @@
         "tags": [
           "EPOS"
         ],
-        "security": [
-          {}
-        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3727,9 +3685,6 @@
         ],
         "tags": [
           "EPOS"
-        ],
-        "security": [
-          {}
         ],
         "responses": {
           "200": {
@@ -3779,9 +3734,6 @@
         "tags": [
           "EPOS"
         ],
-        "security": [
-          {}
-        ],
         "responses": {
           "200": {
             "description": "Success",
@@ -3829,9 +3781,6 @@
         ],
         "tags": [
           "EPOS"
-        ],
-        "security": [
-          {}
         ],
         "responses": {
           "200": {

@@ -5,8 +5,6 @@ endpoints:
       description: "Tills (Stripe Terminal readers) and venues on the organisation's Stripe account."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -30,8 +28,6 @@ endpoints:
       description: "Pair a till to the organisation using the pairing code shown on it."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -57,8 +53,6 @@ endpoints:
       description: "Unpair a till from the organisation so it can be paired to another."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -86,8 +80,6 @@ endpoints:
       description: "Put the branded idle screen on the tills at this till's venue, replacing any screen already there."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -117,8 +109,6 @@ endpoints:
       description: "Show a form on the till for the customer to type their name, email and optional phone before paying."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -148,8 +138,6 @@ endpoints:
       description: "What the customer has typed on the till: waiting, succeeded (with name, email and phone), failed, or gone."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -174,8 +162,6 @@ endpoints:
       description: "Take the details form off the till if it is still showing. Never cancels a payment."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -197,8 +183,6 @@ endpoints:
       description: "Test mode only: fill in the details form on a simulated till with test answers."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -223,8 +207,6 @@ endpoints:
       description: "Price a basket from the database, including a discount code if given."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -250,8 +232,6 @@ endpoints:
       description: "Reserve a place and send the payment to a till."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -277,8 +257,6 @@ endpoints:
       description: "Whether the customer has paid on the till yet."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -306,8 +284,6 @@ endpoints:
       description: "Send a failed payment back to the till."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -335,8 +311,6 @@ endpoints:
       description: "Cancel an unpaid sale and clear the till."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -364,8 +338,6 @@ endpoints:
       description: "Test mode only: tap a test card on a simulated till."
       tags:
         - EPOS
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug

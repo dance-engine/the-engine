@@ -105,6 +105,11 @@ const PageClient = ({
     return [];
   }, [eventInventoryData]);
 
+  const organisationItems = useMemo(() => {
+    const source = eventInventoryData?.event?.organisation_items;
+    return Array.isArray(source) ? (source as ItemType[]) : [];
+  }, [eventInventoryData]);
+
   const eventOptions = useMemo<SearchableEntityOption<EventResponseType>[]>(
     () =>
       events.map((event) => ({
@@ -140,8 +145,9 @@ const PageClient = ({
         requestedItemIds,
         bundles: availableBundles,
         items: availableItems,
+        organisationItems,
       }),
-    [availableBundles, availableItems, requestedBundleIds, requestedItemIds],
+    [availableBundles, availableItems, organisationItems, requestedBundleIds, requestedItemIds],
   );
 
   const selectedIncludeIds = useMemo(

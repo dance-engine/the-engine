@@ -13,6 +13,8 @@ export const organisationSchema = z.object({
   whatsapp_join_url: z.string().url().optional().describe('Public WhatsApp join URL for approved members'),
   css_vars: z.string().optional().describe('CSS variables for the organisation used to customise SOLO templates'),
   single_page_site: z.boolean().optional().describe('Show the website "home" page at the root address instead of the events listing'),
+  checkout_version: z.string().optional().describe('Which checkout the sites show, by the date its request format was fixed (see checkoutVersion.ts). Left out, "legacy" or any other value: the checkout from before 2026-12-18. Only a super admin can change it'),
+  checkout_ui_mode: z.string().optional().describe('Where buyers pay in the 2026-12-18 checkout: "embedded" (Stripe\'s form in the checkout page, the default) or "hosted" (Stripe\'s own page). Only a super admin can change it'),
   description: z.string().min(2, "Name must be at least 2 characters"),
   organisation: z.string().min(2, "Slug must be at least 2 characters").max(50, "Slug must be less than 50 characters").regex(/^[a-z0-9-]+$/, "Slug must be lowercase alphanumeric with dashes"),
   status: z.enum(["draft","active","setup","offboarding","suspended","archived"]).default("active").describe("Status of the organisation"),

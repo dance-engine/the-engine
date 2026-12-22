@@ -190,6 +190,9 @@ def create_email_job(
         template_params["_event_logo_url"] = event_details.logo
 
     try:
+        email_key = f"ticket_email:{send_reason}:{idempotency_suffix}" 
+        email_key += f":{ticket.ksuid}" if send_reason == "new_sale" else ""
+
         job_request = EmailJob(
             job_type=JobTypes.send_ticket_email,
             job_id=f"send_ticket_email:{ticket.PK}",
@@ -200,8 +203,8 @@ def create_email_job(
                 email=ticket.customer_email,
                 name=ticket.name_on_ticket
             ),
-            idempotency_key=f"ticket_email:{send_reason}:{idempotency_suffix}",
-            correlation_id=f"ticket_email:{send_reason}:{idempotency_suffix}",
+            idempotency_key=email_key,
+            correlation_id=email_key,
             params=template_params
         )
         logger.info("EmailJob created successfully")

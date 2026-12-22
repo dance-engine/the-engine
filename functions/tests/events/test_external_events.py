@@ -168,18 +168,27 @@ def test_external_event_refuses_items_and_bundles(call):
 
 # --- Checkout ---
 
-TICKET = {"ksuid": "t1", "entity_type": "ITEM", "name": "Ticket", "price_id": "price_t", "event_ksuid": "e1"}
-
-
 def _checkout_request():
-    return lambda_checkout.CreateCheckoutRequest(checkout=[{
-        "collect_customer_on_stripe": True,
-        "success_url": "https://demo.example/checkout/success",
-        "cancel_url": "https://demo.example/",
-        "application_fee_amount": 90,
-        "stripe_account_id": "acct_org",
-        "line_items": [TICKET],
-    }])
+    return lambda_checkout.CreateCheckoutRequest(
+        checkout_version=lambda_checkout.CHECKOUT_VERSION,
+        event_ksuid="e1",
+        buyer={"name": "Bea Buyer", "email": "bea@example.com", "phone": "07700900000"},
+        tickets=[{"ticket_id": "tk1", "tier": "standard", "holder": {"name": "Bea Buyer", "email": "bea@example.com"},
+                  "products": [{"ksuid": "t1", "entity_type": "ITEM"}]}],
+        success_url="https://demo.example/checkout/success",
+        cancel_url="https://demo.example/",
+        application_fee_amount=90,
+    )
+
+
+def _checkout_table(booking_mode):
+    """The org's table with a live event in the given booking mode, its ticket and the org's Stripe account."""
+    rows = {
+        ("EVENT#e1", "EVENT#e1"): {"status": "live", "remaining_capacity": 10, **({"booking_mode": booking_mode} if booking_mode else {})},
+        ("ITEM#t1", "EVENT#e1"): {"status": "live", "name": "Ticket", "primary_price": 1000, "stripe_primary_price_id": "price_t"},
+        ("ORG#demo", "ORG#demo"): {"account_id": "acct_org"},
+    }
+    return lambda Key, **_: {"Item": rows[(Key["PK"], Key["SK"])]} if (Key["PK"], Key["SK"]) in rows else {}
 
 
 def test_reservation_only_applies_to_hosted_events():
@@ -204,17 +213,30 @@ def test_unreserving_does_not_check_booking_mode():
     assert upsert.call_args.kwargs["condition_expression"] is None
 
 
-def test_checkout_for_external_event_is_refused_before_stripe():
-    failure = SimpleNamespace(old_item={"booking_mode": {"S": "listing"}}, inferred=None, code="conditional_failed")
-    with mock.patch.object(lambda_checkout, "db"), \
-         mock.patch.object(lambda_checkout, "_event_capacity_mutation",
-                           return_value=SimpleNamespace(failed=True, failures=[failure])) as reserve, \
+@pytest.mark.parametrize("booking_mode", ["listing", "external_tickets"])
+def test_checkout_for_external_event_is_refused_before_stripe(booking_mode):
+    with mock.patch.object(lambda_checkout, "db") as db, \
+         mock.patch.object(lambda_checkout, "_event_capacity_mutation") as reserve, \
          mock.patch.object(lambda_checkout.stripe.checkout.Session, "create") as create:
+        db.Table.return_value.get_item.side_effect = _checkout_table(booking_mode)
         response = lambda_checkout.start(_checkout_request(), "demo", "tester")
     assert response["statusCode"] == 409
     assert "not sold here" in response["body"]
-    assert reserve.call_args.kwargs["require_hosted"] is True
+    reserve.assert_not_called()
     create.assert_not_called()
+
+
+def test_hosted_event_reserves_only_while_still_hosted():
+    # The order is checked first, but the event could change before the reservation, so that's conditional too.
+    with mock.patch.object(lambda_checkout, "db") as db, \
+         mock.patch.object(lambda_checkout, "get_organisation_settings", return_value=SimpleNamespace(account_id="acct_org", theme=None)), \
+         mock.patch.object(lambda_checkout, "_resolve_discount", return_value={}), \
+         mock.patch.object(lambda_checkout, "_event_capacity_mutation", return_value=SimpleNamespace(failed=False)) as reserve, \
+         mock.patch.object(lambda_checkout.stripe.checkout.Session, "create", return_value={"id": "cs_1"}):
+        db.Table.return_value.get_item.side_effect = _checkout_table(None)
+        response = lambda_checkout.start(_checkout_request(), "demo", "tester")
+    assert response["statusCode"] == 201
+    assert reserve.call_args.kwargs["require_hosted"] is True
 
 
 @pytest.mark.parametrize("old_item, expected", [

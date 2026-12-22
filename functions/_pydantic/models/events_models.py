@@ -172,6 +172,10 @@ class EventObject(BaseModel):
     history: Optional[List[Dict[str, Any]]] = None
     items: Optional[List[Dict[str, Any]]] = None
     bundles: Optional[List[Dict[str, Any]]] = None
+    organisation_items: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description="The organisation's items (not the event's own) that the event's bundles include, so their names and prices can be shown. Set by the server when the event is read; never stored on the event.",
+    )
 
 
 class EventObjectPublic(BaseModel):
@@ -214,6 +218,10 @@ class EventObjectPublic(BaseModel):
     location: Optional[LocationObject] = None
     items: Optional[List[Dict[str, Any]]] = None
     bundles: Optional[List[Dict[str, Any]]] = None
+    organisation_items: Optional[List[Dict[str, Any]]] = Field(
+        None,
+        description="The organisation's items (not the event's own) that the event's bundles include, so their names and prices can be shown. Set by the server when the event is read; never stored on the event.",
+    )
 
 
 class CreateEventRequest(BaseModel):

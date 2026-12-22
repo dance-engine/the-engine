@@ -17,10 +17,11 @@ from _shared.parser import parse_event, validate_event
 from _shared.DecimalEncoder import DecimalEncoder
 from _shared.naming import getOrganisationTableName, generateSlug
 from _shared.helpers import make_response
+from _shared.included_items import read_included_items
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
 from _pydantic.dynamodb import VersionConflictError # pydantic layer
 from _pydantic.models.events_models import CreateEventRequest, UpdateEventRequest, DeleteEventRequest, EventListResponse, EventResponse, EventListResponsePublic, EventResponsePublic, EventObjectPublic, EventObject, LocationObject, Status, CategoryEnum, BookingMode
-from _pydantic.models.models_extended import EventModel, LocationModel
+from _pydantic.models.models_extended import EventModel, ItemModel, LocationModel
 from _pydantic.models.items_models import Status as ItemStatus
 from _pydantic.models.bundles_models import Status as BundleStatus
 
@@ -28,8 +29,9 @@ logger = logging.getLogger()
 logger.setLevel("INFO")
 
 PUBLIC_ITEM_STATUSES = {ItemStatus.live, ItemStatus.sold_out}
-# Counted by the API (record_external_click); ignored if a request sends them.
-SERVER_ONLY_FIELDS = {"external_clicks"}
+# Counted by the API (record_external_click), or filled in when the event is read (organisation_items): ignored if
+# a request sends them.
+SERVER_ONLY_FIELDS = {"external_clicks", "organisation_items"}
 EXTERNAL_BOOKING_MODES = (BookingMode.listing.value, BookingMode.external_tickets.value)
 
 db = boto3.resource("dynamodb")
@@ -294,7 +296,36 @@ def get_single_event(organisationSlug: str, eventId: str, public: bool = False, 
 
     if not result:
         return None
+    item_statuses = (PUBLIC_ITEM_STATUSES | ({ItemStatus.draft} if preview else set())) if public else None
+    result.organisation_items = _organisation_items(table, organisationSlug, result, item_statuses, public)
     return result.to_public() if public else result
+
+
+def _organisation_items(table, organisation_slug: str, event: EventModel, statuses, public: bool) -> list[dict]:
+    """
+    The organisation's items (a t-shirt, a membership) that the event's bundles include, so the website and the
+    dashboard can show their names and prices. The event's own items are already in event.items.
+    """
+    own = {item.ksuid for item in event.items or []}
+    wanted = [item_id for bundle in event.bundles or [] for item_id in (bundle.includes or []) if item_id not in own]
+    if not wanted:
+        return []
+    found = read_included_items(table, organisation_slug, event.ksuid, wanted)
+    items = []
+    for item in found.values():
+        # An event item not in event.items was left out for its status; only the organisation's are added here.
+        if not str(item.get("SK", "")).startswith("ORG#"):
+            continue
+        try:
+            items.append(ItemModel.model_validate(item))
+        except Exception as e:  # one bad item shouldn't take the event page down
+            logger.error(f"Couldn't read included organisation item {item.get('PK')}: {e}")
+    if statuses is not None:
+        items = [item for item in items if getattr(item, "status", None) in statuses]
+    return [
+        (item.to_public() if public else item).model_dump(mode="json", exclude_none=True)
+        for item in items
+    ]
 
 def create_event(request_data: CreateEventRequest, organisation_slug: str, actor: str = "unknown"):
     """

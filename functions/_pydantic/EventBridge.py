@@ -85,6 +85,7 @@ def trigger_eventbridge_event(
     data: Optional[Dict[str, Any]] = None,
     meta: Optional[Dict[str, Any]] = None,
     timestamp: Optional[datetime] = None,
+    log_payload: bool = True,
 ) -> bool:
     """
     Trigger an EventBridge event using typed and validated inputs.
@@ -101,6 +102,8 @@ def trigger_eventbridge_event(
     - data: Any additional data relevant to the event
     - meta: Optional metadata (e.g., user_email)
     - timestamp: Optional timestamp, defaults to `datetime.utcnow()`
+    - log_payload: Log the whole event (the default). False logs only what it is and its resource,
+      for events whose data holds personal details (e.g. a buyer's name, email and phone).
 
     Returns:
     - True if successfully published to EventBridge
@@ -122,7 +125,10 @@ def trigger_eventbridge_event(
             )
         )
 
-        logger.info("Triggering EventBridge event:\n%s", event.model_dump_json(indent=2))
+        if log_payload:
+            logger.info("Triggering EventBridge event:\n%s", event.model_dump_json(indent=2))
+        else:
+            logger.info("Triggering EventBridge event %s for %s (payload not logged)", event.detail_type, resource_id)
 
         response = client.put_events(
             Entries=[

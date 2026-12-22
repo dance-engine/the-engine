@@ -82,7 +82,8 @@ export default function EventTicketCard({
         outlineOffset: "-1px",
       }}
     >
-      { disabled ? <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-3xl font-bold">{included ? "Included" : "Sold Out"}</div> : null}
+      {/* Included cards say so in the band across the top; only a sold-out card is covered over. */}
+      { disabled && !included ? <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-3xl font-bold">Sold Out</div> : null}
       {banner ? (
         // Edge to edge over the top padding; the card's rounded corners (overflow-hidden) curve its top.
         <div

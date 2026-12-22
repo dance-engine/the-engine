@@ -132,3 +132,25 @@ describe("requested and included items", () => {
     expect(after.selected).toEqual(before.selected);
   });
 });
+
+describe("a pass that includes one of the organisation's own items", () => {
+  // A t-shirt from Items, priced at £15 when bought in the shop: it's in organisation_items, not the event's items.
+  const tshirt = item("tshirt", 1500);
+  const withShirt = { ksuid: "with-shirt", name: "Pass + t-shirt", primary_price: 6000, includes: ["party", "tshirt"] } as BundleTypeExtended;
+  const event = {
+    name: "Weekender", items: { party }, organisation_items: { tshirt }, bundles: [withShirt],
+  } as unknown as EventModelType;
+
+  it("keeps it in the pass, priced at the item's own price", () => {
+    const state = passSelectorReducer({ ...initialSelection, event }, { type: "toggleBundle", bundle: withShirt, items: { party } });
+    expect(state.selected).toEqual(["with-shirt"]);
+    expect(state.included).toEqual([["party", "tshirt"]]);
+    expect(state.includedPrices).toEqual([[2000, 1500]]);
+  });
+
+  it("isn't sold on its own at the event, even though it has a price", () => {
+    // Only the pass can provide it: the event's checkout can't sell an organisation item alone yet.
+    const state = passSelectorReducer({ ...initialSelection, event }, { type: "addItem", id: "tshirt" });
+    expect(state.selected).toEqual(["with-shirt"]);
+  });
+});

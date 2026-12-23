@@ -344,11 +344,18 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
   const [editingSection, setEditingSection] = useState<
     SectionConfig["key"] | null
   >(null);
+  const [saveError, setSaveError] = useState("");
+
+  const editSection = (section: SectionConfig["key"] | null) => {
+    setSaveError("");
+    setEditingSection(section);
+  };
 
   const handleSubmit = async (formData: FieldValues) => {
     const { _meta, ...cleanedData } = formData;
     const organisationPayload = getBaseOrganisationPayload(entity, cleanedData);
     const storageKey = `${activeOrg}:ORGANISATION#${activeOrg}`;
+    setSaveError("");
 
     try {
       const res = await fetch(baseUrlEndpoint, {
@@ -372,7 +379,11 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
           meta: { saved: "failed", updated_at: new Date().toISOString() },
         });
         localStorage.setItem(storageKey, failedCache);
-        throw new Error(result.message || "Something went wrong");
+        throw new Error(
+          res.status === 409
+            ? "These settings have changed since you opened this page, so yours weren't saved. Copy anything you want to keep, then reload the page and try again."
+            : result.message || "Something went wrong",
+        );
       }
 
       const savedData = {
@@ -388,6 +399,7 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
       router.refresh();
     } catch (err) {
       console.error("Error updating organisation", err);
+      setSaveError(err instanceof Error ? err.message : "Unable to save the settings.");
     }
   };
 
@@ -447,22 +459,29 @@ const OrgPageClient = ({ ksuid }: { ksuid?: string }) => {
               isEditing={isEditing}
               onEdit={
                 section.editable
-                  ? () => setEditingSection(section.key)
+                  ? () => editSection(section.key)
                   : undefined
               }
               onCancel={
-                section.editable ? () => setEditingSection(null) : undefined
+                section.editable ? () => editSection(null) : undefined
               }
             >
               {section.key === "details" || section.key === "payments" || section.key === "branding" ? (
-                <DynamicForm
-                  schema={sectionSchemas[section.key]}
-                  {...(activeOrg ? { orgSlug: activeOrg } : {})}
-                  metadata={sectionMetadata[section.key]}
-                  onSubmit={handleSubmit}
-                  persistKey={entity}
-                  data={entity}
-                />
+                <>
+                  <DynamicForm
+                    schema={sectionSchemas[section.key]}
+                    {...(activeOrg ? { orgSlug: activeOrg } : {})}
+                    metadata={sectionMetadata[section.key]}
+                    onSubmit={handleSubmit}
+                    persistKey={entity}
+                    data={entity}
+                  />
+                  {saveError ? (
+                    <p className="mt-3 text-sm text-red-700 dark:text-red-300" role="alert">
+                      {saveError}
+                    </p>
+                  ) : null}
+                </>
               ) : null}
             </SettingsSection>
           );

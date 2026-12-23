@@ -209,41 +209,64 @@ def lambda_handler(event, context):
         logger.error(traceback.format_exc())
         return make_response(500, {"message": "Internal server error.", "error": str(e)})
 
+def _copy_organisation_to_core(core_table, item: dict) -> bool:
+    """
+    Copy an organisation's stored record to the core table, version included. The org table has already checked the
+    version, so core's own isn't compared. False when core already has a later save (events can arrive out of order).
+    """
+    key = {"PK": item["PK"], "SK": item["SK"]}
+    fields = {name: value for name, value in item.items() if name not in key}
+
+    # Deleting an organisation is only recorded in core, so a late settings save mustn't undo it.
+    core_status = (core_table.get_item(Key=key, ConsistentRead=True).get("Item") or {}).get("status")
+    if core_status in ("offboarding", "archived"):
+        fields.pop("status", None)
+
+    set_once = ("created_at", "cf_stack_id")
+    updates = [
+        f"#{name} = if_not_exists(#{name}, :{name})" if name in set_once else f"#{name} = :{name}"
+        for name in fields
+    ]
+    try:
+        core_table.update_item(
+            Key=key,
+            UpdateExpression="SET " + ", ".join(updates),
+            ConditionExpression="attribute_not_exists(#updated_at) OR #updated_at <= :updated_at",
+            ExpressionAttributeNames={f"#{name}": name for name in fields},
+            ExpressionAttributeValues={f":{name}": value for name, value in fields.items()},
+        )
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ConditionalCheckFailedException":
+            return False
+        raise
+    return True
+
 def eventbridge_handler(event, context):
     """
-    Core handler for the organisation lambda function.
-    This is the entry point for the Lambda function.
+    Keeps the core table's copy of an organisation and its theme the same as the organisation's own table.
+    The event only says which organisation changed: what's copied is what's stored, not what the event holds.
     """
     logger.info(j({"msg":"Core handler invoked with event","event": event}))
 
+    organisation_slug = event["detail"]["organisation"]
+    org_table = db.Table(ORG_TABLE_NAME_TEMPLATE.replace("org_name", organisation_slug))
     core_table = db.Table(CORE_TABLE_NAME)
 
-    current_time = datetime.now(timezone.utc).isoformat(timespec='milliseconds').replace('+00:00', 'Z')
+    org_model = OrganisationModel(name="blank", organisation=organisation_slug)
+    theme_model = OrganisationThemeModel(organisation=organisation_slug)
+    org_item = org_table.get_item(Key={"PK": org_model.PK, "SK": org_model.SK}, ConsistentRead=True).get("Item")
+    theme_item = org_table.get_item(Key={"PK": theme_model.PK, "SK": theme_model.SK}, ConsistentRead=True).get("Item")
 
-    org_data = event.get("detail", {}).get("data", {}).get("organisation", {})
-    organisation_slug = event.get("detail", {}).get("organisation", {})
-    logger.info(j({"msg": "Update Organisation & Theme", "org_data": org_data}))
+    if not org_item:
+        raise RuntimeError(f"No organisation record for {organisation_slug} in its own table")
 
-    theme_data = org_data.get("theme")
-    if theme_data:
-        theme_model = OrganisationThemeModel.model_validate({
-            **theme_data,
-            "organisation": organisation_slug,
-            "created_at": current_time,
-            "updated_at": current_time,
-        })
-        # Matches the org table: colours cleared in the theme editor (null here) are removed from the copy too.
-        theme_response = theme_model.upsert(core_table, ["created_at"], explicit_fields_only=True)
-        if not theme_response.success:
-            raise RuntimeError(theme_response.error or "Failed to upsert organisation theme")
+    if not _copy_organisation_to_core(core_table, org_item):
+        logger.warning(j({"msg": "Core already has a later save, nothing copied", "organisation": organisation_slug}))
+        return True
 
-    org_model = OrganisationModel.model_validate({
-        **{k: v for k, v in org_data.items() if k != 'theme'},
-        "updated_at":current_time,
-        "organisation": organisation_slug
-    })
-    org_response = org_model.upsert(core_table, ["organisation", "created_at"])
-    if not org_response.success:
-        raise RuntimeError(org_response.error or "Failed to upsert organisation")
+    # Replaced whole, so colours cleared in the theme editor go from the copy too.
+    if theme_item:
+        core_table.put_item(Item=theme_item)
 
+    logger.info(j({"msg": "Copied organisation to core", "organisation": organisation_slug, "version": org_item.get("version")}))
     return True

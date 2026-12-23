@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="488" viewBox="0 0 660 488" role="img">
+  <title>Ticket creation and duplicate handling</title>
+  <rect width="660" height="488" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <g transform="translate(170 20)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Payment</text>
+      <text y="46" fill="#ffffff" font-size="15">checkout.completed</text>
+    </g>
+    <g transform="translate(490 20)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Manual issue or import</text>
+      <text y="46" fill="#ffffff" font-size="15">ticket.requested</text>
+    </g>
+    <path d="M170 80 V97 H330 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 80 V97 H330 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 116)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Fulfilment queue</text>
+      <text y="46" fill="#ffffff" font-size="15">Forward the complete event to the worker</text>
+    </g>
+    <path d="M330 176 V193 H330 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 212)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Conditional write</text>
+      <text y="46" fill="#ffffff" font-size="15">Check the creation key</text>
+    </g>
+    <path d="M330 272 V289 H170 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M330 272 V289 H490 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 308)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">New ticket</text>
+      <text y="46" fill="#ffffff" font-size="15">Store ticket, children and marker</text>
+    </g>
+    <g transform="translate(490 308)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" fill="#ff9ed0" font-size="18" font-weight="700">Recognised duplicate</text>
+      <text y="46" fill="#ffffff" font-size="15">Look up the previous ticket</text>
+    </g>
+    <path d="M170 368 V385 H170 V399 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 368 V385 H490 V399 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 404)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">ticket.created</text>
+      <text y="46" fill="#ffffff" font-size="15">Publish the notification job</text>
+    </g>
+    <g transform="translate(490 404)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">Return existing ticket</text>
+      <text y="46" fill="#ffffff" font-size="15">No new notification</text>
+    </g>
+  </g>
+</svg>

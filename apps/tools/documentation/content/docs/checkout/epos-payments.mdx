@@ -1,0 +1,26 @@
+---
+title: EPOS payments
+description: Trace a reader sale from its server quote through a retry, cancellation or completed payment.
+---
+
+For pairing and test cards, see [Setting up EPOS](/docs/operations/setting-up-epos). For a stalled sale, keep the **original PaymentIntent ID** and confirm the connected account. The configured Stripe account override takes precedence over the organisation account.
+
+![A quote precedes reservation and reader payment. A successful intent starts fulfilment. Cancellation releases a place and a declined card can retry the same intent.](/diagrams/epos-payments.svg)
+
+## What the till is waiting for
+
+The [EPOS Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/epos/lambda_epos.py) handles the following routes under `/{organisation}/epos`.
+
+| Request | Effect |
+| --- | --- |
+| `POST /quote` | Reload catalogue data, price the selected tier and calculate the discount, fee and total. No place is held. |
+| `POST /sales` | Reprice, validate the customer and enforce the £0.30 minimum. Reserve one place for a ticket, create a `card_present` PaymentIntent and send it to the reader. A waiting response only confirms startup. |
+| `GET /sales/{payment_intent}` | Inspect the intent and matching reader action. Check this before attempting a second charge. |
+| `POST /sales/{payment_intent}/retry` | Reuse the existing intent when its status is `requires_payment_method`. |
+| `POST /sales/{payment_intent}/cancel` | Request cancellation and verify the outcome on the same intent. |
+
+## Which side releases the place?
+
+If Stripe cannot create the intent, the Lambda attempts to release the place itself. If the reader rejects the action after creation, the Lambda attempts to cancel the intent. The cancellation event then releases capacity.
+
+The [Stripe event rule](https://github.com/dance-engine/the-engine/blob/main/functions/functions/epos/sls.epos.function.yml) matches `metadata.source = dance-engine-epos`. For a ticket sale, `payment_intent.succeeded` moves the place to sold and publishes `checkout.completed` with `source_sale_type = epos`. Follow [ticket fulfilment](/docs/checkout/ticket-fulfilment) from there. A basket containing only organisation items generates no event ticket.

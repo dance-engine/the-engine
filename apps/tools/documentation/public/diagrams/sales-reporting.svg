@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="296" viewBox="0 0 660 296" role="img">
+  <title>Stripe money and ticket counts</title>
+  <rect width="660" height="296" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <g transform="translate(170 20)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Stripe transactions</text>
+      <text y="46" fill="#ffffff" font-size="15">Use the connected account</text>
+    </g>
+    <g transform="translate(490 20)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Core ticket records</text>
+      <text y="46" fill="#ffffff" font-size="15">Use the organisation table</text>
+    </g>
+    <path d="M170 80 V97 H170 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 80 V97 H490 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 116)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Charges and refunds</text>
+      <text y="46" fill="#ffffff" font-size="15">Include non-ticket purchases</text>
+    </g>
+    <g transform="translate(490 116)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" fill="#ff9ed0" font-size="18" font-weight="700">Current ticket statuses</text>
+      <text y="46" fill="#ffffff" font-size="15">Exclude void, unpaid, comp, refunded</text>
+    </g>
+    <path d="M170 176 V193 H330 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 176 V193 H330 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 212)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">Reconcile the difference</text>
+      <text y="46" fill="#ffffff" font-size="15">Match event sales and UTC creation dates</text>
+    </g>
+  </g>
+</svg>

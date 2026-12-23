@@ -60,11 +60,8 @@ def is_valid_service_token(token):
 
 
 def auth_handler(event, context):
-  logger.info(f"{event},{context}")
-
   organisation = event.get("pathParameters", {}).get("organisation")
   authorization_header, token = extract_bearer_token(event.get("headers", {}))
-  logger.info(f"ORG: {organisation}\nAUTH HEADER: {authorization_header}\nTOKEN: {token}")
   if not authorization_header or not token:
     logger.error("No authorization Header")
     return generatePolicy(None, "*", 'Deny', event['routeArn'])
@@ -87,8 +84,6 @@ def auth_handler(event, context):
   except Exception as error:
     logger.error(f"Exception: {error}")
     return generatePolicy(None, "*", 'Deny', event['routeArn'])
-
-  logger.info(f"CLAIMS: {claims}")
 
   if claims.get("metadata", {}).get("admin"):
     logger.info("Allowed to use API")

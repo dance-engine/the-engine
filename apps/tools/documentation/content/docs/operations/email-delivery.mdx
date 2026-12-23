@@ -1,0 +1,25 @@
+---
+title: Email delivery
+description: Trace a new sale or resend from the ticket record to Brevo or the preview mailbox.
+---
+
+Start with the ticket KSUID and confirm the email **on the ticket**. The [job builder](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/shared/shared_tickets.py) addresses the message to `customer_email` and `name_on_ticket`. A change to a separate customer profile does not redirect an existing ticket.
+
+![A new ticket or resend supplies a nested email job. SQS passes the job to the email Lambda. Preview renders via Brevo and sends to MailDev. Production sends through Brevo.](/diagrams/email-delivery.svg)
+
+## Find the handoff
+
+| Checkpoint | Evidence |
+| --- | --- |
+| New sale | `ticket.created` carries an email job with reason `new_sale`. |
+| Manual resend | `POST /{organisation}/{event}/tickets/send` emits `ticket.updated` with reason `ticket_email_resend`. Check that the ID appears in `requested_tickets`. |
+| EventBridge | The [email rule](/docs/architecture/event-driven-architecture) selects `send_ticket_email` under `detail.data.notifications.email_job` and passes just the job to `<stage>-core-email`. |
+| Worker | Search for `send_ticket_email:TICKET#<ksuid>`. Use the correlation ID to distinguish separate attempts for the same ticket. |
+
+The [email Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/email/lambda_email.py) loads organisation settings and combines them with `_event_theme` and `_event_logo_url` from the job. For incorrect branding, compare the event fields captured at send time with the [logo and colour fallbacks](/docs/websites/branding).
+
+## Where did the message go?
+
+- **Preview** — Brevo renders the template preview, then the worker sends the HTML to MailDev over SMTP. Check MailDev before looking for a customer delivery.
+- **Production** — the worker submits the template, recipient and parameters to Brevo with an idempotency key. A `duplicate_parameter` response can indicate a suppressed repeat. Check the original attempt in Brevo.
+- **No message** — exceptions and HTTP 5xx results trigger SQS retries. A 4xx response can be logged without a retry, so an empty dead-letter queue does not prove delivery. Check the provider response and delivery history before [requesting a fresh resend](/docs/processes/ticket-management).

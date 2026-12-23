@@ -1,0 +1,26 @@
+---
+title: Ticket scanning and admission
+description: Distinguish a readable QR code from a valid ticket and a successful check-in.
+---
+
+Select the organisation and event in Scanner before scanning. **Only a successful check-in confirms admission.** The current [scanner](https://github.com/dance-engine/the-engine/blob/main/apps/tools/scanner/app/page.tsx) needs the API for validation and updates. Decoding a QR code on the device cannot establish whether another door has already admitted the attendee.
+
+![Scanner sends the staff bearer token and the ticket QR to the API. Check the stored status before attempting admission. A successful conditional write records check-in.](/diagrams/ticket-admission.svg)
+
+## Two tokens on one request
+
+| Credential | Where it goes | What it establishes |
+| --- | --- | --- |
+| Staff Clerk JWT | `Authorization: Bearer …` | The caller's [access to the organisation](/docs/architecture/authentication-and-permissions) |
+| Ticket QR JWT | `qr_token` in the validation body | The ticket ID, organisation and event to check against the ticket record |
+
+Scanner reads the issuer and ticket ID locally. The [tickets Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/api/lambda_tickets.py) verifies the QR token, compares its organisation, event and subject with the request, then loads the current ticket. Keep raw codes, tokens and scanner console output out of support messages.
+
+## At the door
+
+1. **Check** posts to `/{organisation}/{event}/tickets/{ksuid}/validate`. A sign-in failure points to the staff session. For a scope mismatch, check the selected event and organisation against the attendee's ticket.
+2. **Read the result**. The API can return `valid: true` with a reason for both `checked_in` and `denied`. Scanner derives its used/unused label from `ticket_status` alone. If the result is unclear, check both statuses in Core before admitting anyone.
+3. **Mark used** posts the ticket's customer email to `/use` under the same ticket path. The conditional write expects active and not checked in, with allowances for missing legacy fields. It records `used`, `checked_in`, the time and a check-in count.
+4. **Timeout or competing scan** — reload the ticket first. If already checked in, confirm which door admitted the person. Use `/unuse` only to correct a mistaken admission. It returns the ticket to `active` and `not_checked_in`.
+
+For unreadable codes, look up the attendee in [Core tickets](/docs/processes/ticket-management) and confirm the event and purchased products before using the manual check-in action.

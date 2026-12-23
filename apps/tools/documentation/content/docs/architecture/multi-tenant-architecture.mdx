@@ -22,4 +22,4 @@ If those copies disagree, check the original settings response, the update event
 
 **Stages share a bus, so the event source separates them.** Preview publishes organisation updates as `dance-engine.core.preview` and production as `dance-engine.core`, the same sources [fulfilment](/docs/architecture/event-driven-architecture) uses. The [consumer rule](https://github.com/dance-engine/the-engine/blob/main/functions/functions/organisation/sls.organisation.function.yml) matches only its own stage's source, set by `default_event_bus_source` in [`serverless.yml`](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.yml).
 
-The [publishing helper](https://github.com/dance-engine/the-engine/blob/main/functions/_pydantic/EventBridge.py) picks the source from `STAGE_NAME` and falls back to production's when it is missing. Set `STAGE_NAME: ${sls:stage}` on every function that publishes events.
+For a stale shared copy, compare the [published source and consumer filters](/docs/architecture/event-driven-architecture#check-the-stage). The settings publisher needs `STAGE_NAME: ${sls:stage}` to select preview correctly.

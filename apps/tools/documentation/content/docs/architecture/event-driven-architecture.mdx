@@ -1,6 +1,6 @@
 ---
 title: Event-driven architecture
-description: Follow Stripe, EPOS and manual ticket requests through EventBridge, SQS and email delivery.
+description: Check how EventBridge separates preview and production, then trace ticket creation and email delivery.
 ---
 
 For a missing ticket, follow the **creation request**. For a missing email, start with the **issued ticket**. The two queues carry different payloads and have separate failure paths.
@@ -15,7 +15,25 @@ For a missing ticket, follow the **creation request**. For a missing email, star
 | [EPOS](https://github.com/dance-engine/the-engine/blob/main/functions/functions/epos/sls.epos.function.yml) | The Stripe rule filters for `metadata.source = dance-engine-epos`. A successful ticket payment produces `checkout.completed` with `source_sale_type = epos`. |
 | Manual ticket or [CSV import](/docs/operations/ticket-importer) | The tickets API publishes `ticket.requested`. An import submits one request per included ticket. |
 
-Stripe events arrive on the configured partner bus. The internal [routing rules](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.resource.yaml) below use the default bus and match `dance-engine.core.preview` in preview or `dance-engine.core` in production. The organisation update, event history and media processing rules use the same sources. The media rule also matches the stage's privileged source, `dance-engine.privileged.preview.organisations` or `dance-engine.privileged.organisations`.
+## Check the stage
+
+Stripe sends events to the configured partner bus. Dance Engine publishes internal events to the shared default bus. When an event goes missing, compare its top-level `source` and `detail-type` with the receiving stage's [Serverless parameters](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.yml).
+
+| Source parameter | Preview | Production |
+| --- | --- | --- |
+| `default_event_bus_source` | `dance-engine.core.preview` | `dance-engine.core` |
+| `privileged_event_bus_source` | `dance-engine.privileged.preview.organisations` | `dance-engine.privileged.organisations` |
+
+| Consumer | Accepted source for that stage | Event filter |
+| --- | --- | --- |
+| [Fulfilment and email queues](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.resource.yaml) | Core | Fulfilment matches `checkout.completed` or `ticket.requested`. Email matches the nested job described below. |
+| [Organisation settings](/docs/processes/organisation-updates) | Core | Exactly `organisation.updated` |
+| [Event history](/docs/processes/event-lifecycle) | Core | Detail type starts with `event.updated` |
+| [Upload processor](/docs/operations/media-uploads-and-processing) | Core or privileged | Exactly `media.completed` or a detail type starting with `event.`, `customer.`, `organisation.`, `item.` or `bundle.` |
+
+**Check the publisher first.** The [publishing helper](https://github.com/dance-engine/the-engine/blob/main/functions/_pydantic/EventBridge.py) uses the preview core source when `STAGE_NAME=preview` or the caller explicitly passes `dance-engine.core.preview`. Otherwise it uses the production core source. A missing stage on a preview publisher can therefore send work to production. Check the emitted envelope before replaying anything.
+
+**CloudFormation uses a separate check.** Both stages receive `aws.cloudformation` events for `CREATE_COMPLETE` and `DELETE_COMPLETE`. The [completion handler](https://github.com/dance-engine/the-engine/blob/main/functions/privileged/eventbridge/provisioned_organisation/lambda_provisioned_organisation.py) reads the stage from the stack ARN and returns before any DynamoDB lookup if it differs from `STAGE_NAME`.
 
 ## Follow the two queue boundaries
 

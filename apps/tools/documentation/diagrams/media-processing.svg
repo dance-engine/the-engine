@@ -23,7 +23,7 @@
     <path d="M490 176 V193 H330 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
     <g transform="translate(330 212)">
       <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
-      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Upload processor</text>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Upload processor for this stage</text>
       <text y="46" fill="#ffffff" font-size="15">Copy referenced objects to the CDN prefix</text>
     </g>
     <path d="M330 272 V289 H170 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>

@@ -23,7 +23,7 @@
     <g transform="translate(490 212)">
       <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
       <text y="25" fill="#ff9ed0" font-size="18" font-weight="700">organisation.updated</text>
-      <text y="46" font-size="15">EventBridge invokes the consumer</text>
+      <text y="46" font-size="15">Match the stage’s core source</text>
     </g>
     <path d="M170 272 V289 H170 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
     <path d="M490 272 V289 H490 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>

@@ -14,7 +14,7 @@ description: Trace a staged image to the CDN and diagnose missing files when edi
 3. The [processor](https://github.com/dance-engine/the-engine/blob/main/functions/functions/utils/s3/upload_processor/lambda_upload_processor.py) copies referenced files to `cdn/` and removes the temporary objects. With an event ID it uses `cdn/<org>/event/<event>/photos/<filename>`. Otherwise it retains the relative path under `cdn/<org>/`.
 4. For ordinary fields, it updates the URL in the organisation and core tables. Gallery photos and credits are recorded in the event folder's `metadata.json`. Check the object and its reference separately.
 
-The [processor's rule](https://github.com/dance-engine/the-engine/blob/main/functions/functions/utils/s3/upload_processor/sls.upload_processor.function.yml) only matches [events from its own stage](/docs/architecture/multi-tenant-architecture). If nothing was processed, check the event's source as well as its detail type.
+The [processor's rule](https://github.com/dance-engine/the-engine/blob/main/functions/functions/utils/s3/upload_processor/sls.upload_processor.function.yml) accepts [the stage’s core and privileged sources](/docs/architecture/event-driven-architecture#check-the-stage). A `202` from the gallery endpoint only confirms that the event was queued. If no processor ran, check that `TriggerUploadProcessing` has `STAGE_NAME` set to the deployed stage. For a preview gallery, expect `media.completed` from `dance-engine.core.preview`.
 
 ## When a second save interferes
 

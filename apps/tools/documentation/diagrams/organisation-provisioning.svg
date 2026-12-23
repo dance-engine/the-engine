@@ -29,7 +29,7 @@
     <path d="M490 272 V289 H490 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
     <g transform="translate(170 308)">
       <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
-      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">Completion handler</text>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">Check stack stage</text>
       <text y="46" font-size="15">Copy settings to tenant table</text>
     </g>
     <g transform="translate(490 308)">

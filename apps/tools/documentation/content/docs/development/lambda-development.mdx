@@ -19,7 +19,7 @@ Check `functions/example_report/` relative to this directory and the new `Exampl
 ## Replace the defaults
 
 - **HTTP** generates GET, POST and PUT at `/{organisation}/example_report`. Keep only the methods the handler implements. Match each documentation reference to the corresponding key in `sls.example_report.doc.yml`. Check [authorisation](/docs/architecture/authentication-and-permissions) on every retained method.
-- **EventBridge** uses `--trigger eventbridge` instead of `--trigger http`. Replace the sample source and detail-type prefixes with the producer's actual event pattern. Check which bus receives it and how the handler handles a repeated delivery.
+- **EventBridge** uses `--trigger eventbridge`. For internal core events, replace the sample source prefix with `${param:default_event_bus_source}` and match the required detail types. A broad `dance-engine.` prefix also matches the other stage. Set `STAGE_NAME: ${sls:stage}` on publishers and check the [resolved sources](/docs/architecture/event-driven-architecture#check-the-stage) for both stages.
 - **Models** start with an empty `sls.example_report.models.yml`. Register new schemas in `serverless.models.yml` before [regenerating OpenAPI and Pydantic](/docs/development/openapi-and-pydantic).
 
 ## Check the deployment package

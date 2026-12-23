@@ -30,7 +30,7 @@
     <g transform="translate(330 308)">
       <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
       <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">DELETE_COMPLETE</text>
-      <text y="46" font-size="15">Completion handler archives the core row</text>
+      <text y="46" font-size="15">Matching stage archives the core row</text>
     </g>
   </g>
 </svg>

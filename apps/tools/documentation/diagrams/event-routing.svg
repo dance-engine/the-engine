@@ -25,7 +25,7 @@
     <g transform="translate(320 114)">
       <rect x="-185" width="370" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
       <text y="25" font-size="18" font-weight="700" fill="#e2e8ff">Fulfilment rule</text>
-      <text y="46" font-size="15">Full event to the fulfilment queue</text>
+      <text y="46" font-size="15">Match stage source and detail type</text>
     </g>
     <g transform="translate(320 210)">
       <rect x="-185" width="370" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>

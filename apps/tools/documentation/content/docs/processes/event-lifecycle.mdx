@@ -13,7 +13,7 @@ The [Core editor](https://github.com/dance-engine/the-engine/blob/main/apps/core
 
 The handler takes the actor from API Gateway’s `requestContext.accountId`. Do not use that field to identify the individual Clerk user who made an edit.
 
-A direct `POST /{organisation}/events` emits `event.created` instead. The history rule matches `event.updated`, so a missing creation history entry alone does not indicate a failed save.
+A direct `POST /{organisation}/events` emits `event.created` instead. The [history rule](https://github.com/dance-engine/the-engine/blob/main/functions/functions/utils/history_tracker/sls.history_tracker.function.yml) requires the [stage’s core source](/docs/architecture/event-driven-architecture#check-the-stage) and a detail type starting with `event.updated`. A direct creation therefore has no history entry from this rule.
 
 ## What blocks going live?
 

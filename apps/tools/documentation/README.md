@@ -4,6 +4,14 @@ Run `pnpm --filter internal-docs dev` from the repository root and open http://l
 
 Add pages under `content/docs`. Protect all deployments with Vercel Authentication before publishing internal content.
 
+## GitHub repository
+
+The landing page uses Fumadocs GitHub Info for `dance-engine/the-engine`.
+For private repository statistics, set `DOCS_GITHUB_TOKEN` in the docs app's
+`.env.local` and Vercel environment. Use a fine-grained token scoped to this
+repository with read-only metadata access. Rebuild after changing the token.
+If GitHub is unavailable or access is denied, the repository link still works.
+
 ## API reference
 
 Open [the local API reference](http://localhost:3006/docs/api). The docs app

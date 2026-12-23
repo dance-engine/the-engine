@@ -3,6 +3,7 @@
   "extends": ["//"],
   "tasks": {
     "build": {
+      "env": ["DOCS_GITHUB_TOKEN"],
       "inputs": [
         "app/**",
         "components/**",

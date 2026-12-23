@@ -3,7 +3,7 @@ title: Sales and financial reporting
 description: Explain differences between Core's ticket chart, event capacity and Stripe payments.
 ---
 
-**Core counts tickets. Stripe records money.** A partially refunded weekend pass still contributes one ticket to the chart. Its remaining cash value depends on the Stripe transaction.
+**Core counts tickets. Stripe records money.** One [multi-ticket checkout](/docs/checkout/online-checkout) can produce several ticket sales against a single Stripe payment. Count the issued tickets, even when holders share an email. A partially refunded weekend pass still contributes one ticket to the chart. Its remaining cash value depends on the Stripe transaction.
 
 ![Payment amounts and refunds come from Stripe. The Core sales chart counts eligible ticket rows by creation date. Compare them using the same event and period.](/diagrams/sales-reporting.svg)
 

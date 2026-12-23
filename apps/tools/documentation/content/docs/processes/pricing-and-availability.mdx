@@ -25,9 +25,9 @@ A 409 on the first request refreshes the event version. Compare other edits befo
 
 The [pricing helpers](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/lib/eventPricing.ts) use pence. Student pricing requires a numeric `secondary_price` of zero or more and a `secondary_price_name` equal to `Student` after trimming and ignoring case. The selector prices each item and bundle separately, so a pass without a student tier can still use its standard price.
 
-| Effective tier | Display amount | Stripe ID preference |
+| Effective tier | Display amount | UI helper ID preference |
 | --- | --- | --- |
 | Standard | `primary_price` | `stripe_primary_price_id` then `stripe_price_id` |
 | Student | `secondary_price` | `stripe_secondary_price_id` then `stripe_price_id` |
 
-[EventTicketing](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/EventTicketing.tsx) sets `checkout_price_id` separately from the display amount. If the student total looks right but Stripe differs, inspect that field on the chosen bundle or item and compare it with the connected account's actual price.
+For [current checkout](/docs/checkout/online-checkout), the [order builder](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/order.py) resolves prices again from DynamoDB for each ticket. An eligible student price requires `stripe_secondary_price_id` even when the UI helper finds a fallback. Check the stored ID on the chosen bundle or item and compare it with the connected account's price.

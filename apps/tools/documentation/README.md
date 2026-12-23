@@ -1,6 +1,6 @@
 # Dance Engine internal docs
 
-Run `pnpm --filter internal-docs dev` from the repository root and open http://localhost:3006/docs.
+Run `pnpm --filter internal-docs dev` from the repository root and open http://localhost:3006/. The landing page links to Docs at `/docs` and the API reference at `/docs/api`.
 
 Add pages under `content/docs`. Protect all deployments with Vercel Authentication before publishing internal content.
 

@@ -6,14 +6,19 @@ export const buildIncludeSelection = ({
   requestedItemIds,
   bundles,
   items,
+  organisationItems = [],
 }: {
   requestedBundleIds: string[];
   requestedItemIds: string[];
   bundles: BundleTypeExtended[];
   items: ItemType[];
+  /** The organisation's own items the passes include (the event's organisation_items): a t-shirt, a membership. */
+  organisationItems?: ItemType[];
 }) => {
   const bundleMap = new Map(bundles.map((bundle) => [bundle.ksuid, bundle]));
   const itemMap = new Map(items.map((item) => [item.ksuid, item]));
+  // What a pass includes can be the event's items or the organisation's.
+  const includedItemMap = new Map([...organisationItems, ...items].map((item) => [item.ksuid, item]));
 
   const requestedItems = Array.from(
     new Map(
@@ -21,14 +26,17 @@ export const buildIncludeSelection = ({
         ...requestedItemIds.map((itemId) => itemMap.get(itemId)).filter((item): item is ItemType => Boolean(item)),
         ...requestedBundleIds.flatMap((bundleId) =>
           (bundleMap.get(bundleId)?.includes || [])
-            .map((itemId) => itemMap.get(itemId))
+            .map((itemId) => includedItemMap.get(itemId))
             .filter((item): item is ItemType => Boolean(item)),
         ),
       ].map((item) => [item.ksuid, item]),
     ).values(),
   );
 
-  const cheapestCombination = findCheapestCombination(requestedItems, bundles);
+  // Only the event's items can go on a ticket on their own; the organisation's only come with a pass.
+  const cheapestCombination = findCheapestCombination(requestedItems, bundles, {
+    canBuyAlone: (item) => itemMap.has(item.ksuid),
+  });
   const chosenBundleIds: string[] = cheapestCombination.chosenBundles.map((bundle) => bundle.ksuid);
   const chosenItemIds: string[] = cheapestCombination.chosenItems.map((item) => item.ksuid);
   const includedItemIds = Array.from(

@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect } from "react";
+import { hostedKey } from "./useHostedReturn";
 import Link from "next/link";
 import { format } from "date-fns";
 import { createEvent, EventType } from "@dance-engine/schemas/events";
@@ -29,6 +31,13 @@ export default function EventSuccessExperience({
   org: OrganisationType;
   eventKsuid: string;
 }) {
+  useEffect(() => {
+    try {
+      sessionStorage.removeItem(hostedKey(eventKsuid));
+    } catch {
+      // Storage may be disabled.
+    }
+  }, [eventKsuid]);
   const event = getEventFromResponse(eventData);
   const theme = getEventTheme(org, event?.theme);
   const startDate = event?.starts_at ? new Date(event.starts_at) : undefined;

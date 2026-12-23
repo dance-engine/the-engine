@@ -21,7 +21,8 @@ UploadProcessor:
     - eventBridge:
         pattern:
           source:
-            - prefix: "dance-engine."
+            - ${param:default_event_bus_source}
+            - ${param:privileged_event_bus_source}
           detail-type:
             - "media.completed"
             - prefix: "event."

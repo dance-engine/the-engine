@@ -8,7 +8,7 @@ import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
 import { findCheapestCombination } from "./passCalculator";
 import { EventModelType } from "@dance-engine/schemas/events";
 import { OrganisationType } from "@dance-engine/schemas/organisation";
-import { getPriceInCents, isSoldOnItsOwn, PriceTier } from "../lib/eventPricing";
+import { getPriceInCents, includedItem, isSoldOnItsOwn, PriceTier } from "../lib/eventPricing";
 
 export type PassSelectorState = {
   /**
@@ -49,6 +49,7 @@ type ActionsAPI = {
   ) => void;
   toggleItem: (item: ItemType) => void;
   setPricingTier: (tier: PriceTier) => void;
+  setSelection: (requested: string[], tier: PriceTier) => void;
   addItem: (id: string) => void;
   removeItem: (id: string) => void;
   reset: () => void;
@@ -65,6 +66,7 @@ type Action =
     }
   | { type: "toggleItem"; item: ItemType }
   | { type: "setPricingTier"; pricingTier: PriceTier }
+  | { type: "setSelection"; requested: string[]; pricingTier: PriceTier }
   | { type: "addItem"; id: string }
   | { type: "removeItem"; id: string }
   | { type: "reset" };
@@ -96,6 +98,9 @@ export function passSelectorReducer(state: PassSelectorState, action: Action): P
       if (state.requested.includes(action.id)) return state;
       return buildBestCombo({ ...state, requested: plus([action.id]) });
     }
+
+    case "setSelection":
+      return buildBestCombo({ ...state, requested: action.requested, pricingTier: action.pricingTier });
 
     case "setPricingTier":
       return buildBestCombo({ ...state, pricingTier: action.pricingTier });
@@ -138,6 +143,10 @@ export function PassSelectorProvider({
     dispatch({ type: "setPricingTier", pricingTier });
   }, []);
 
+  const setSelection = useCallback((requested: string[], pricingTier: PriceTier) => {
+    dispatch({ type: "setSelection", requested, pricingTier });
+  }, []);
+
   const addItem = useCallback((id: string) => {
     dispatch({ type: "addItem", id });
   }, []);
@@ -152,6 +161,7 @@ export function PassSelectorProvider({
     toggleBundle,
     toggleItem,
     setPricingTier,
+    setSelection,
     addItem,
     removeItem,
     reset,
@@ -192,11 +202,12 @@ export function usePassSelectorActions() {
 /** The cheapest passes and single items that cover the requested items. */
 const buildBestCombo = (selectorState: PassSelectorState): PassSelectorState => {
   const { event, pricingTier, requested } = selectorState;
-  const price = (ksuid: string) => getPriceInCents(event?.items?.[ksuid], pricingTier);
+  const price = (ksuid: string) => getPriceInCents(includedItem(event, ksuid), pricingTier);
   const best = findCheapestCombination(
     requested.map((ksuid) => ({ ksuid, primary_price: price(ksuid) }) as ItemType),
     (event?.bundles || []).map((bundle) => ({ ...bundle, primary_price: getPriceInCents(bundle, pricingTier) })),
-    // Bundle-only items (and £0 ones) are only ever covered by a bundle.
+    // Bundle-only items (and £0 ones) are only ever covered by a bundle. So are the organisation's items a pass
+    // includes: an event order can't sell them on their own yet.
     { canBuyAlone: (item) => isSoldOnItsOwn(event?.items?.[item.ksuid]) },
   );
   return {

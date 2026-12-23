@@ -46,13 +46,31 @@ CheckoutObjectPublic:
         properties:
           email:
             type: string
+            maxLength: 255
             description: "The email of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false"
           name:
             type: string
+            maxLength: 255
             description: "The name of the customer to send the receipt to. Only applicable if collect_customer_on_stripe is false"
+          phone:
+            type: string
+            maxLength: 255
+            description: "The buyer phone number"
+          ticket_name:
+            type: string
+            maxLength: 255
+            description: "The name of the person named on the ticket"
+          ticket_email:
+            type: string
+            maxLength: 255
+            description: "The email address of the ticket holder"
           collect_customer_on_stripe:
             type: boolean
             description: "Whether to collect customer information on stripe during checkout"
+            default: false
+          embedded:
+            type: boolean
+            description: "Whether to create an embedded Stripe Checkout session"
             default: false
           coupon_code:
             type: string
@@ -76,6 +94,170 @@ CheckoutObjectPublic:
 CreateCheckoutRequest:
   name: "CreateCheckoutRequest"
   description: "Request model for creating a new checkout"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        $schema: "http://json-schema.org/draft-04/schema#"
+        type: object
+        description: "An event order (event_ksuid and tickets) or a shop order (items, with no event). Both need the buyer."
+        required: ["checkout_version"]
+        properties:
+          checkout_version:
+            type: string
+            description: "The checkout request format, by the date it was fixed: '2026-12-18'. A request without it is read as the older LegacyCreateCheckoutRequest."
+          event_ksuid:
+            type: string
+          buyer:
+            $ref: "#/components/schemas/CheckoutBuyerPublic"
+          tickets:
+            type: array
+            items:
+              $ref: "#/components/schemas/CheckoutTicketPublic"
+          items:
+            type: array
+            description: "Shop items (organisation items, not tied to an event) for a shop order"
+            items:
+              $ref: "#/components/schemas/CheckoutShopItemPublic"
+          embedded:
+            type: boolean
+            description: "Whether to create an embedded Stripe Checkout session"
+            default: false
+          coupon_code:
+            type: string
+            description: "The coupon code to apply to the checkout"
+          success_url:
+            type: string
+            description: "The url to redirect to after a successful checkout"
+          cancel_url:
+            type: string
+            description: "The url to redirect to after a cancelled checkout"
+          application_fee_amount:
+            type: integer
+            description: "The amount to charge as an application fee in cents"
+CheckoutHolderPublic:
+  name: "CheckoutHolderPublic"
+  description: "Details of one ticket holder"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["name", "email"]
+        properties:
+          name:
+            type: string
+            minLength: 2
+            maxLength: 255
+          email:
+            type: string
+            maxLength: 255
+CheckoutProductPublic:
+  name: "CheckoutProductPublic"
+  description: "A product selected for a ticket"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["ksuid", "entity_type"]
+        properties:
+          ksuid:
+            type: string
+            minLength: 1
+            maxLength: 64
+          entity_type:
+            type: string
+            enum: ["ITEM", "BUNDLE"]
+CheckoutTicketPublic:
+  name: "CheckoutTicketPublic"
+  description: "One ticket assigned to one holder"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["ticket_id", "tier", "products", "holder"]
+        properties:
+          ticket_id:
+            type: string
+            minLength: 1
+            maxLength: 64
+          tier:
+            type: string
+            enum: ["standard", "student"]
+          products:
+            type: array
+            minItems: 1
+            items:
+              $ref: "#/components/schemas/CheckoutProductPublic"
+          holder:
+            $ref: "#/components/schemas/CheckoutHolderPublic"
+CheckoutBuyerPublic:
+  name: "CheckoutBuyerPublic"
+  description: "Contact details for the buyer"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["name", "email", "phone"]
+        properties:
+          name:
+            type: string
+            minLength: 2
+            maxLength: 255
+          email:
+            type: string
+            minLength: 1
+            maxLength: 255
+          phone:
+            type: string
+            minLength: 1
+            maxLength: 32
+CheckoutShopItemPublic:
+  name: "CheckoutShopItemPublic"
+  description: "A shop item (an organisation item, not tied to an event) and which of its prices is bought"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        required: ["ksuid", "price_tier"]
+        properties:
+          ksuid:
+            type: string
+            minLength: 1
+            maxLength: 64
+          price_tier:
+            type: string
+            enum: ["primary", "secondary", "tertiary"]
+ExpireCheckoutRequest:
+  name: "ExpireCheckoutRequest"
+  description: "Request model for expiring an existing checkout"
+  x-internal-group: "checkout"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        $schema: "http://json-schema.org/draft-04/schema#"
+        type: object
+        description: "Expire an existing checkout"
+        required: ["stripe_session_id", "stripe_client_secret"]
+        properties:
+          stripe_session_id:
+            type: string
+          stripe_client_secret:
+            type: string
+LegacyCreateCheckoutRequest:
+  name: "LegacyCreateCheckoutRequest"
+  description: "Request model for creating a checkout before checkout_version 2026-12-18. Deprecated: remove once every organisation uses 2026-12-18."
   x-internal-group: "checkout"
   x-internal-path: "_pydantic/models"
   content:

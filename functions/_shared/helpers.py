@@ -30,6 +30,30 @@ def make_response(status_code, body):
         "body": json.dumps(body, cls=DecimalEncoder)
     }
 
+def _authorizer_value(event, key: str):
+    """A value the API authoriser passed on from the user's Clerk metadata. It can arrive as a JSON string."""
+    value = ((event or {}).get("requestContext", {}).get("authorizer", {}) or {}).get("lambda", {}) or {}
+    value = value.get(key)
+    if isinstance(value, str):
+        try:
+            return json.loads(value)
+        except ValueError:
+            return value
+    return value
+
+
+def is_super_admin(event) -> bool:
+    """
+    Whether the signed-in user is a Dance Engine super admin, by the same rule as isSuperAdmin in apps/core (which
+    guards /admin, e.g. onboarding): their admin metadata lists "superadmin" or "*", or they have the "*" organisation.
+    """
+    admin = _authorizer_value(event, "admin")
+    admin_flags = [flag for flag in admin if isinstance(flag, str)] if isinstance(admin, list) else []
+    organisations = _authorizer_value(event, "organisations")
+    organisations = organisations if isinstance(organisations, dict) else {}
+    return "superadmin" in admin_flags or "*" in admin_flags or "*" in organisations
+
+
 import functools
 import warnings
 

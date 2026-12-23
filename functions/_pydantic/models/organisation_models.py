@@ -161,6 +161,14 @@ class OrganisationObject(BaseModel):
         None,
         description="When true, the site root renders the Sanity page with slug 'home' instead of the default events page",
     )
+    checkout_version: Optional[str] = Field(
+        None,
+        description="Which checkout the organisation's sites show, by the date its request format was fixed (e.g. '2026-12-18'). Left out, 'legacy' or any other value: the checkout from before 2026-12-18. Only a super admin can change it.",
+    )
+    checkout_ui_mode: Optional[str] = Field(
+        None,
+        description="Where buyers pay in the 2026-12-18 checkout: 'embedded' (Stripe's form in the site's checkout page, the default when left out) or 'hosted' (Stripe's own checkout page). Only a super admin can change it.",
+    )
     whatsapp_join_url: Optional[str] = Field(
         None, description='Public WhatsApp join URL for approved members'
     )
@@ -206,6 +214,14 @@ class OrganisationObjectPublic(BaseModel):
     single_page_site: Optional[bool] = Field(
         None,
         description="When true, the site root renders the Sanity page with slug 'home' instead of the default events page",
+    )
+    checkout_version: Optional[str] = Field(
+        None,
+        description="Which checkout the organisation's sites show, by the date its request format was fixed (e.g. '2026-12-18'). Left out, 'legacy' or any other value: the checkout from before 2026-12-18. Only a super admin can change it.",
+    )
+    checkout_ui_mode: Optional[str] = Field(
+        None,
+        description="Where buyers pay in the 2026-12-18 checkout: 'embedded' (Stripe's form in the site's checkout page, the default when left out) or 'hosted' (Stripe's own checkout page). Only a super admin can change it.",
     )
 
 

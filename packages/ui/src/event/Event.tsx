@@ -503,6 +503,7 @@ export default function Event({
               ) : (
                 <EventTicketing
                   event={event}
+                  eventKsuid={eventKsuid}
                   org={org}
                   hasTicketItems={hasTicketItems}
                   isFutureEvent={isFutureEvent}

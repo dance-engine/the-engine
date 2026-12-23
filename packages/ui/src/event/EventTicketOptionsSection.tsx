@@ -7,6 +7,7 @@ import { EventModelType } from "@dance-engine/schemas/events";
 import {
   formatPounds,
   getPriceInCents,
+  includedItem,
   getPriceName,
   hasStudentPricing,
   isPassOnlyPricingTable,
@@ -33,7 +34,7 @@ export default function EventTicketOptionsSection({
   requestedItemIds,
   onTogglePricingTier,
   discount,
-  checkout,
+  selectionPanel,
 }: {
   event: EventModelType;
   orderedBundles: BundleTypeExtended[];
@@ -50,8 +51,8 @@ export default function EventTicketOptionsSection({
   onTogglePricingTier: () => void;
   /** ?code= discount, shown on the cards it applies to. */
   discount?: DiscountPreview;
-  /** The order summary, shown under the dot grid when the passes sit beside it (pass-only events). */
-  checkout?: ReactNode;
+  /** What's being picked, with Add to cart: under the pass selector (in its column beside the passes, if any). */
+  selectionPanel?: ReactNode;
 }) {
   /**
    * `fullValue` is what the card would cost without any saving: for a bundle,
@@ -194,7 +195,7 @@ export default function EventTicketOptionsSection({
             href="#checkout"
             className="text-sm font-semibold text-[var(--brand-primary-on-page)]"
           >
-            Jump to checkout
+            Jump to cart
           </Link>
         </div>
 
@@ -226,7 +227,7 @@ export default function EventTicketOptionsSection({
               ))
             : bundleCards.map((bundle) => {
                 const includedNames = bundle.includes
-                  .map((itemKsuid) => event.items?.[itemKsuid]?.name)
+                  .map((itemKsuid) => includedItem(event, itemKsuid)?.name)
                   .filter((name): name is string => Boolean(name));
                 const isSelected = selectedBundleIds.has(bundle.ksuid);
                 // Everything in it is already in the passes chosen, so it adds nothing.
@@ -237,7 +238,7 @@ export default function EventTicketOptionsSection({
                 const individualValue = bundle.includes.reduce(
                   (sum, itemKsuid) =>
                     sum +
-                    getPriceInCents(event.items?.[itemKsuid], pricingTier),
+                    getPriceInCents(includedItem(event, itemKsuid), pricingTier),
                   0,
                 );
                 const bundleSavings = Math.max(
@@ -332,7 +333,7 @@ export default function EventTicketOptionsSection({
               requestedItemIds={requestedItemIds ?? selectedItemIds}
             />
           </div>
-          {passOnly && checkout ? <div className="mt-8">{checkout}</div> : null}
+          {passOnly && selectionPanel ? <div className="mt-6">{selectionPanel}</div> : null}
 
         </div>
       ) : !bundleFallbackAsCards && singleItems.length > 0 ? (
@@ -356,6 +357,7 @@ export default function EventTicketOptionsSection({
         </div>
       ) : null}
       </div>
+      {!passOnly && selectionPanel ? <div className="mt-8">{selectionPanel}</div> : null}
     </section>
   );
 }

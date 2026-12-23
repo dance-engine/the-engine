@@ -15,7 +15,7 @@ sys.path.append(os.path.dirname(__file__))
 from _shared.parser import parse_event, validate_event
 from _shared.DecimalEncoder import DecimalEncoder
 from _shared.naming import getOrganisationTableName, generateSlug
-from _shared.helpers import make_response
+from _shared.helpers import make_response, is_super_admin
 from _pydantic.EventBridge import trigger_eventbridge_event, EventType, Action # pydantic layer
 from _pydantic.dynamodb import VersionConflictError # pydantic layer
 from _pydantic.models.organisation_models import OrganisationObject, OrganisationResponse, OrganisationResponsePublic, UpdateOrganisationRequest, Status
@@ -30,6 +30,11 @@ eventbridge = boto3.client('events')
 CORE_TABLE_NAME = os.environ.get("CORE_TABLE_NAME")
 ORG_TABLE_NAME_TEMPLATE = os.environ.get('ORG_TABLE_NAME_TEMPLATE') or (_ for _ in ()).throw(KeyError("Environment variable 'ORG_TABLE_NAME_TEMPLATE' not found"))
 
+# Only a super admin may change these: where the organisation's payments go, which checkout its sites show and
+# where buyers pay in it. Anyone who can edit the organisation may send them back unchanged (the settings page sends
+# every field it shows).
+SUPER_ADMIN_FIELDS = ("account_id", "checkout_version", "checkout_ui_mode")
+
 def j(obj) -> str:
     return json.dumps(obj, separators=(",", ":"), default=str)
 
@@ -41,7 +46,19 @@ def _preprocess_organisation_item(item: dict) -> dict:
             pass
     return item
 
-def update_organisation(request_data: UpdateOrganisationRequest, organisation_slug: str, actor: str = "unknown"):
+def _super_admin_fields_changed(table, org_model: OrganisationModel, org_data: OrganisationObject) -> list[str]:
+    """The SUPER_ADMIN_FIELDS this update would change from what's stored."""
+    sent = {
+        field: getattr(org_data, field)
+        for field in SUPER_ADMIN_FIELDS
+        if field in org_data.model_fields_set and getattr(org_data, field) is not None
+    }
+    if not sent:
+        return []
+    stored = table.get_item(Key={"PK": org_model.PK, "SK": org_model.SK}).get("Item") or {}
+    return [field for field, value in sent.items() if value != stored.get(field)]
+
+def update_organisation(request_data: UpdateOrganisationRequest, organisation_slug: str, actor: str = "unknown", super_admin: bool = False):
     logger.info(f"Updating Organisation: {request_data.model_dump}")
 
     TABLE_NAME = ORG_TABLE_NAME_TEMPLATE.replace("org_name",organisation_slug)
@@ -59,6 +76,14 @@ def update_organisation(request_data: UpdateOrganisationRequest, organisation_sl
             "updated_at":current_time,
             "organisation": organisation_slug,
         })
+
+        if not super_admin:
+            changed = _super_admin_fields_changed(table, org_model, org_data)
+            if changed:
+                return make_response(403, {
+                    "message": "Only a super admin can change the Stripe account or how the checkout works.",
+                    "fields": changed,
+                })
 
         theme_response = None
         if org_data.theme:
@@ -170,7 +195,7 @@ def lambda_handler(event, context):
             if not organisationSlug:
                 return make_response(404, {"message": "Missing organisation in request"})
             validated_request = UpdateOrganisationRequest(**parsed_event)
-            return update_organisation(validated_request, organisationSlug, actor)
+            return update_organisation(validated_request, organisationSlug, actor, super_admin=is_super_admin(event))
             
         else:
             return make_response(405, {"message": "Method not allowed."})

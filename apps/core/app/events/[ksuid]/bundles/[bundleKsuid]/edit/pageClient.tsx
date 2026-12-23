@@ -16,6 +16,9 @@ import IncludesTable from "./IncludesTable";
 const MapPicker = dynamic(() => import('@dance-engine/ui/form/fields/MapPicker'), { ssr: false }) as React.FC<MapPickerProps>
 
 
+const includeLabel = (item: ItemType) =>
+  `${item.name} (£${((item.primary_price || 0) / 100).toFixed(2)})${item.status && item.status !== "live" ? ` · ${item.status}` : ""}`
+
 const PageClient = ({ eventKsuid, bundleKsuid }: { eventKsuid?: string; bundleKsuid?: string }) => {
   const router = useRouter()
   const { activeOrg } = useOrgContext() 
@@ -35,6 +38,16 @@ const PageClient = ({ eventKsuid, bundleKsuid }: { eventKsuid?: string; bundleKs
     return Array.isArray(items) ? items : Object.values(items)
   }, [eventData])
 
+  // The organisation's own items (Items: a t-shirt, a membership, a course) can be included too. If they can't be
+  // loaded, the event's items can still be picked.
+  const catalogueUrl = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/${activeOrg}/catalogue/items`
+  const { data: catalogueData, error: catalogueError, isLoading: catalogueLoading } = useClerkSWR(activeOrg ? catalogueUrl : null)
+  const organisationItems: ItemType[] = useMemo(
+    () => ((catalogueData?.items || []) as ItemType[]).filter((item) => item.status !== "archived"),
+    [catalogueData],
+  )
+  if (catalogueError) console.error(catalogueError)
+
   // With a pricing table set up (at least one column and row), the includes are picked in it.
   const pricingTable = eventData?.event?.pricing_table as PricingTable | undefined
   const hasPricingTable = Boolean(pricingTable?.columns?.length && pricingTable?.rows?.length)
@@ -44,17 +57,17 @@ const PageClient = ({ eventKsuid, bundleKsuid }: { eventKsuid?: string; bundleKs
     ...bundleMetadata,
     includes: hasPricingTable && pricingTable && eventItems?.length ? {
       customField: ({ value, onChange, error }: { value: unknown; onChange: (value: unknown) => void; error?: string }) => (
-        <IncludesTable table={pricingTable} items={eventItems} value={value} onChange={onChange} error={error} />
+        <IncludesTable table={pricingTable} items={eventItems} organisationItems={organisationItems} value={value} onChange={onChange} error={error} />
       ),
     } : {
       checkboxesField: true,
-      checkboxOptions: (eventItems || []).map((item) => ({
-        value: item.ksuid,
-        label: `${item.name} (£${((item.primary_price || 0) / 100).toFixed(2)})${item.status && item.status !== "live" ? ` · ${item.status}` : ""}`,
-      })),
+      checkboxOptions: [
+        ...(eventItems || []).map((item) => ({ value: item.ksuid, label: includeLabel(item) })),
+        ...organisationItems.map((item) => ({ value: item.ksuid, label: `${includeLabel(item)} · organisation item` })),
+      ],
       checkboxEmptyMessage: <>This event has no items yet. <Link href={`/events/${eventKsuid}/items/new`} className="underline">Add an item</Link> first, then come back to this bundle.</>,
     },
-  }), [eventItems, eventKsuid, hasPricingTable, pricingTable])
+  }), [eventItems, organisationItems, eventKsuid, hasPricingTable, pricingTable])
   
   const remoteEntity = data || defaultEntity
   
@@ -116,7 +129,7 @@ const PageClient = ({ eventKsuid, bundleKsuid }: { eventKsuid?: string; bundleKs
     return "Couldn't load this event's items."
   }
 
-  if(isLoading || eventLoading || !eventItems || !entity) {
+  if(isLoading || eventLoading || catalogueLoading || !eventItems || !entity) {
     return "Loading..."
   }
 

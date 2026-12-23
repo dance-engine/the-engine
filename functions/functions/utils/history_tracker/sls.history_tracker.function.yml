@@ -16,6 +16,6 @@ HistoryTracker:
     - eventBridge:
         pattern:
           source:
-            - prefix: "dance-engine."
+            - ${param:default_event_bus_source}
           detail-type:
             - prefix: "event.updated"

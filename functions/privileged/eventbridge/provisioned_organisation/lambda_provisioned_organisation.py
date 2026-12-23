@@ -95,6 +95,11 @@ def lambda_handler(event, context):
         logger.error("Failed to parse resource and get a orgId")
         return
 
+    # Preview and prod stacks are in the same AWS account, so each stage hears about the other's.
+    if stage != STAGE_NAME:
+        logger.info(f"Ignoring {stage} stack event for {organisation_slug}: this is {STAGE_NAME}")
+        return
+
     # Get the record from the core DB
     organisation_model, organisation_object = get_organisation_settings(organisation_slug)
     logger.info(f"Read Item {organisation_model}")

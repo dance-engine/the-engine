@@ -1,0 +1,166 @@
+// The checkout from before checkout_version 2026-12-18: main's handling of a StripeMultiPurchaseButton order
+// (lineItems with their Stripe prices) in app/api/stripe/checkout_session/route.ts, moved here unchanged apart
+// from taking the parsed body and the account URLs. It sends the API's checkout/start the legacy request, with no
+// checkout_version. Delete with the API's legacy_checkout.py once every organisation is on 2026-12-18.
+
+import { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
+import { getUrlOfAccount } from "@dance-engine/utils/solo-edge-config";
+import { NextResponse } from "next/server";
+
+type CheckoutLineItem = {
+  ksuid: string;
+  entity_type: string;
+  name: string;
+  includes: BundleTypeExtended["includes"];
+  event_ksuid: string;
+  price_id: string;
+  quantity: number;
+};
+
+export type LegacyCheckoutBody = {
+  couponCode?: unknown;
+  accountId?: string;
+  lineItems: (ItemType | BundleTypeExtended)[];
+  cartValue?: number;
+  org: { organisation?: string; account_id?: string };
+};
+
+const getCheckoutSessionErrorMessage = (status: number) => {
+  if (status === 409) return "Event is at capacity.";
+  if (status === 404) return "Missing Dance Engine API";
+  if (status >= 400 && status < 500) return "Unable to create checkout session.";
+  return "Failed to create checkout session.";
+};
+
+const sanitizeCheckoutSessionError = (status: number, errorText: string) => {
+  let message = getCheckoutSessionErrorMessage(status);
+
+  if (!errorText) {
+    return { message };
+  }
+
+  try {
+    const parsed = JSON.parse(errorText);
+    if (
+      parsed
+      && typeof parsed === "object"
+      && "message" in parsed
+      && typeof parsed.message === "string"
+    ) {
+      message = parsed.message;
+    }
+  } catch {
+    // Keep raw upstream error text in server logs only.
+  }
+
+  return { message };
+};
+
+const sanitizeDiscountCode = (value: unknown) =>
+  typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value.trim()) ? value.trim() : undefined;
+
+export async function legacyCheckoutSession(
+  { couponCode, accountId, lineItems, cartValue, org }: LegacyCheckoutBody,
+  accountUrls: Parameters<typeof getUrlOfAccount>[1],
+) {
+  try {
+    const isAndreas = accountId == 'acct_1RnpiyD1ZofqWwLa' ? true : false
+    const platformCharge = isAndreas || !cartValue ? 0 : Math.round((cartValue * 0.015) + 15 );
+
+    const checkoutSessionApiUrl = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/:organisation/checkout/start`.replace(':organisation', org.organisation || 'unknown');
+    const line_items: CheckoutLineItem[] = (lineItems || []).map((item: (ItemType | BundleTypeExtended)) => {
+      const rawItem = item as (ItemType | BundleTypeExtended) & {
+        event_ksuid?: string;
+        checkout_price_id?: string;
+        stripe_primary_price_id?: string;
+      };
+
+      const resolvedEventKsuid = rawItem.parent_event_ksuid || rawItem.event_ksuid || "";
+      const resolvedPriceId = rawItem.checkout_price_id || rawItem.stripe_price_id || rawItem.stripe_primary_price_id || "";
+
+      return {
+        "ksuid": rawItem.ksuid,
+        "entity_type": rawItem.entity_type,
+        "name": rawItem.name,
+        "includes": rawItem.entity_type == "BUNDLE" ? (rawItem as BundleTypeExtended)?.includes || [] : [],
+        "event_ksuid": resolvedEventKsuid,
+        "price_id": resolvedPriceId,
+        "quantity": 1
+      };
+    });
+
+    if (!line_items.length) {
+      return NextResponse.json({ message: "No line items selected for checkout." }, { status: 400 });
+    }
+
+    // Organisation items (not tied to an event) have no event reference; all items must be one or the other.
+    const missingEventKsuid = line_items.find((item) => !item.event_ksuid);
+    if (missingEventKsuid && line_items.some((item) => item.event_ksuid)) {
+      return NextResponse.json(
+        { message: `Unable to reserve: missing event reference for item ${missingEventKsuid.ksuid}.` },
+        { status: 400 }
+      );
+    }
+
+    const missingPriceId = line_items.find((item) => !item.price_id);
+    if (missingPriceId) {
+      return NextResponse.json(
+        { message: `Unable to checkout ${missingPriceId.name}: this product has not been published to Stripe yet.` },
+        { status: 400 }
+      );
+    }
+
+    const eventKsuid = line_items[0]?.event_ksuid;
+
+    const discountCode = sanitizeDiscountCode(couponCode);
+    const siteUrl = getUrlOfAccount(org.account_id || '', accountUrls);
+    // Event tickets return to their event page; organisation items to the site's own success page and home page.
+    const eventUrl = eventKsuid ? `${siteUrl}/events/${eventKsuid}` : siteUrl;
+    const successUrl = eventKsuid ? `${eventUrl}/success` : `${siteUrl}/checkout/success`;
+
+    const requestBody = {
+      "checkout": [
+        {
+          "collect_customer_on_stripe": true,
+          "coupon_code": discountCode,
+          "success_url": successUrl,
+          // Keep the code on the way back from Stripe, otherwise landing on the
+          // bare event URL would clear it.
+          "cancel_url": discountCode ? `${eventUrl}?code=${encodeURIComponent(discountCode)}` : eventUrl,
+          "application_fee_amount": isAndreas ? 0 : platformCharge,
+          "stripe_account_id": org.account_id || 'acct_1Ry9rvDqtDds31FK',
+          "line_items": line_items
+        }
+      ]
+    }
+
+    const response = await fetch(checkoutSessionApiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(requestBody),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("Error response from checkout session API:", errorText);
+
+      return NextResponse.json(
+        sanitizeCheckoutSessionError(response.status, errorText),
+        { status: response.status }
+      );
+    }
+
+    const data = await response.json();
+    console.log("Data from checkout session API:", data);
+
+    if (data.checkout && data.checkout.stripe_checkout_url) {
+      return NextResponse.json({ url: data.checkout.stripe_checkout_url });
+    } else {
+      console.error("No URL in checkout session API response:", data);
+      return NextResponse.json({ error: "Failed to create checkout session", ...data }, { status: 500 });
+    }
+  } catch (err) {
+    console.error(err);
+    return new NextResponse("Checkout session error", { status: 500 });
+  }
+}

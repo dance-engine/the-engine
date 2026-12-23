@@ -11,11 +11,11 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@portabletext/react": "^6.2.0",
-    "@sanity/image-url": "2.1.1",
     "@dance-engine/schemas": "workspace:^",
     "@dance-engine/ui": "workspace:^",
     "@dance-engine/utils": "workspace:^",
+    "@portabletext/react": "^6.2.0",
+    "@sanity/image-url": "2.1.1",
     "@tailwindcss/typography": "^0.5.16",
     "@tiptap/core": "^3.23.4",
     "@tiptap/extension-bold": "^3.23.4",

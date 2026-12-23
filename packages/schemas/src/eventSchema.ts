@@ -146,19 +146,20 @@ export const eventEditSchemaWithBooking = eventEditSchema.superRefine(refineEven
 
 // Generate TypeScript type from the schema
 export type EventType = z.infer<typeof eventSchema>;
-export type EventResponseType = EventType & { status: string, items?: ItemType[], bundles?: BundleTypeExtended[] }
-export type EventModelType = EventType & { items?: Record<string, ItemType>, bundles?: BundleTypeExtended[] }
+// organisation_items: the organisation's own items (not the event's) that its passes include, such as a t-shirt or a
+// membership. They're only for showing what a pass includes: they aren't the event's items to pick.
+export type EventResponseType = EventType & { status: string, items?: ItemType[], bundles?: BundleTypeExtended[], organisation_items?: ItemType[] }
+export type EventModelType = EventType & { items?: Record<string, ItemType>, bundles?: BundleTypeExtended[], organisation_items?: Record<string, ItemType> }
 
 const displayableStatuses = ["live", "sold_out"] as const;
 
 export const createEvent =(eventData: EventResponseType) => {
-  const event: EventModelType = {...eventData, items: {}};
-  event.items = Object.fromEntries(
-    Object.entries(eventData?.items || {})
+  const byKsuid = (items?: ItemType[] | Record<string, ItemType>) => Object.fromEntries(
+    Object.entries(items || {})
       .filter(([_key, item]) => displayableStatuses.includes(item.status as typeof displayableStatuses[number]))
       .map(([_key, item]) => [item.ksuid, { ...item }])
   );
-  return event
+  return { ...eventData, items: byKsuid(eventData?.items), organisation_items: byKsuid(eventData?.organisation_items) } as EventModelType
 }
 
 // Additional no validation metadata relating to how we display data in forms

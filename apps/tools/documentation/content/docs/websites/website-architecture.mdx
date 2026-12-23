@@ -1,0 +1,29 @@
+---
+title: Website architecture
+description: Trace a Solo request and identify which settings control the page.
+---
+
+Solo serves multiple organisations from one app. Start with the **hostname and path** of the failing URL. A working event page tells you very little about the Sanity project for the same domain.
+
+| If you need to change… | Start here |
+| --- | --- |
+| Which organisation owns a host, or where a link goes | [Domains, redirects and Edge Config](/docs/websites/domains-and-redirects) |
+| Which Sanity project the site reads | [Sanity setup](/docs/websites/sanity-setup) |
+| Page text, sections, menu or draft content | [Content and previews](/docs/websites/content-and-previews) |
+| How Solo renders a section or header | [Website theme development](/docs/websites/theme-development) |
+| Colours, logos or event overrides | [Organisation and event branding](/docs/websites/branding) |
+
+## Trace the request
+
+[Solo middleware](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/middleware.ts) reads the `solo` entry from Edge Config. It resolves the organisation and website theme, then checks redirects. If the request continues, it passes `x-site-org`, `x-site-domain` and `x-site-theme` to the app.
+
+| Path after middleware | What renders |
+| --- | --- |
+| `/` | Solo reads `/public/{organisation}/settings`. With `single_page_site` enabled it requests the Sanity page `home`. Otherwise it shows the event listing. |
+| `/events` | The event listing, even on single-page sites and even with a root redirect. |
+| `/events/<event-id>` | The event route using Dance Engine data and the shared event UI. |
+| `/<slug>` | The matching Sanity page, unless a dedicated app route owns that path. Missing project or page returns 404. |
+
+## Isolate a broken homepage
+
+Open `/events` first and check the organisation. Then open `/home` directly. If the published page works there but `/` shows the event list, check **Settings → Organisation → Single page site** and the public settings response. Solo revalidates those settings after 30 seconds. If the address changes before either page loads, inspect redirects first.

@@ -1,11 +1,14 @@
+import type { Document } from 'fumadocs-openapi';
 import { createOpenAPI } from 'fumadocs-openapi/server';
 import { APIPlayground } from 'fumadocs-openapi/playground';
 import { APIPage, type ApiPageProps } from 'fumadocs-openapi/ui';
 import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
+import spec from '../.generated/openapi.json';
 
 const openapi = createOpenAPI({
-  input: ['./.generated/openapi.json'],
+  // Generated MDX uses this path as its document ID. Bundle the spec with the server.
+  input: async () => ({ './.generated/openapi.json': spec as Document }),
   renderer: {
     APIPlayground(props) {
       // The server attaches the Clerk session. Keep the credential form disabled.

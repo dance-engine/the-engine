@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="392" viewBox="0 0 660 392" role="img">
+  <title>Ticket email delivery paths</title>
+  <rect width="660" height="392" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <g transform="translate(170 20)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">New ticket</text>
+      <text y="46" fill="#ffffff" font-size="15">ticket.created</text>
+    </g>
+    <g transform="translate(490 20)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Intentional resend</text>
+      <text y="46" fill="#ffffff" font-size="15">ticket.updated</text>
+    </g>
+    <path d="M170 80 V97 H330 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 80 V97 H330 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 116)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">EventBridge to SQS</text>
+      <text y="46" fill="#ffffff" font-size="15">Extract the nested email job</text>
+    </g>
+    <path d="M330 176 V193 H330 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 212)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Email worker</text>
+      <text y="46" fill="#ffffff" font-size="15">Resolve recipient and branding</text>
+    </g>
+    <path d="M330 272 V289 H170 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M330 272 V289 H490 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 308)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">Preview</text>
+      <text y="46" fill="#ffffff" font-size="15">Brevo rendering and MailDev</text>
+    </g>
+    <g transform="translate(490 308)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">Production</text>
+      <text y="46" fill="#ffffff" font-size="15">Brevo transactional email</text>
+    </g>
+  </g>
+</svg>

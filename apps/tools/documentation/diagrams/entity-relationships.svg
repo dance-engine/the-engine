@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="466" viewBox="0 0 640 466" role="img">
+  <title>Logical relationships in an organisation</title>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#b6c2de"/>
+    </marker>
+  </defs>
+  <rect width="640" height="466" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <path d="M320 78V96H176V121" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M320 78V96H464V121" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M176 184V235" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M464 184V235" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M250 184V210H384V235" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M176 298V354H239V381" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M464 298V354H401V381" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(320 18)">
+      <rect x="-152" width="304" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" font-size="18" font-weight="700" fill="#f1f584">Organisation</text>
+      <text y="46" font-size="15">Tenant identified by slug</text>
+    </g>
+    <g transform="translate(176 124)">
+      <rect x="-116" width="232" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" font-size="18" font-weight="700" fill="#e2e8ff">Event</text>
+      <text y="46" font-size="15">Event KSUID</text>
+    </g>
+    <g transform="translate(464 124)">
+      <rect x="-116" width="232" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" font-size="18" font-weight="700" fill="#e2e8ff">Customer</text>
+      <text y="46" font-size="15">Email within organisation</text>
+    </g>
+    <g transform="translate(176 238)">
+      <rect x="-116" width="232" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#ff9ed0">Catalogue</text>
+      <text y="46" font-size="15">Bundles and items</text>
+    </g>
+    <g transform="translate(464 238)">
+      <rect x="-116" width="232" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">Ticket</text>
+      <text y="46" font-size="15">Ticket KSUID</text>
+    </g>
+    <g transform="translate(320 384)">
+      <rect x="-160" width="320" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">Ticket child</text>
+      <text y="46" font-size="15">Purchased item or bundle</text>
+    </g>
+    <text x="120" y="219" font-size="15" fill="#ced8ef">offers</text>
+    <text x="320" y="202" font-size="15" fill="#ced8ef">issues</text>
+    <text x="526" y="219" font-size="15" fill="#ced8ef">holds</text>
+    <text x="173" y="331" font-size="15" fill="#ced8ef">product reference</text>
+    <text x="466" y="331" font-size="15" fill="#ced8ef">one per line</text>
+  </g>
+</svg>

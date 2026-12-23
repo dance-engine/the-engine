@@ -1,0 +1,12 @@
+{
+  "title": "Organisation and event processes",
+  "pages": [
+    "organisation-provisioning",
+    "organisation-updates",
+    "organisation-deletion",
+    "event-lifecycle",
+    "items-and-bundles",
+    "pricing-and-availability",
+    "ticket-management"
+  ]
+}

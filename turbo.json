@@ -20,9 +20,6 @@
     "check-types": {
       "dependsOn": ["^check-types"]
     },
-    "apps/tools/documentation#build": {
-      "inputs": ["../../../functions/openapi.json"]
-    },    
     "dev": {
       "cache": false,
       "persistent": true,

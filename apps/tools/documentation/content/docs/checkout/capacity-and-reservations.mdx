@@ -1,0 +1,29 @@
+---
+title: Capacity and reservations
+description: Reconcile places held, released or sold across multi-ticket checkout, legacy checkout and EPOS.
+---
+
+For a hosted event, compare `capacity` with `remaining_capacity + reserved + number_sold` on the same record. **Count tickets, not products or payments.** Two weekend passes for two people plus dinner on one ticket reserve two places. Adding to the cart or quoting a till sale reserves none.
+
+![Starting payment reserves N places. Completion moves N to sold. Expiry or rollback restores N places.](/diagrams/reservations.svg)
+
+## Expected counter changes
+
+For current online orders, `N` is the length of `tickets`. The [checkout Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/lambda_checkout.py) stores it as `ticket_count` in Stripe session metadata. Legacy sessions without that field default to one. An EPOS ticket sale reserves one place. Shop-only orders skip event capacity.
+
+| Transition | Remaining | Reserved | Sold |
+| --- | ---: | ---: | ---: |
+| Payment starts | −N | +N | 0 |
+| Completion processed | 0 | −N | +N |
+| Expiry, cancellation or startup rollback | +N | −N | 0 |
+
+The [capacity helper](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/capacity.py) applies the deltas together. The reservation requires enough remaining places for the whole order. If Stripe session creation fails after reservation, check the Lambda's immediate rollback.
+
+## Back, cancellation and expiry
+
+- **Embedded** — [Back to details](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/useCheckoutPayment.ts) asks Solo to expire the open session before returning to the form.
+- **Hosted event checkout** — [returning to the checkout page](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/useHostedReturn.ts) uses the saved return state to expire the session and restore the cart and details. A 410 means Solo could not recover that state. Check Stripe before assuming the hold was released.
+- **Both current modes** — Solo calls `POST /public/{organisation}/checkout/expire`. A 409 means the payment already completed. Check [fulfilment](/docs/checkout/ticket-fulfilment) before taking another payment. A successful expiry request still relies on `checkout.session.expired` to release the places.
+- **Abandoned session** — the current checkout sets a 35-minute expiry. Legacy sessions use 30 minutes. For [EPOS](/docs/checkout/epos-payments), trace `payment_intent.canceled` instead.
+
+If counts disagree, match the session's `ticket_count` with the event counters and delivery history. Ticket creation keys protect individual ticket writes. They do not guard the earlier capacity mutation against a replay.

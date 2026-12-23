@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="303" viewBox="0 0 640 303" role="img">
+  <title>One ticket with two purchased lines</title>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#b6c2de"/>
+    </marker>
+  </defs>
+  <rect width="640" height="303" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <path d="M320 78V97H167V115" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M320 78V97H473V115" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M167 178V218" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(320 18)">
+      <rect x="-181" width="362" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" font-size="18" font-weight="700" fill="#f1f584">One attendee ticket</text>
+      <text y="46" font-size="15">Two entries in ticket.includes</text>
+    </g>
+    <g transform="translate(167 118)">
+      <rect x="-137" width="274" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#ff9ed0">Weekend bundle</text>
+      <text y="46" font-size="15">BUNDLE#B</text>
+    </g>
+    <g transform="translate(473 118)">
+      <rect x="-137" width="274" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">Dinner item</text>
+      <text y="46" font-size="15">ITEM#D</text>
+    </g>
+    <g transform="translate(167 221)">
+      <rect x="-137" width="274" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">Included items</text>
+      <text y="46" font-size="15">Workshop · Party</text>
+    </g>
+    <text x="473" y="221" font-size="15" fill="#ced8ef">Standalone item</text>
+    <text x="473" y="244" font-size="15" fill="#ced8ef">No nested products</text>
+  </g>
+</svg>

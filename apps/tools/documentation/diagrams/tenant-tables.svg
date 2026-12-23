@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="316" viewBox="0 0 640 316" role="img">
+  <title>Tenant and stage table selection</title>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#b6c2de"/>
+    </marker>
+  </defs>
+  <rect width="640" height="316" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <path d="M320 78V94H166V109" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M320 78V94H474V109" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M166 172V207" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M474 172V207" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(320 18)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" font-size="18" font-weight="700" fill="#f1f584">Preview API</text>
+      <text y="46" font-size="15">Deployment selects the stage</text>
+    </g>
+    <g transform="translate(166 112)">
+      <rect x="-138" width="276" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" font-size="18" font-weight="700" fill="#e2e8ff">Organisation A</text>
+      <text y="46" font-size="15">Slug: demo</text>
+    </g>
+    <g transform="translate(474 112)">
+      <rect x="-138" width="276" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" font-size="18" font-weight="700" fill="#e2e8ff">Organisation B</text>
+      <text y="46" font-size="15">Slug: studio</text>
+    </g>
+    <g transform="translate(166 210)">
+      <rect x="-138" width="276" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">preview-org-demo</text>
+      <text y="46" font-size="15">Demo events and tickets</text>
+    </g>
+    <g transform="translate(474 210)">
+      <rect x="-138" width="276" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">preview-org-studio</text>
+      <text y="46" font-size="15">Studio events and tickets</text>
+    </g>
+    <text x="320" y="298" font-size="15" fill="#ced8ef">Shared settings copy for the stage · preview-core-danceengine</text>
+  </g>
+</svg>

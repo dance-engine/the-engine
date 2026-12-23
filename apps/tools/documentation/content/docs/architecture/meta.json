@@ -1,0 +1,12 @@
+{
+  "title": "Architecture",
+  "pages": [
+    "platform-overview",
+    "multi-tenant-architecture",
+    "authentication-and-permissions",
+    "data-structure-and-access-patterns",
+    "nosql-patterns-and-conventions",
+    "ticketing-model",
+    "event-driven-architecture"
+  ]
+}

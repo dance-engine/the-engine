@@ -1,0 +1,25 @@
+---
+title: Multi-tenant architecture
+description: Identify the organisation and stage behind a request and distinguish the organisation table from the core copy.
+---
+
+Start with two values, **stage** and **organisation slug**. Two domains can point to the same organisation. The same slug in preview and production selects different DynamoDB tables.
+
+![Two preview organisations use the same API deployment. The organisation slug selects an independent table, while the stage has a shared core table.](/diagrams/tenant-tables.svg)
+
+## Trace the tenant
+
+1. **Website** — [Solo resolves the hostname](/docs/websites/domains-and-redirects) to a slug. Use the slug in the actual API request to confirm the selection. An alias does not create another organisation.
+2. **HTTP request** — the route supplies `{organisation}`. For protected routes, check [Clerk membership and permissions](/docs/architecture/authentication-and-permissions) separately. A hostname alone grants no API access.
+3. **Background job** — the fulfilment worker reads `detail.organisation` from the queued EventBridge envelope. Its deployed environment supplies the table name template.
+4. **Storage** — handlers replace `org_name` in `ORG_TABLE_NAME_TEMPLATE`. For slug `demo` on preview, `preview-org-org_name` becomes `preview-org-demo`. The same event ID in another table is a different lookup.
+
+## Which copy of the settings?
+
+The [organisation handler](https://github.com/dance-engine/the-engine/blob/main/functions/functions/organisation/lambda_organisation.py) reads and updates settings in `<stage>-org-<slug>`. It publishes `organisation.updated` after writing. A separate handler copies organisation and theme data to `<stage>-core-danceengine`.
+
+If those copies disagree, check the original settings response, the update event and the receiving handler in that order. Ticket and event queries belong in the organisation table.
+
+**Stages share a bus, so the event source separates them.** Preview publishes organisation updates as `dance-engine.core.preview` and production as `dance-engine.core`, the same sources [fulfilment](/docs/architecture/event-driven-architecture) uses. The [consumer rule](https://github.com/dance-engine/the-engine/blob/main/functions/functions/organisation/sls.organisation.function.yml) matches only its own stage's source, set by `default_event_bus_source` in [`serverless.yml`](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.yml).
+
+For a stale shared copy, compare the [published source and consumer filters](/docs/architecture/event-driven-architecture#check-the-stage). The settings publisher needs `STAGE_NAME: ${sls:stage}` to select preview correctly.

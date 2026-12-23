@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="368" viewBox="0 0 640 368" role="img">
+  <title>Dance Engine request and event paths</title>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#b6c2de"/>
+    </marker>
+  </defs>
+  <rect width="640" height="368" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <path d="M178 78V105" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M178 168V182H241V195" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M492 168V182H399V195" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M240 258V274H164V287" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M400 258V274H476V287" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(178 18)">
+      <rect x="-154" width="308" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" font-size="18" font-weight="700" fill="#f1f584">Next.js apps</text>
+      <text y="46" font-size="15">Core · Solo · Scanner · EPOS</text>
+    </g>
+    <g transform="translate(178 108)">
+      <rect x="-154" width="308" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" font-size="18" font-weight="700" fill="#e2e8ff">API Gateway</text>
+      <text y="46" font-size="15">Public and protected HTTP routes</text>
+    </g>
+    <g transform="translate(492 108)">
+      <rect x="-121" width="242" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#ff9ed0">Stripe events</text>
+      <text y="46" font-size="15">Partner event bus</text>
+    </g>
+    <g transform="translate(320 198)">
+      <rect x="-160" width="320" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" font-size="18" font-weight="700" fill="#e2e8ff">Lambda handlers</text>
+      <text y="46" font-size="15">Requests and payment events</text>
+    </g>
+    <g transform="translate(164 290)">
+      <rect x="-140" width="280" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">DynamoDB</text>
+      <text y="46" font-size="15">Organisation and core tables</text>
+    </g>
+    <g transform="translate(476 290)">
+      <rect x="-140" width="280" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">EventBridge</text>
+      <text y="46" font-size="15">Rules, queues and workers</text>
+    </g>
+  </g>
+</svg>

@@ -7,11 +7,11 @@
     "lint": "turbo run lint",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "check-types": "turbo run check-types",
+    "dev-docs": "turbo run dev --filter=internal-docs",
+    "build-docs": "turbo run build --filter=internal-docs",
     "build-json": "cd functions && pnpm build-json",
     "build-models": "cd functions && pnpm build-models",
-    "build-docs": "cd apps/tools/documentation && pnpm build-docusaurus-openapi",
-    "update-schema": "pnpm build-json && pnpm build-models && pnpm build-docs",
-    "build-openapi-docs": "cd functions && pnpm build-json && cd ../apps/tools/documentation && pnpm build-docusaurus-openapi"
+    "update-schema": "pnpm build-json && pnpm build-models"
   },
   "devDependencies": {
     "@types/node": "^22.19.15",
@@ -42,6 +42,8 @@
       "picomatch": "4.0.4",
       "path-to-regexp": "8.4.0",
       "yaml": "1.10.3",
+      "@scalar/openapi-parser>yaml": "2.9.0",
+      "@scalar/json-magic>yaml": "2.9.0",
       "happy-dom": "20.8.9",
       "vue@>=2.0.0-alpha.1 <3.0.0-alpha.0": ">=3.0.0-alpha.0",
       "esbuild@<=0.24.2": ">=0.25.0",

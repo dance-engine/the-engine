@@ -1,0 +1,39 @@
+---
+title: Domains, redirects and Edge Config
+description: Add an alias, scope a redirect to one host and check which rule wins.
+---
+
+## Add a domain
+
+1. Connect the hostname to the Solo deployment and verify DNS. The Edge Config mapping only takes effect once the request reaches Solo.
+2. In the `solo` key, append each hostname to `domains.<org-slug>`. Use bare hostnames without protocol, port or path. Include both bare and `www` hosts if both should resolve. Keep the primary live host first for [Sanity Presentation](/docs/websites/sanity-setup).
+3. Open `/events` on each host and check the organisation. In development, `<org-slug>.localhost:3003` overrides the domain lookup, so a successful local test does not prove the live mapping works.
+
+The example below shows part of the `solo` value. Merge changes into the existing groups to preserve other sites.
+
+```json
+{
+  "domains": { "demo": ["dance.example", "www.dance.example", "weekend.example"] },
+  "themes": { "modern-edge": ["demo"] },
+  "redirects": {
+    "demo": {
+      "https://weekend.example/tickets": "/events/weekend-id",
+      "/tickets": "/events"
+    }
+  }
+}
+```
+
+## Choose the rule
+
+In **Core → Redirects**, choose **All domains** for a shared path or select one host. The picker hides local hosts and groups `www` with the bare domain. Disabled rules remain available in Core but Solo only applies active entries.
+
+![Solo resolves the host, then checks eligible requests for a host rule followed by a shared path rule. Unmatched requests render normally.](/diagrams/solo-routing.svg)
+
+For GET and HEAD, Solo removes a trailing slash from the path and tries the exact host, then its `www` alternative, then the plain path. For each host it tries HTTPS keys before HTTP. Root keys work with or without the final slash. Only the exact `/events` listing bypasses redirects after normalisation.
+
+- `weekend.example/tickets` goes to `/events/weekend-id`. The same path on `dance.example` goes to `/events`.
+- A target starting with a single slash stays on the host. Use a full HTTPS URL to change domains. Incoming query parameters carry over unless the target already sets that key.
+- To undo a temporary redirect, disable it and test again. A broader rule can still match. Check both destinations for loops.
+
+See [lookup order](https://github.com/dance-engine/the-engine/blob/main/packages/utils/src/solo-edge-config.ts) and [Core’s domain picker](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/redirects/pageClient.tsx).

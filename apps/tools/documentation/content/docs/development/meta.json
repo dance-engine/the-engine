@@ -1,0 +1,8 @@
+{
+  "title": "Development",
+  "pages": [
+    "local-development",
+    "lambda-development",
+    "openapi-and-pydantic"
+  ]
+}

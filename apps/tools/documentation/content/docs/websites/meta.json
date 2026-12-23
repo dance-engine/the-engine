@@ -1,0 +1,11 @@
+{
+  "title": "Websites and theming",
+  "pages": [
+    "website-architecture",
+    "domains-and-redirects",
+    "sanity-setup",
+    "content-and-previews",
+    "theme-development",
+    "branding"
+  ]
+}

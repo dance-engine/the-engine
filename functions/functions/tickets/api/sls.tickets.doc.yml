@@ -5,8 +5,6 @@ endpoints:
       description: "Validates a ticket QR JWT and, when valid, returns the associated ticket."
       tags:
         - Tickets
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -50,8 +48,6 @@ endpoints:
       description: "Marks a ticket as used and checked in. This should be used when a ticket is scanned for entry to an event."
       tags:
         - Tickets
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug
@@ -98,8 +94,6 @@ endpoints:
       description: "Marks a ticket as unused and not checked in. This can be used to undo a mistaken scan or check-in."
       tags:
         - Tickets
-      security:
-        - {}
       pathParams:
         - name: organisation
           description: Organisation slug

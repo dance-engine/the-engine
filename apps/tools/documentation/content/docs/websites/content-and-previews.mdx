@@ -1,0 +1,29 @@
+---
+title: Sanity content and previews
+description: Publish a homepage, wire up its menu and diagnose a preview that shows the wrong content.
+---
+
+## Switch to a single-page website
+
+1. In **Core → Content**, create a page with address `home`. Add sections, publish and check `/home` on the intended domain.
+2. Add a **Menu jump** at each scroll destination. Give it a title and click **Generate** for the anchor. **Show title on page** controls whether the title appears as a heading.
+3. Add one **Menu** section to the page. Add links in display order, picking a jump or entering a web address. Use `/events` for an internal link. Full web addresses open in a new tab. The Menu section supplies header links wherever you place it. A jump alone creates no link.
+4. Publish and enable **Settings → Organisation → Single page site**. Check `/` and `/events`. If the menu is missing, check whether the selected [theme variant](/docs/websites/theme-development) hides the header.
+
+## Pick the preview that matches the change
+
+| What changed | How to inspect it |
+| --- | --- |
+| Draft page or section | Open Presentation in Core. Solo enters Sanity draft mode on the preview host. |
+| Unpublished event | Append `?preview` to a Solo event listing. This public flag includes draft events and follows event links. Keep confidential information out of draft events. |
+| Unsaved organisation colours | Use Core's theme editor. `?theme-preview=…` substitutes the palette for that request and keeps the saved custom CSS. |
+
+![Presentation opens Solo draft mode with the project’s Viewer token. Ordinary visitors read published content.](/diagrams/sanity-preview.svg)
+
+Presentation initially picks the first eligible single-segment page ordered by title, falling back to `/`. Navigate to the page you actually edited. Compare with a separate browser session on the same host. To leave draft mode, visit `/api/draft-mode/disable` there.
+
+## When the preview is wrong
+
+- **Presentation is missing or opens the wrong website** — check Core's [preview origin](/docs/websites/sanity-setup) and redirects on the target host.
+- **Website content is not configured** — confirm Solo resolves the same slug and project as Core. **Website preview is not configured** points to the project token. Also verify the Studio URL for draft rendering.
+- **Published page looks stale** — the [published reader](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/lib/sanity/content.ts) uses the Sanity CDN outside development and a 60-second revalidation interval. Draft reads bypass the CDN. Page metadata still comes from published content.

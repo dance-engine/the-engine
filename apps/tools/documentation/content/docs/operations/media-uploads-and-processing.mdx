@@ -1,0 +1,23 @@
+---
+title: Media uploads and processing
+description: Trace a staged image to the CDN and diagnose missing files when editors work concurrently.
+---
+
+**Avoid overlapping uploads for the same organisation.** Save one batch and confirm the published files before starting the next. The current cleanup routine can delete another editor's pending files, even when the two editors are working on different events.
+
+![Single image fields and gallery uploads use temporary S3 keys. A save or media event triggers copying. Field URLs go to DynamoDB while gallery entries go to metadata.json.](/diagrams/media-processing.svg)
+
+## Follow the key
+
+1. The [form](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/form/DynamicForm.tsx) obtains a presigned POST from the [upload Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/utils/s3/generate_presigned/lambda_generate_presigned.py). The browser uploads directly to S3 under `uploads/<org>/`. A successful upload only confirms the temporary object exists.
+2. **Image field** — saving the record supplies its staged key in the entity event. **Gallery** — the [media form](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/media/[ksuid]/upload/MediaUploadForm.tsx) posts the event, photo keys and credits to `/{organisation}/media/process-uploads`. The [trigger](https://github.com/dance-engine/the-engine/blob/main/functions/functions/utils/s3/trigger_upload_processing/lambda_trigger_upload_processing.py) publishes `media.completed`.
+3. The [processor](https://github.com/dance-engine/the-engine/blob/main/functions/functions/utils/s3/upload_processor/lambda_upload_processor.py) copies referenced files to `cdn/` and removes the temporary objects. With an event ID it uses `cdn/<org>/event/<event>/photos/<filename>`. Otherwise it retains the relative path under `cdn/<org>/`.
+4. For ordinary fields, it updates the URL in the organisation and core tables. Gallery photos and credits are recorded in the event folder's `metadata.json`. Check the object and its reference separately.
+
+The [processor's rule](https://github.com/dance-engine/the-engine/blob/main/functions/functions/utils/s3/upload_processor/sls.upload_processor.function.yml) accepts [the stage’s core and privileged sources](/docs/architecture/event-driven-architecture#check-the-stage). A `202` from the gallery endpoint only confirms that the event was queued. If no processor ran, check that `TriggerUploadProcessing` has `STAGE_NAME` set to the deployed stage. For a preview gallery, expect `media.completed` from `dance-engine.core.preview`.
+
+## When a second save interferes
+
+The old process map described unrelated files moving to the CDN. The current copy loop follows the submitted references. **Cleanup has a wider scope.** When more than 15 seconds of Lambda time remain, it lists the whole `uploads/<org>/` prefix and deletes keys outside the current photo keep-list. There is no age or editor filter.
+
+If an image disappears, check for the key under both prefixes before retrying. If the staged object is gone and no CDN copy exists, upload the original again once the other save finishes. If the CDN object exists but the gallery omits it, inspect `metadata.json` first. Concurrent batches can also overwrite each other's metadata because each reads, appends and rewrites the same file.

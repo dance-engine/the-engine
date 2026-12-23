@@ -1,0 +1,36 @@
+---
+title: Ticketing model
+description: Distinguish catalogue items, bundles, issued tickets, admission status and creation keys.
+---
+
+A **ticket** records one attendee's purchase for an event. It can contain several products. Counting the lines on a ticket will overstate attendance.
+
+## Example — a weekend pass and a dinner
+
+Suppose the weekend bundle includes workshops and a party. The attendee adds dinner separately. Fulfilment receives two purchased lines and creates one ticket with two child rows.
+
+![One ticket references a weekend bundle and a separate dinner item. The bundle child carries the workshop and party item IDs.](/diagrams/ticket-contents.svg)
+
+| Record | What `includes` means |
+| --- | --- |
+| Catalogue bundle | The item IDs offered together, such as the workshop and party. |
+| Ticket | The keys of its purchased children, for example `BUNDLE#B` and `ITEM#D`. |
+| Bundle child | The included item IDs supplied at fulfilment. The individual dinner child has an empty list. |
+
+For online sales, [checkout completion](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/lambda_checkout.py) uses the stored bundle to recover its included items. Older sessions can supply them in Stripe metadata. If the bundle cannot be found and metadata has no list, the helper returns an empty list. For a historical sale, compare the issued child with the catalogue before assuming today's bundle matches the purchase.
+
+## Read the three statuses separately
+
+| Field | Values | Question |
+| --- | --- | --- |
+| `ticket_status` | `active`, `void`, `used` | What is the ticket's lifecycle state? |
+| `financial_status` | `paid`, `unpaid`, `partially_refunded`, `refunded`, `comp` | How is payment recorded? |
+| `admission_status` | `not_checked_in`, `checked_in`, `denied` | What happened at the door? |
+
+The [creation worker](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/create/lambda_create_tickets.py) initially sets `active`, `paid` and `not_checked_in`. Check the actual payment record when reconciling sales, especially for [imports](/docs/operations/ticket-importer).
+
+## Which identifier do I need?
+
+Use the **ticket KSUID** to inspect an issued ticket, the **creation key** to investigate a repeated request and the **customer email** to find related tickets. Multiple attendees can share an email.
+
+The worker writes the creation marker, child rows and ticket together with a conditional write. It attempts the customer write separately. A recognised duplicate creation key returns the existing ticket before publishing another creation notification. For a missing email, trace the [notification job](/docs/architecture/event-driven-architecture) instead of replaying the purchase.

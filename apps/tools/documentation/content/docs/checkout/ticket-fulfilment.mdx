@@ -1,0 +1,30 @@
+---
+title: Ticket fulfilment
+description: Reconcile one Stripe payment with multiple issued tickets, holders and email jobs.
+---
+
+Start with the Stripe session ID and its `checkout_version`. The [completion handler](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/lambda_checkout.py) uses the version recorded when payment started. Changing the organisation's checkout setting later does not change an existing session's fulfilment path.
+
+![One Stripe session groups purchased lines by ticket ID. Each group gets its own completion event, issued ticket and holder email.](/diagrams/ticket-fulfilment.svg)
+
+## One payment, several tickets
+
+For `2026-12-18`, the Lambda moves `ticket_count` places from reserved to sold, retrieves all Stripe line items and groups them by `ticket_id`. It pages through extra lines when Stripe's expanded response is incomplete. Bundle contents are resolved for each group.
+
+For example, session `cs_1` contains a pass and dinner for one person and a pass for a friend. Three Stripe lines produce two `checkout.completed` events, both with the same session ID.
+
+| Cart ticket | Products | Creation key | Ticket sent to |
+| --- | --- | --- | --- |
+| `t1` | Pass and dinner | `checkout:cs_1:t1` | First holder |
+| `t2` | Pass | `checkout:cs_1:t2` | Friend |
+
+Each event reaches the [fulfilment queue](/docs/architecture/event-driven-architecture) separately. The [worker](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/create/lambda_create_tickets.py) assigns a new ticket KSUID, mints the QR token and conditionally writes the marker, ticket and children. The cart's `ticket_id` and the issued KSUID serve different purposes.
+
+The ticket stores buyer details in `meta`. The [customer record](/docs/operations/customer-management) uses the holder's email and receives the buyer's phone only when the addresses match. Each ticket goes to its holder. The buyer gets a ticket only when listed as a holder. The [new-sale email key](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/shared/shared_tickets.py) includes the issued KSUID so tickets sharing an inbox remain separate.
+
+## Trace a missing ticket
+
+1. Compare `ticket_count` with the distinct line-item ticket IDs and completion events. A shop-only purchase has no event ticket.
+2. Look up `TICKETCREATIONIDEMPOTENCY#<key>` as both base keys in the organisation table. Legacy checkout uses `checkout:<session-id>`, [EPOS](/docs/checkout/epos-payments) uses `epos:<payment-intent-id>` and manual issues use their ticket creation key.
+3. **Missing marker** — check that ticket's queue message, worker logs and dead-letter queue. A validation response of 400 does not trigger a worker retry. Avoid replaying the entire payment because capacity was updated for the whole order.
+4. **Marker present** — follow its KSUID to the [issued record](/docs/architecture/data-structure-and-access-patterns). If the ticket exists, trace its [email job](/docs/operations/email-delivery) or resend that ticket only. A recognised duplicate creation request returns the existing ticket without sending another email.

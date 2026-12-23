@@ -1,0 +1,28 @@
+---
+title: Ticket management
+description: Decide when to issue, resend, check in or reset a ticket and verify the outcome.
+---
+
+In **Core → Event → Tickets**, open the record and confirm its KSUID, event, attendee and email. Several tickets can share an email. Check [ticket, payment and admission status](/docs/architecture/ticketing-model) separately before acting.
+
+![A new issue goes through fulfilment. A resend queues an email for the existing ticket. Check-in updates the ticket directly.](/diagrams/ticket-management.svg)
+
+## Issue or resend?
+
+All routes below are relative to `/{organisation}/{event}/tickets` in the [tickets API](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/api/lambda_tickets.py).
+
+- **No ticket exists** — [New ticket](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/tickets/new/pageClient.tsx) posts the attendee and selected lines to the collection. A 202 means `ticket.requested` was submitted. Check the ticket list and creation key before repeating the request. The current creation worker initialises `financial_status` to `paid` even though the form can submit another value. Verify the saved record.
+- **Ticket exists, email missing** — the [ticket list](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/events/[ksuid]/tickets/pageClient.tsx) posts the selected ID to `/send`. The Lambda reloads the ticket and emits `ticket.updated` with a fresh email job. The [email rule](/docs/architecture/event-driven-architecture) picks it up without creating another ticket. A 201 can contain `failed_tickets` or `missing_tickets` alongside `requested_tickets`. Check the specific ID.
+- **Multiple new attendees** — use the [CSV importer](/docs/operations/ticket-importer) to preview duplicates before submission.
+
+## At the door
+
+| Action | Result to verify |
+| --- | --- |
+| `POST /{ksuid}/validate` | The scanner checks the QR token against the organisation, event and ticket. Read the validation result even on HTTP 200. Validation alone does not admit anyone. |
+| `POST /{ksuid}/use` | Core supplies the customer email. A conditional write changes an eligible ticket to `used` and `checked_in` and emits `ticket.updated`. If another device got there first, reload before acting. |
+| `POST /{ksuid}/unuse` | The reset handler restores `active` and `not_checked_in` through the update path. Confirm the original admission was a mistake before resetting it. |
+
+An ordinary update without an email job does not trigger a resend. Check the stored statuses after any correction.
+
+**Delete all tickets** is an event-wide action shown to super admins in Core. The collection DELETE batch-removes ticket rows, loaded children and creation markers. It does not refund Stripe payments or reconcile capacity. Removing markers also removes the duplicate check for those creation keys.

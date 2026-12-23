@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 362" width="600" height="362" role="img">
+  <title>Sanity page reads</title>
+  <rect width="600" height="362" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <g transform="translate(300 18)">
+      <rect x="-210" width="420" height="59" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="24" fill="#f1f584" font-size="18" font-weight="700">Solo website</text>
+      <text y="46" font-size="15">Resolve the project by organisation</text>
+    </g>
+    <path d="M300 77 V90 H154 V102 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M300 77 V90 H446 V102 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(154 107)">
+      <rect x="-136" width="272" height="59" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="24" fill="#e2e8ff" font-size="18" font-weight="700">Presentation</text>
+      <text y="46" font-size="15">Enable draft mode</text>
+    </g>
+    <g transform="translate(446 107)">
+      <rect x="-136" width="272" height="59" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="24" fill="#ff9ed0" font-size="18" font-weight="700">Public visit</text>
+      <text y="46" font-size="15">Draft mode off</text>
+    </g>
+    <path d="M154 166 V179 H154 V191 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M446 166 V179 H446 V191 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(154 196)">
+      <rect x="-136" width="272" height="59" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="24" fill="#e2e8ff" font-size="18" font-weight="700">Draft perspective</text>
+      <text y="46" font-size="15">Viewer token · no CDN</text>
+    </g>
+    <g transform="translate(446 196)">
+      <rect x="-136" width="272" height="59" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="24" fill="#ff9ed0" font-size="18" font-weight="700">Published perspective</text>
+      <text y="46" font-size="15">Production CDN</text>
+    </g>
+    <path d="M154 255 V268 H300 V280 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M446 255 V268 H300 V280 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(300 285)">
+      <rect x="-210" width="420" height="59" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="24" fill="#6fe3d0" font-size="18" font-weight="700">Render the requested page</text>
+      <text y="46" font-size="15">Use the organisation’s selected theme</text>
+    </g>
+  </g>
+</svg>

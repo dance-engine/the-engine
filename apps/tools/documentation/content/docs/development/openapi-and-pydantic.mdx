@@ -1,0 +1,42 @@
+---
+title: OpenAPI and Pydantic generation
+description: Trace an endpoint or schema change from Serverless YAML to Python models and the API reference.
+---
+
+## Change the source
+
+1. For a route, check the method and path in the function YAML and follow its `documentation` reference to the endpoint YAML.
+2. For a schema, edit the function's models YAML. Register each new model in `functions/serverless.models.yml`. The documentation config reads that list through `serverless.doc.yml`.
+3. Check the model's output metadata. For example, customer models use the following fields alongside the model definition.
+
+```yaml
+x-internal-group: customers
+x-internal-path: _pydantic/models
+```
+
+The documenter carries those fields into OpenAPI. The Python generator uses them to group related models under the expected path. Check imports in consuming Lambdas if either value changes.
+
+## Regenerate from the repo root
+
+```bash
+source functions/.venv/bin/activate
+pnpm update-schema
+pnpm --filter internal-docs generate-api
+```
+
+| Command | What to inspect |
+| --- | --- |
+| `pnpm build-json` | The changed operation and schema in `functions/openapi.json` |
+| `pnpm build-models` | Generated Pydantic v2 fields, aliases and imports under `functions/_pydantic` |
+| `pnpm update-schema` | Both steps above, in order |
+| `pnpm --filter internal-docs generate-api` | The [API reference](/docs/api) generated from the current JSON |
+
+Docs dev, build and type checks run the last step automatically. They consume the existing JSON. Regenerate it first if the endpoint is stale. Keep hand-written pages outside `content/docs/api` and leave `.generated/openapi.json` to the docs generator.
+
+## When the output looks wrong
+
+- **Missing endpoint or schema** — check the Serverless file references and model list first. Check the generated JSON before debugging Fumadocs.
+- **Grouping metadata missing from JSON** — check the documenter fork in `functions/package.json` and the installed dependency.
+- **Unknown `--split-by-group` or misplaced models** — check `command -v datamodel-codegen`. The [local environment](/docs/development/local-development) installs the Dance Engine fork from the requirements file.
+
+Review the generated diff alongside the YAML. If testing an authenticated operation, the playground uses `/api/playground` and the server-side `DANCE_ENGINE_PREVIEW_API` setting. The proxy adds your current Clerk session token automatically for protected operations. Preview checks your [API permissions](/docs/architecture/authentication-and-permissions).

@@ -1,0 +1,21 @@
+---
+title: Organisation updates and synchronisation
+description: Follow a settings or theme save from Core to the organisation table and its shared copy.
+---
+
+Use **Settings → Organisation** for organisation details and **Theme** for organisation branding. Both editors target `PUT /{organisation}/settings`. Check the selected slug before comparing values across apps.
+
+![Core saves settings to the tenant table. The settings API reads that table directly. An organisation.updated event separately refreshes the shared copy.](/diagrams/organisation-updates.svg)
+
+## Where the change goes
+
+- The [settings editor](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/settings/org/pageClient.tsx) sends an `organisation` payload. It can keep failed edits in local storage, so use a fresh GET to confirm what persisted.
+- The [settings Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/organisation/lambda_organisation.py) writes the optional `THEME#<slug>` row, then the `ORG#<slug>` row in the tenant table. For theme fields, omission preserves a value and an explicit `null` clears it.
+- After successful writes it publishes `organisation.updated`. The [EventBridge consumer](https://github.com/dance-engine/the-engine/blob/main/functions/functions/organisation/sls.organisation.function.yml) reads `detail.data.organisation` and updates the shared core table. A successful PUT confirms the tenant write. The shared copy can still be pending.
+
+## Diagnose a mismatch
+
+1. **409 conflict** — keep a copy of the intended changes. Reload the organisation and theme, compare both with the edits and reapply only what is missing. The rows are written separately, so one may already have changed.
+2. **Core is correct, Solo is stale** — check `GET /public/{organisation}/settings`. Solo revalidates settings after 30 seconds. For a single event, check [event overrides](/docs/websites/branding) too.
+3. **Tenant settings are correct, shared copy is stale** — trace the event source, slug and consumer logs. The source should be `dance-engine.core.preview` in preview or `dance-engine.core` in production. If a preview save arrives as `dance-engine.core`, check the settings Lambda has [`STAGE_NAME`](/docs/architecture/multi-tenant-architecture). Before replaying an update, check that its payload is current. An older one could overwrite newer values.
+4. **The consumer logs a version conflict** — the shared copy has a higher `version` than the save, so the save is rejected there even though the PUT succeeded. Before 22 December 2026, preview updates were published with production's source, so a preview save could change production's shared copy. Stage routing prevents new cases but does not repair existing copies. Compare the `ORG#<slug>` row in both tables.

@@ -1,0 +1,36 @@
+@import 'tailwindcss';
+@import 'fumadocs-ui/css/neutral.css';
+@import 'fumadocs-ui/css/preset.css';
+@import 'fumadocs-openapi/css/preset.css';
+
+@theme {
+  --color-fd-background: #f8f9fc;
+  --color-fd-foreground: #1d2545;
+  --color-fd-primary: #ce037d;
+  --color-fd-primary-foreground: #ffffff;
+  --color-fd-accent: #def4ef;
+  --color-fd-accent-foreground: #1d2545;
+  --color-fd-ring: #00856f;
+}
+
+.dark {
+  --color-fd-background: #151a2b;
+  --color-fd-foreground: #f5f6f8;
+  --color-fd-card: #1d2545;
+  --color-fd-popover: #1d2545;
+  --color-fd-border: #303b59;
+  --color-fd-primary: #fc27a7;
+  --color-fd-primary-foreground: #151a2b;
+  --color-fd-accent: #193d45;
+  --color-fd-accent-foreground: #a7f3e4;
+  --color-fd-ring: #00bd9d;
+}
+
+html {
+  scrollbar-gutter: stable;
+}
+
+html > body[data-scroll-locked] {
+  margin-right: 0px !important;
+  --removed-body-scroll-bar-size: 0px !important;
+}

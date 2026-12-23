@@ -1,0 +1,14 @@
+{
+  "pages": [
+    "index",
+    "development",
+    "architecture",
+    "processes",
+    "checkout",
+    "websites",
+    "operations",
+    "infrastructure",
+    "api",
+    "user-guides"
+  ]
+}

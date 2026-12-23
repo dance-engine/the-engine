@@ -1,0 +1,28 @@
+---
+title: Sales and financial reporting
+description: Explain differences between Core's ticket chart, event capacity and Stripe payments.
+---
+
+**Core counts tickets. Stripe records money.** One [multi-ticket checkout](/docs/checkout/online-checkout) can produce several ticket sales against a single Stripe payment. Count the issued tickets, even when holders share an email. A partially refunded weekend pass still contributes one ticket to the chart. Its remaining cash value depends on the Stripe transaction.
+
+![Payment amounts and refunds come from Stripe. The Core sales chart counts eligible ticket rows by creation date. Compare them using the same event and period.](/diagrams/sales-reporting.svg)
+
+## Reproduce the chart
+
+[SalesOverview](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/components/SalesOverview.tsx) requests `GET /{organisation}/sales?days=30` by default. Core offers 7, 30 and 90 days. The [sales handler](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/api/lambda_tickets.py) accepts 1–366 days including today, in UTC.
+
+It lists organisation events, follows the ticket index for each and groups qualifying records by `created_at`. The date is the ticket creation date, which can differ from the payment or event date. Archived events can contribute.
+
+| Ticket state today | Chart contribution |
+| --- | --- |
+| `ticket_status = void` | Zero, regardless of payment |
+| Non-void and `paid`, `partially_refunded` or missing financial status | One, including a used ticket |
+| `comp`, `unpaid` or `refunded` | Zero |
+
+## Reconcile a discrepancy
+
+1. Match the organisation, Stripe account and UTC window. Compare `total_tickets` with the per-event breakdown before investigating individual records.
+2. Check manual issues, imports and later status changes. The creation worker initially sets `paid`. Changing a ticket's current status can change an earlier day's count. Admission and event `number_sold` use different records.
+3. For money, compare actual Stripe charges, discounts, refunds, application fees and payouts. Organisation-only purchases have no corresponding ticket. A payment awaiting fulfilment also has no ticket row yet.
+
+For fee discrepancies, [Solo](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/app/api/stripe/checkout_session/route.ts) calculates its usual application fee from the submitted cart value before Stripe applies a discount. [EPOS](https://github.com/dance-engine/the-engine/blob/main/functions/functions/epos/lambda_epos.py) calculates it on the discounted quote and caps it at the total. Check account exemptions on each path.

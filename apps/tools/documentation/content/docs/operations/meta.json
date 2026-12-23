@@ -1,0 +1,11 @@
+{
+  "title": "Operations",
+  "pages": [
+    "ticket-importer",
+    "setting-up-epos",
+    "ticket-scanning-and-admission",
+    "email-delivery",
+    "media-uploads-and-processing",
+    "customer-management"
+  ]
+}

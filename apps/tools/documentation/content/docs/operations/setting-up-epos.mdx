@@ -1,0 +1,28 @@
+---
+title: Setting up EPOS
+description: Move a WisePOS E between organisations, check the venue branding and test a sale.
+---
+
+Open [Dance Engine EPOS](https://epos.danceengine.co.uk). Grant staff the [epos role](/docs/architecture/authentication-and-permissions) for the organisation in **Core → Users**. Select the organisation and a live event. Confirm the intended Stripe account before pairing.
+
+## Pair or move a till
+
+A BBPOS WisePOS E belongs to one Stripe account at a time.
+
+1. If moving a reader, select the old organisation in EPOS and choose **Tills → Release** on that reader.
+2. Swipe in from the left on the reader. Open **Settings → Generate pairing code**.
+3. Switch EPOS to the destination organisation. Open **Tills → Pair a till**, enter the code and choose or add the venue.
+
+Pairing preserves a custom venue screen set in Stripe. **Tills → Set till branding** overwrites the screen for **every reader at that venue**, including custom screens. Allow up to ten minutes.
+
+Preview `/api/till-screen?org=<slug>&event=<ksuid>` on the EPOS host. Event branding takes priority and the organisation fills any gaps. Omit `event` to see the organisation alone.
+
+## Test without a physical reader
+
+In Stripe test mode, pair with `simulated-wpe`. Select a ticket and pricing tier. Choose **Ask customer on till → Fill test answers**, check the returned details and use **Tap test card** when prompted. Ticket baskets require a name and email. Sales containing only organisation items can skip them.
+
+## If the payment succeeded but no ticket arrived
+
+Check the PaymentIntent on the organisation's Stripe account before taking payment again. The EPOS Lambda prices the basket from DynamoDB and reserves capacity. Trace `payment_intent.succeeded` through EventBridge to `checkout.completed` with `source_sale_type: "epos"`, then check the shared ticket creation queue and email delivery. A cancelled intent releases the reservation through `payment_intent.canceled`.
+
+For [local testing](/docs/development/local-development) on port 3005, use the [EPOS README](https://github.com/dance-engine/the-engine/blob/main/apps/tools/epos/README.md) for the Clerk and API environment variables.

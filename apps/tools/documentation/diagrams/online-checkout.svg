@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="488" viewBox="0 0 660 488" role="img">
+  <title>Multi-ticket event checkout</title>
+  <rect width="660" height="488" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <g transform="translate(330 20)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Solo event cart</text>
+      <text y="46" fill="#ffffff" font-size="15">One buyer and one holder per ticket</text>
+    </g>
+    <path d="M330 80 V97 H330 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 116)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Checkout API</text>
+      <text y="46" fill="#ffffff" font-size="15">Validate prices and reserve all places</text>
+    </g>
+    <path d="M330 176 V193 H170 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M330 176 V193 H490 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 212)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Embedded payment</text>
+      <text y="46" fill="#ffffff" font-size="15">Stripe form in Solo</text>
+    </g>
+    <g transform="translate(490 212)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" fill="#ff9ed0" font-size="18" font-weight="700">Hosted payment</text>
+      <text y="46" fill="#ffffff" font-size="15">Redirect to Stripe</text>
+    </g>
+    <path d="M170 272 V289 H330 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 272 V289 H330 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 308)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Successful Stripe session</text>
+      <text y="46" fill="#ffffff" font-size="15">Group products by ticket ID</text>
+    </g>
+    <path d="M330 368 V385 H330 V399 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 404)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">Fulfilment</text>
+      <text y="46" fill="#ffffff" font-size="15">One completion event per ticket</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,29 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "build": {
+      "env": ["DOCS_GITHUB_TOKEN", "NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY", "CLERK_SECRET_KEY"],
+      "inputs": [
+        "app/**",
+        "components/**",
+        "content/**",
+        "!content/docs/api/**",
+        "scripts/**",
+        "$TURBO_ROOT$/functions/openapi.json",
+        "lib/**",
+        "public/**",
+        "diagrams/**",
+        "middleware.ts",
+        "*.config.*",
+        "package.json",
+        "tsconfig.json",
+        ".env*"
+      ],
+      "outputs": [".next/**", "!.next/cache/**", ".source/**", ".generated/**", "content/docs/api/**"]
+    },
+    "check-types": {
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/functions/openapi.json"]
+    }
+  }
+}

@@ -1,0 +1,25 @@
+---
+title: Customer management
+description: Trace a customer's tickets, understand duplicate matches and check an email correction.
+---
+
+Start in **Core → Customers** with the correct organisation selected. The customer KSUID identifies a profile in parts of the UI, but the stored email links the profile to tickets. Two people using one address can appear under the same customer.
+
+![The customer editor and ticket fulfilment both use an email-based customer key. The detail query joins that profile with ticket rows sharing its sort key.](/diagrams/customer-management.svg)
+
+## Which identifier is used?
+
+| Action | Lookup or write |
+| --- | --- |
+| List customers | `GET /{organisation}/customers` queries `gsi1` under `CUSTOMERLIST#<slug>`. |
+| Open a profile | Core links by encoded email. Despite the `{ksuid}` route label, the [customer handler](https://github.com/dance-engine/the-engine/blob/main/functions/functions/customers/lambda_customers.py) interprets the GET path value as an email and queries `IDXinv` for `SK = CUSTOMER#<email>`. |
+| Save a profile | The [editor](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/customers/[ksuid]/edit/pageClient.tsx) posts to the collection. The upsert uses the email for both base keys and preserves the original creation time and KSUID. |
+| Change WhatsApp status | The [customer list](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/customers/pageClient.tsx) sends PUT with the KSUID in the path. The Lambda builds the record from the body. Check the email, version and required profile fields if the change does not persist. |
+
+[Ticket fulfilment](/docs/checkout/ticket-fulfilment) separately attempts a conditional customer insert. An existing email can prevent that insert while the new ticket succeeds. A later attendee's name or phone may therefore differ from the original customer profile.
+
+## Resolve an apparent duplicate
+
+1. Compare the exact stored addresses, including spelling, whitespace and case. Check the ticket KSUIDs, attendee names and event IDs before treating two rows as the same purchase.
+2. In [CSV import preview](/docs/operations/ticket-importer), an existing creation key or matching name and email flags a duplicate. A match on one field flags a possible duplicate. Those warnings do not merge customer records.
+3. For an address correction, check the profile and every affected ticket separately. Changing the email changes the customer key. The customer handler does not migrate old ticket sort keys or remove the original profile. Confirm the recipient on the ticket before [resending](/docs/operations/email-delivery).

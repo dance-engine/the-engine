@@ -1,0 +1,38 @@
+---
+title: Authentication and permissions
+description: Distinguish Clerk identity, organisation access and the role checks inside individual handlers.
+---
+
+## Trace a denied request
+
+Start with the deployed route's `httpApi.authorizer` in the function YAML. The [API reference](/docs/api) describes credentials for callers. Enforcement happens in API Gateway and the handler.
+
+For routes using `adminAuthorizer`, the [authorizer](https://github.com/dance-engine/the-engine/blob/main/functions/functions/authorizer/lambda_authorizer.py) checks a Clerk user as follows.
+
+1. Extract the bearer token. Reject reserved organisation slugs including `public`, `admin`, `superuser`, `internal`, `danceengine` and `dance-engine`.
+2. Verify the RS256 signature and `ClerkJwtAuthorizer` audience. Check that `metadata.admin` is truthy and `metadata.organisations` is present.
+3. If the route has an `organisation` parameter, look for that slug or `*` among the organisation keys. Without the parameter, the slug check is skipped.
+4. Pass the metadata and Clerk subject as `user_id` to the handler. Check the handler for any additional role requirement.
+
+**An organisation key alone passes the membership check**, even with an empty role list. When adding a restricted action, check the required role in the backend as well as the UI.
+
+## Read the metadata
+
+```json
+{
+  "admin": true,
+  "lastOrg": "demo",
+  "organisations": { "demo": ["epos"] }
+}
+```
+
+This user can sell for `demo`. Changing `lastOrg` only changes the remembered selection. The legacy `title` and top-level `roles` fields do not grant access here.
+
+[EPOS](/docs/operations/setting-up-epos) combines roles on the slug and wildcard organisation. It accepts `epos`, `superadmin` or `*`. An empty list on the wildcard organisation (`{"*": []}`) also grants super admin access in EPOS. After a role change, obtain a fresh token before retesting.
+
+## Other credentials
+
+- **Service calls** use a separate branch for `SERVICE_BEARER_TOKEN`. The slug must be in `SERVICE_ALLOWED_ORGS` or covered by `*`. Only GET and PUT on `/{organisation}/customers/{ksuid}`, POST on `/{organisation}/customers` and GET on `/{organisation}/settings` are allowed.
+- **Scanner** requests use the staff member's bearer token for API access. The QR token in the request body identifies the ticket separately.
+
+The current authorizer logs request headers, tokens and claims. Treat those logs as sensitive. Share only the route, stage, request ID and redacted diagnostics.

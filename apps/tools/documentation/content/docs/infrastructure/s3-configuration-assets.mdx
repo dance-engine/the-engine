@@ -1,0 +1,34 @@
+---
+title: Syncing S3 configuration assets
+description: Check which files will reach a stage, upload changes and diagnose a skipped deployment sync.
+---
+
+The [sync script](https://github.com/dance-engine/the-engine/blob/main/functions/.scripts/sync-config-assets.mjs) copies the **whole** `aws/s3/` directory to `s3://<stage>-danceengine-config`. Review the folder for unrelated files first. The key `cloudformation/organisation.yaml` supplies the template for new organisations. Uploading it alone does not update existing stacks.
+
+## Check and upload to preview
+
+Run from the repository root with the AWS CLI installed and the intended profile selected. Check the account and inspect the proposed uploads.
+
+```bash
+aws sts get-caller-identity
+pnpm --filter @dance-engine/api-deployment-scripts sync-config-assets --stage preview --dry-run --verbose
+```
+
+If the list matches the intended changes, upload and repeat the dry run. Expect no pending uploads.
+
+```bash
+pnpm --filter @dance-engine/api-deployment-scripts sync-config-assets:preview
+pnpm --filter @dance-engine/api-deployment-scripts sync-config-assets --stage preview --dry-run --verbose
+```
+
+For production, verify the AWS account again, review a dry run with `--stage prod` and use `sync-config-assets:prod`. Remote-only objects are retained by default. The optional `--delete` flag removes them, so review a dry run with the same flag before considering it.
+
+## When a deploy skips the sync
+
+The Serverless plugin checks for changes before deployment. If the bucket does not exist on the first deployment, it retries after the stack creates it.
+
+- **Deploy succeeded but an asset is stale** — inspect the config sync messages. Errors are warnings by default. Run the verbose dry run against that exact stage and check the AWS profile and region.
+- **No sync attempted** — check whether `SLS_SKIP_CONFIG_SYNC=true` bypassed the plugin.
+- **Deployment must fail on sync errors** — set `SLS_CONFIG_SYNC_STRICT=true` for that deployment.
+
+For the table layout defined by the organisation template, see [NoSQL patterns and conventions](/docs/architecture/nosql-patterns-and-conventions).

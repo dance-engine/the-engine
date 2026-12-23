@@ -1,0 +1,40 @@
+---
+title: NoSQL patterns and conventions
+description: Choose a DynamoDB index, trace a missing entity and recognise older design patterns.
+---
+
+## Which key do I query?
+
+Check the organisation and stage first. The [organisation template](https://github.com/dance-engine/the-engine/blob/main/aws/s3/cloudformation/organisation.yaml) defines the following case-sensitive keys.
+
+| Table or index | Partition key | Sort key |
+| --- | --- | --- |
+| Base table | `PK` | `SK` |
+| `IDXinv` | `SK` | `PK` |
+| `gsi1` | `gsi1PK` | `gsi1SK` |
+| `gsi1inv` | `gsi1SK` | `gsi1PK` |
+| `gsi2` | `gsi2PK` | `gsi2SK` |
+| `gsi2inv` | `gsi2SK` | `gsi2PK` |
+| `typeIDX` | `entity_type` | `PK` |
+
+Use the model's computed key values. An inverse index lets you query by the other end of a relationship.
+
+## Trace a missing ticket or event
+
+In the [ticket helpers](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/shared/shared_tickets.py), `get_single_ticket` builds a ticket model with the organisation, parent event and ticket IDs. It queries `gsi2` using the model's `gsi2PK`. By contrast, `get_single_event` queries `IDXinv` with `SK` equal to the event model's `PK`.
+
+If a base record exists but the lookup is empty, compare the stored index attributes with the keys computed by the reader. A missing index key excludes that record from the index. Allow for propagation after a write. Both helpers also assemble related rows, so inspect the full result if only part of the entity appears.
+
+Ticket creation uses a separate marker with `TICKETCREATIONIDEMPOTENCY#<key>` in both `PK` and `SK`. When investigating a retry, check the marker alongside the ticket before replaying the request.
+
+## Patterns from the old design notes
+
+These are options to consider when adding a lookup. Confirm the actual key format in the model before querying existing data.
+
+| Need | Pattern |
+| --- | --- |
+| Group by day or month | Use a date bucket in the key. The old month example uses day `00` as a synthetic label, never a timestamp. |
+| Read a small fixed list | Keep a singleton record if the list stays bounded. |
+| Serve frequent reads | Cache a derived view with a clear refresh rule. Split a hot cache across keys if necessary. |
+| Count unique actions | Record one marker per actor and object. Condition the counter update on creating that marker in the same transaction. |
+| Find only qualifying rows | Populate a sparse index's keys only while the row qualifies. |

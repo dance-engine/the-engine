@@ -1,0 +1,24 @@
+---
+title: Platform overview
+description: Trace a request from a Dance Engine app to a Lambda, a database record or a queued job.
+---
+
+When a sale looks wrong, first establish which step succeeded. A Stripe payment, a stored ticket and a delivered email each have their own record.
+
+![Core, Solo and staff tools call API Gateway. Lambda handlers use DynamoDB and publish work to EventBridge. Stripe also sends events to Lambda handlers.](/diagrams/platform-overview.svg)
+
+## Where to look
+
+| Symptom | First check |
+| --- | --- |
+| The wrong organisation appears on a public site | [Solo middleware and Edge Config](/docs/websites/website-architecture) determine the organisation before the page loads. Sanity supplies website content. Dance Engine supplies events and tickets. |
+| Core, Scanner or EPOS denies an action | Find the operation in the [API reference](/docs/api). Check its route authorizer and any [handler role checks](/docs/architecture/authentication-and-permissions). |
+| An API response is missing a record | Confirm the [stage and organisation](/docs/architecture/multi-tenant-architecture), then check the [DynamoDB access pattern](/docs/architecture/data-structure-and-access-patterns). |
+| Stripe reports success but there is no ticket | Follow the payment event through [EventBridge and fulfilment](/docs/architecture/event-driven-architecture). |
+| The ticket exists but the email is missing | Keep the ticket KSUID. Trace the email job separately before considering a resend. |
+
+## Find the implementation
+
+The Next.js apps under `apps/` share UI, schemas and utilities from `packages/`. If the same display issue affects several sites, check the shared component before changing an individual theme.
+
+For backend behaviour, start at [serverless.yml](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.yml). Follow its function include to the route or event definition, then the Python handler. [serverless.resource.yaml](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.resource.yaml) defines shared resources including queues and routing rules. The [organisation template](https://github.com/dance-engine/the-engine/blob/main/aws/s3/cloudformation/organisation.yaml) defines each tenant table separately.

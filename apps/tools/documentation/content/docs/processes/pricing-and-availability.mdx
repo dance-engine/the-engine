@@ -1,0 +1,33 @@
+---
+title: Pricing and availability
+description: Diagnose missing items, unexpected pass combinations and differences between displayed and Stripe prices.
+---
+
+Check three things separately when a customer reports the wrong price. Which products reached Solo? Which combination covered the selection? Which Stripe price ID went forward?
+
+![Core saves headings and item positions separately. Solo uses available products and the selected tier to calculate a combination and select Stripe price IDs.](/diagrams/pricing-and-availability.svg)
+
+## If the grid looks wrong
+
+In **Core → Event → Pricing table**, give each row and column a title and a unique key within its axis. Keys use lowercase letters, numbers and dashes, up to 64 characters.
+
+The [pricing editor](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/events/[ksuid]/pricing-table/pageClient.tsx) first saves `pricing_table` with `PUT /{organisation}/events/{ksuid}`. This follows the [event update and history path](/docs/processes/event-lifecycle). It then sends changed placements to `PUT /{organisation}/{event}/items/layout`.
+
+A 409 on the first request refreshes the event version. Compare other edits before saving again. If only the second request fails, the headings are already saved. Keep the editor open, check the unsaved placements and retry. An ordinary item edit leaves placement fields alone.
+
+## If an item cannot be selected
+
+- Public event detail includes live and sold-out items, but only live bundles. The grid disables new selections of non-live items. Check again without `?preview` before diagnosing checkout.
+- A standalone item needs a positive primary price and `not_purchaseable` must be false or absent. A zero-price or bundle-only item needs a covering pass. If every placed item is pass-only, Solo can show a dot grid instead of individual price cards.
+- The [pass selector](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/contexts/PassSelectorContext.tsx) calculates the cheapest combination covering the requested items. It drops items that no available combination can supply. For example, two £20 items can resolve to one £35 pass. Inspect the chosen products as well as the clicked items.
+
+## If the student amount is wrong
+
+The [pricing helpers](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/lib/eventPricing.ts) use pence. Student pricing requires a numeric `secondary_price` of zero or more and a `secondary_price_name` equal to `Student` after trimming and ignoring case. The selector prices each item and bundle separately, so a pass without a student tier can still use its standard price.
+
+| Effective tier | Display amount | UI helper ID preference |
+| --- | --- | --- |
+| Standard | `primary_price` | `stripe_primary_price_id` then `stripe_price_id` |
+| Student | `secondary_price` | `stripe_secondary_price_id` then `stripe_price_id` |
+
+For [current checkout](/docs/checkout/online-checkout), the [order builder](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/order.py) resolves prices again from DynamoDB for each ticket. An eligible student price requires `stripe_secondary_price_id` even when the UI helper finds a fallback. Check the stored ID on the chosen bundle or item and compare it with the connected account's price.

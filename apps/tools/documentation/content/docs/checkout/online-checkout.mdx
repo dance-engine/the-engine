@@ -1,0 +1,27 @@
+---
+title: Online checkout
+description: Identify the checkout version, trace a multi-ticket order and diagnose payment returns.
+---
+
+Check the organisation's public settings first. [Solo selects the checkout](https://github.com/dance-engine/the-engine/blob/main/packages/schemas/src/checkoutVersion.ts) by `checkout_version`. The payment screen is a separate setting.
+
+| Organisation settings | What the customer sees |
+| --- | --- |
+| `checkout_version = 2026-12-18` | A cart for one event, buyer details and one holder per ticket. Stripe is embedded by default. |
+| Same version with `checkout_ui_mode = hosted` | The same cart and details, followed by a redirect to Stripe. |
+| Version missing or different | The [legacy checkout](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/legacy_checkout.py) handles one attendee per event session. |
+
+![One event cart becomes a validated order. Embedded and hosted payments share the same reservation and completion flow.](/diagrams/online-checkout.svg)
+
+## From cart to payment
+
+1. At `/events/<id>/checkout` the [checkout page](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/EventCheckout.tsx) expands quantities into separate tickets. The buyer supplies name, email and phone. Each ticket defaults to the buyer's name and email unless another holder is entered. Several tickets can share an email.
+2. [Solo's session route](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/app/api/stripe/checkout_session/route.ts) posts `checkout_version`, `event_ksuid`, `buyer` and `tickets` to `POST /public/{organisation}/checkout/start`, along with payment options. A shop purchase uses `items` separately. The API treats an omitted version as legacy and rejects an explicitly unsupported version.
+3. The [order builder](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/order.py) checks the live hosted event, available places and products against DynamoDB. Each ticket needs a unique `ticket_id`, holder, pricing tier and at least one product. The same product can appear on different tickets but only once per ticket. Standard and student tickets can share an order.
+4. The [checkout Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/lambda_checkout.py) reserves one place per ticket and creates one Stripe session. Embedded checkout uses the client secret. Hosted checkout uses the redirect URL. Payment completion triggers [one fulfilment request per ticket](/docs/checkout/ticket-fulfilment).
+
+## When checkout fails
+
+- **Invalid price** — the API resolves each product's stored Stripe price from the ticket tier. An eligible student price needs its own secondary Stripe ID. Check [pricing and availability](/docs/processes/pricing-and-availability).
+- **Cannot return from Stripe** — hosted checkout returns to the originating event domain, including aliases. [Return state](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/app/api/stripe/checkout_session/hostedReturn.ts) depends on the original tab's encrypted snapshot and a short-lived, host-only cookie. Check the [expiry response](/docs/checkout/capacity-and-reservations) before starting again.
+- **Discount missing** — if Stripe rejects an applied discount, the Lambda can retry with the promotion code box enabled. Check the final session total.

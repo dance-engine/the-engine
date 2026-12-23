@@ -1,12 +1,12 @@
 # Dance Engine internal docs
 
-Run `pnpm --filter internal-docs dev` from the repository root and open http://localhost:3006/. The landing page links to Docs at `/docs` and the API reference at `/docs/api`.
+Run `pnpm --filter internal-docs dev` from the repository root and open http://localhost:3006/. The home page redirects to User guides at `/docs/user-guides`. Use the sidebar dropdown to reach Docs at `/docs` and the API reference at `/docs/api`.
 
 Add pages under `content/docs`. Protect all deployments with Vercel Authentication before publishing internal content.
 
 ## GitHub repository
 
-The landing page uses Fumadocs GitHub Info for `dance-engine/the-engine`.
+The Docs overview at `/docs` uses Fumadocs GitHub Info for `dance-engine/the-engine`.
 For private repository statistics, set `DOCS_GITHUB_TOKEN` in the docs app's
 `.env.local` and Vercel environment. Use a fine-grained token scoped to this
 repository with read-only metadata access. Rebuild after changing the token.

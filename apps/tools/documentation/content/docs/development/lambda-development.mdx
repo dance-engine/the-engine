@@ -1,0 +1,29 @@
+---
+title: Adding a Lambda
+description: Scaffold a function, register its routes or events and check what Serverless will package.
+---
+
+## Create the files
+
+[Activate the virtual environment](/docs/development/local-development) from the repo root, then run the scaffold **inside `functions`**. It uses the current directory to locate `serverless.yml`.
+
+```bash
+cd functions
+python .scripts/scaffold.py create-lambda --name example_report --trigger http
+```
+
+Use a new snake_case name. The [scaffold](https://github.com/dance-engine/the-engine/blob/main/functions/.scripts/scaffold.py) keeps an existing Python handler but rewrites the function, model and HTTP documentation YAML. Edit existing functions directly.
+
+Check `functions/example_report/` relative to this directory and the new `ExampleReport` entry under `functions:` in `serverless.yml`. If using `--directory`, give the parent folder relative to the service root.
+
+## Replace the defaults
+
+- **HTTP** generates GET, POST and PUT at `/{organisation}/example_report`. Keep only the methods the handler implements. Match each documentation reference to the corresponding key in `sls.example_report.doc.yml`. Check [authorisation](/docs/architecture/authentication-and-permissions) on every retained method.
+- **EventBridge** uses `--trigger eventbridge` instead of `--trigger http`. Replace the sample source and detail-type prefixes with the producer's actual event pattern. Check which bus receives it and how the handler handles a repeated delivery.
+- **Models** start with an empty `sls.example_report.models.yml`. Register new schemas in `serverless.models.yml` before [regenerating OpenAPI and Pydantic](/docs/development/openapi-and-pydantic).
+
+## Check the deployment package
+
+The generated package excludes everything except the function folder by default. If the handler imports `_shared` or `_pydantic`, include the relevant paths in `package.patterns`. Enable the Pydantic layer for generated models. The utils layer is already selected.
+
+From the service root, inspect `pnpm exec serverless print --stage preview` locally for the resolved handler, triggers, authorizer and layers. The output can contain secrets. Keep it out of commits and support messages.

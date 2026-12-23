@@ -1,0 +1,36 @@
+---
+title: Local development
+description: Run individual apps, select the right organisation and activate the Lambda tooling.
+---
+
+## Run one app
+
+Use Node 22 and pnpm 9. Run `pnpm install` from the repository root after dependency changes. Start only the apps involved in the issue.
+
+| App | Command from the root | Local address |
+| --- | --- | --- |
+| Core | `pnpm --filter ./apps/core dev` | `https://localhost` (443) |
+| Solo | `pnpm --filter ./apps/clients/solo dev` | `http://demo.localhost:3003` |
+| Scanner | `pnpm --filter ./apps/tools/scanner dev` | `http://localhost:3004` |
+| EPOS | `pnpm --filter ./apps/tools/epos dev` | `http://localhost:3005` |
+| Internal docs | `pnpm --filter internal-docs dev` | `http://localhost:3006/docs` |
+| Survey | `pnpm --filter ./apps/tools/survey dev` | `http://localhost:3011` |
+
+In development, Solo reads the organisation slug directly from `<slug>.localhost` before consulting Edge Config. For example, `demo.localhost` selects `demo`. For other hosts, check the Solo domain mapping in Edge Config. An unmatched host falls back to `default-org`.
+
+Core uses HTTPS. If it fails before rendering, check port 443 and the local development certificate. For Scanner and EPOS, check that Clerk and `NEXT_PUBLIC_DANCE_ENGINE_API` target the intended environment before scanning or selling. A local UI can still write to a remote API.
+
+## Activate the Python tools
+
+The [setup script](https://github.com/dance-engine/the-engine/blob/main/functions/.scripts/create-venv.sh) looks for `python3.11` on PATH. Run it once, or after changes to `functions/.scripts/venv.requirements.txt`.
+
+```bash
+bash functions/.scripts/create-venv.sh
+source functions/.venv/bin/activate
+python --version
+command -v datamodel-codegen
+```
+
+Repeat the `source` line in each new shell. Expect Python 3.11 and a generator under `functions/.venv/bin`. On Windows use `source functions/.venv/Scripts/activate` in Git Bash or `.\functions\.venv\Scripts\Activate.ps1` in PowerShell.
+
+The virtual environment includes the [Lambda scaffold](/docs/development/lambda-development) and [model generation](/docs/development/openapi-and-pydantic) dependencies. The [ticket importer](/docs/operations/ticket-importer) also needs Textual.

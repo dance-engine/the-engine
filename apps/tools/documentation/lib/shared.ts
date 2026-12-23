@@ -1,2 +1,2 @@
-export const appName = 'Dance Engine Internal Docs';
+export const appName = 'Dance Engine Docs';
 export const docsRoute = '/docs';

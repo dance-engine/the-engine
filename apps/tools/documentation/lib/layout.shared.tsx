@@ -1,10 +1,11 @@
+import { guidesHome } from '@/lib/access';
 import type { BaseLayoutProps } from 'fumadocs-ui/layouts/shared';
 import { appName } from './shared';
 
 export function baseOptions(): BaseLayoutProps {
   return {
     nav: {
-      url: '/',
+      url: guidesHome,
       title: (
         <>
           <img
@@ -21,10 +22,9 @@ export function baseOptions(): BaseLayoutProps {
             height={24}
             className="md:hidden dark:invert"
           />
-          <span className="md:hidden">Internal Docs</span>
+          <span className="md:hidden">Docs</span>
         </>
       ),
     },
-    githubUrl: 'https://github.com/dance-engine/the-engine',
   };
 }

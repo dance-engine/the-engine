@@ -1,3 +1,4 @@
+import { getViewer } from '@/lib/viewer';
 import spec from '../../../../../../../functions/openapi.json';
 
 const routes = Object.entries(spec.paths).flatMap(([template, operations]) =>
@@ -17,6 +18,10 @@ function error(status: number, message: string) {
 }
 
 async function forward(request: Request, { params }: Context) {
+  const viewer = await getViewer();
+  if (!viewer.signedIn) return error(401, 'Sign in to Dance Engine.');
+  if (!viewer.developer) return error(403, 'Developer access required.');
+
   const { path } = await params;
   const method = request.method.toLowerCase();
   const origin = request.headers.get('origin');
@@ -37,7 +42,7 @@ async function forward(request: Request, { params }: Context) {
 
   const headers = new Headers({ Accept: 'application/json' });
   if (route.requiresToken) {
-    const token = request.headers.get('authorization')?.replace(/^Bearer\s+/i, '').trim();
+    const token = request.headers.get('x-preview-token')?.replace(/^Bearer\s+/i, '').trim();
     if (!token || /^Bearer$/i.test(token) || /\s/.test(token)) return error(401, 'Enter a Clerk bearer token for the preview environment.');
     headers.set('Authorization', `Bearer ${token}`);
   }

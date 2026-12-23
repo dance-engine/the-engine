@@ -3,12 +3,13 @@
   "private": true,
   "scripts": {
     "generate-api": "node scripts/generate-api.mjs",
-    "dev": "pnpm generate-api && next dev --port 3006",
+    "dev": "pnpm generate-api && next dev --port 3006 --experimental-https",
     "build": "pnpm generate-api && next build",
     "start": "next start",
     "check-types": "pnpm generate-api && fumadocs-mdx && tsc --noEmit"
   },
   "dependencies": {
+    "@clerk/nextjs": "7.3.4",
     "fumadocs-core": "15.8.5",
     "fumadocs-mdx": "11.10.1",
     "fumadocs-openapi": "9.5.1",

@@ -1,4 +1,6 @@
 import { GithubInfo } from 'fumadocs-ui/components/github-info';
+import { isGuide } from '@/lib/access';
+import { requireViewer } from '@/lib/viewer';
 import { source } from '@/lib/source';
 import {
   DocsBody,
@@ -13,11 +15,16 @@ import { createRelativeLink } from 'fumadocs-ui/mdx';
 
 type Props = { params: Promise<{ slug?: string[] }> };
 
-export default async function Page(props: Props) {
-  const params = await props.params;
-  const page = source.getPage(params.slug);
-  if (!page) notFound();
+async function readablePage(props: Props) {
+  const viewer = await requireViewer();
+  const { slug } = await props.params;
+  const page = source.getPage(slug);
+  if (!page || (!viewer.developer && !isGuide(page.url))) notFound();
+  return page;
+}
 
+export default async function Page(props: Props) {
+  const page = await readablePage(props);
   const { body: MDX, toc } = page.data;
 
   let repository;
@@ -57,14 +64,8 @@ export default async function Page(props: Props) {
   );
 }
 
-export async function generateStaticParams() {
-  return source.generateParams();
-}
-
 export async function generateMetadata(props: Props): Promise<Metadata> {
-  const params = await props.params;
-  const page = source.getPage(params.slug);
-  if (!page) notFound();
+  const page = await readablePage(props);
 
   return {
     title: page.data.title,

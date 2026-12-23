@@ -13,7 +13,7 @@ Use Node 22 and pnpm 9. Run `pnpm install` from the repository root after depend
 | Solo | `pnpm --filter ./apps/clients/solo dev` | `http://demo.localhost:3003` |
 | Scanner | `pnpm --filter ./apps/tools/scanner dev` | `http://localhost:3004` |
 | EPOS | `pnpm --filter ./apps/tools/epos dev` | `http://localhost:3005` |
-| Internal docs | `pnpm --filter internal-docs dev` | `http://localhost:3006/docs` |
+| Internal docs | `pnpm --filter internal-docs dev` | `https://localhost:3006/docs` |
 | Survey | `pnpm --filter ./apps/tools/survey dev` | `http://localhost:3011` |
 
 In development, Solo reads the organisation slug directly from `<slug>.localhost` before consulting Edge Config. For example, `demo.localhost` selects `demo`. For other hosts, check the Solo domain mapping in Edge Config. An unmatched host falls back to `default-org`.

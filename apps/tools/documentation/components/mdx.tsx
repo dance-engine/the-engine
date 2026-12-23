@@ -5,7 +5,7 @@ import defaultMdxComponents from 'fumadocs-ui/mdx';
 import type { MDXComponents } from 'mdx/types';
 
 const authorization = {
-  name: 'Authorization',
+  name: 'X-Preview-Token',
   in: 'header',
   required: true,
   schema: { type: 'string' },

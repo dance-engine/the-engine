@@ -83,7 +83,7 @@ page('index', 'API reference', [
   `${text(spec.info.title)} · v${text(spec.info.version)} · OpenAPI ${text(spec.openapi)}`,
   'Playground requests run against **Preview**. Sending a request can change preview data.',
   '## Authentication',
-  'For protected operations, paste your current preview Clerk session token in Header → Authorization. Replace it when it expires.',
+  'For protected operations, paste your current preview Clerk session token in Header → X-Preview-Token. Replace it when it expires.',
   ...Object.entries(spec.components.securitySchemes).map(([name, scheme]) => `**${text(name)}** · ${text(scheme.description)}`),
   '## Endpoints', links.join('\n'),
   `[Browse all ${Object.keys(schemas).length} schemas](/docs/api/schemas)`,
@@ -108,7 +108,7 @@ const generated = await generateFilesOnly({
 for (const { path, content } of generated) {
   const hint = publicPages.has(path)
     ? 'Preview · Public request'
-    : 'Preview · Enter your Clerk token in **Header → Authorization**. Clear it before copying code samples.';
+    : 'Preview · Enter your Clerk token in **Header → X-Preview-Token**. Clear it before copying code samples.';
   const key = path.slice(0, -4);
   if (pages.has(key)) throw new Error(`Duplicate operation page: ${key}`);
   pages.set(key, content.replace('<APIPage ', hint + '\n\n<APIPage '));

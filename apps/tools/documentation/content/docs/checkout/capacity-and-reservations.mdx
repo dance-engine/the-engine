@@ -1,0 +1,27 @@
+---
+title: Capacity and reservations
+description: Reconcile the three event counters when a hosted checkout or till sale stalls.
+---
+
+For a hosted event, compare `capacity` with `remaining_capacity + reserved + number_sold` on the same event record. Count places, not the individual items inside a pass. Selecting products or requesting an EPOS quote does not reserve a place.
+
+![A place moves from available to reserved. Payment moves it to sold. Expiry or cancellation releases it back to availability.](/diagrams/reservations.svg)
+
+## Expected changes per place
+
+| Transition | Remaining | Reserved | Sold |
+| --- | ---: | ---: | ---: |
+| Checkout or EPOS sale starts | −1 | +1 | 0 |
+| Successful payment processed | 0 | −1 | +1 |
+| Session expires, till payment is cancelled or startup rolls back | +1 | −1 | 0 |
+
+The [capacity helper](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/capacity.py) applies counter deltas together in DynamoDB. The initial reservation requires a hosted event or legacy unset mode and at least one remaining place. A 409 can also mean an external event or a conflict. Check the response before increasing capacity.
+
+## Find a stranded reservation
+
+1. Identify the organisation, event, payment channel and Stripe object. Organisation-only purchases skip these counters.
+2. **Online** — the session expires after 30 minutes. Returning via the cancel URL leaves the session open until expiry or completion. Check `checkout.session.expired` and the Lambda's release result. If session creation failed, inspect the immediate rollback instead.
+3. **EPOS** — a declined card can leave a retryable PaymentIntent. Check whether the original intent was retried or cancelled. [Till cancellation](/docs/checkout/epos-payments) releases through `payment_intent.canceled`.
+4. Compare the Stripe timestamps, handler results and current counters before any replay. The ticket creation marker protects the ticket write. It does not protect earlier counter mutations from repeated payment events.
+
+The [Stripe rule](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/sls.checkout.function.yml) also subscribes to `checkout.session.async_payment_failed`. The current [dispatcher](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/lambda_checkout.py) handles only completed and expired sessions. An async failure alone is no evidence of a release.

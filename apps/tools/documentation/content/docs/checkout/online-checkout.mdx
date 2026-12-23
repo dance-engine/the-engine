@@ -1,0 +1,20 @@
+---
+title: Online checkout
+description: Trace a Solo basket to hosted Stripe Checkout and locate failures before or after payment.
+---
+
+One event checkout on this branch produces **one attendee ticket**. Several line items describe what that attendee bought. The Lambda processes `checkout[0]` and ignores later entries. It rejects quantities above one and lines spanning different events.
+
+![Solo sends selected prices to the checkout API. Stripe returns a hosted URL. The browser returns to Solo while the completion event starts fulfilment separately.](/diagrams/online-checkout.svg)
+
+## Before the redirect
+
+1. [StripePurchaseButton](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/StripePurchaseButton.tsx) posts to `/api/stripe/checkout_session`. Follow the `lineItems` branch in [Solo's route](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/app/api/stripe/checkout_session/route.ts). The separate `priceId` branch creates a Stripe session directly.
+2. Solo prefers `checkout_price_id`, then `stripe_price_id`, then `stripe_primary_price_id`. A missing ID stops the request here. For an incorrect student amount, check the [selected tier and bundle](/docs/processes/pricing-and-availability).
+3. Solo sends the lines, account, application fee, return URLs and discount code to `POST /public/{organisation}/checkout/start`. The [checkout Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/lambda_checkout.py) validates the lines, [reserves a place](/docs/checkout/capacity-and-reservations) for event sales and creates a card Checkout Session on the connected account. Solo returns its URL to the browser.
+
+## When the outcome looks wrong
+
+- **Code missing at Stripe** — the Lambda tries a promotion code, then a coupon. If Stripe rejects an applied discount it can retry with the promotion code box enabled. Check the actual session discount before quoting a total.
+- **Wrong return domain** — inspect the account URL mapping in `solo.accountUrls`. Event success goes to `/events/<id>/success`. Cancelling returns to the event with the discount code preserved where supplied.
+- **Customer paid but no ticket** — the browser redirect cannot issue a ticket. Trace `checkout.session.completed` and the session ID through [fulfilment](/docs/checkout/ticket-fulfilment). A standalone organisation purchase without an event stops at Stripe by design.

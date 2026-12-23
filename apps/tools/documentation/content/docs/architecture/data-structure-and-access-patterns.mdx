@@ -1,0 +1,27 @@
+---
+title: Data structure and access patterns
+description: Map an organisation, event, customer or ticket to the DynamoDB rows and indexes that serve it.
+---
+
+The [extended models](https://github.com/dance-engine/the-engine/blob/main/functions/_pydantic/models/models_extended.py) compute the DynamoDB keys. The [generated API models](/docs/development/openapi-and-pydantic) describe the payload. A single API response can combine several rows.
+
+![An organisation owns events and customers. Events have bundles and items. Each issued ticket links a customer and an event and has child records for the purchased lines.](/diagrams/entity-relationships.svg)
+
+## Read by the question you need to answer
+
+In the table below, `E`, `B` and `T` stand for event, bundle and ticket KSUIDs. The older design notes use event slugs and `PASS#`. For current passes, look up the bundle by KSUID.
+
+| Question | Query within the organisation table |
+| --- | --- |
+| Which events belong to this organisation? | `gsi1` with `gsi1PK = EVENTLIST#<slug>` and `gsi1SK` beginning `EVENT#`. The prefix excludes location rows. |
+| Which products belong to event E? | `IDXinv` with `SK = EVENT#E`. Look for the event itself and rows with `BUNDLE#`, `ITEM#` or `LOCATION#` partition keys. |
+| What does bundle B include? | Read `PK = BUNDLE#B` and `SK = EVENT#E`. Inspect `includes` for item IDs. |
+| Which tickets were issued for E? | `gsi1` with `gsi1PK = EVENT#E` and `gsi1SK` beginning `TICKET#`. |
+| Which tickets belong to a customer? | `IDXinv` with `SK = CUSTOMER#<email>` and `PK` beginning `TICKET#`. Use the stored email value. |
+| What was issued on ticket T? | `gsi2` with `gsi2PK = TICKET#T`. Inspect the ticket, child rows and creation marker together. |
+
+## Why a product appears twice
+
+A bundle in the catalogue has `PK = BUNDLE#B` and `SK = EVENT#E`. The corresponding [ticket child](/docs/architecture/ticketing-model) can have the same partition key with `SK = TICKET#T`. Check both keys before interpreting the record. An organisation-level item instead uses `SK = ORG#<slug>` and will be absent from an event query.
+
+For missing rows, check [index direction and propagation](/docs/architecture/nosql-patterns-and-conventions). Compare the [event reader](https://github.com/dance-engine/the-engine/blob/main/functions/functions/events/lambda_events.py) with the [ticket reader](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/api/lambda_tickets.py) if the event exists but its ticket count looks wrong.

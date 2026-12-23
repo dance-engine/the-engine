@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="392" viewBox="0 0 660 392" role="img">
+  <title>Publishing a pass</title>
+  <rect width="660" height="392" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <g transform="translate(330 20)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Publish draft event items</text>
+      <text y="46" font-size="15">Check each item belongs to this event</text>
+    </g>
+    <path d="M330 80 V97 H170 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M330 80 V97 H490 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 116)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Standalone item</text>
+      <text y="46" font-size="15">Create Stripe catalogue entries</text>
+    </g>
+    <g transform="translate(490 116)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" fill="#ff9ed0" font-size="18" font-weight="700">Bundle-only item</text>
+      <text y="46" font-size="15">Skip standalone Stripe pricing</text>
+    </g>
+    <path d="M170 176 V193 H330 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 176 V193 H330 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 212)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Publish the draft bundle</text>
+      <text y="46" font-size="15">Check every included item is live</text>
+    </g>
+    <path d="M330 272 V289 H330 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 308)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">Verify the live pass</text>
+      <text y="46" font-size="15">Check stored Stripe IDs and public visibility</text>
+    </g>
+  </g>
+</svg>

@@ -1,0 +1,52 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="392" viewBox="0 0 660 392" role="img">
+  <title>Two paths to an event record</title>
+  <rect width="660" height="392" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <g transform="translate(170 20)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Core editor</text>
+      <text y="46" font-size="15">PUT with a KSUID</text>
+    </g>
+    <g transform="translate(490 20)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Direct API creation</text>
+      <text y="46" font-size="15">POST to the collection</text>
+    </g>
+    <path d="M170 80 V97 H170 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 80 V97 H490 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 116)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Write event and location</text>
+      <text y="46" font-size="15">Update supplied fields</text>
+    </g>
+    <g transform="translate(490 116)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" fill="#ff9ed0" font-size="18" font-weight="700">Write event and location</text>
+      <text y="46" font-size="15">Assign IDs if missing</text>
+    </g>
+    <path d="M170 176 V193 H170 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 176 V193 H490 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 212)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">event.updated</text>
+      <text y="46" font-size="15">Matches the history rule</text>
+    </g>
+    <g transform="translate(490 212)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" fill="#ff9ed0" font-size="18" font-weight="700">event.created</text>
+      <text y="46" font-size="15">Outside the update history rule</text>
+    </g>
+    <path d="M170 272 V289 H170 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 272 V289 H490 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 308)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">History tracker</text>
+      <text y="46" font-size="15">Write event data and metadata</text>
+    </g>
+    <g transform="translate(490 308)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">Check the new event</text>
+      <text y="46" font-size="15">Read by organisation and KSUID</text>
+    </g>
+  </g>
+</svg>

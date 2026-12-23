@@ -1,0 +1,36 @@
+---
+title: Event lifecycle
+description: Trace a first save, check what blocks publication and distinguish archiving from deletion.
+---
+
+**New event** in Core assigns a KSUID and opens `/events/<ksuid>/edit`. The URL can exist before the first database write. Confirm the event appears in a fresh admin GET after saving.
+
+![The Core editor saves through PUT and emits event.updated. A direct POST emits event.created. Only the update route feeds the configured event history tracker.](/diagrams/event-lifecycle.svg)
+
+## From editor to public listing
+
+The [Core editor](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/events/[ksuid]/edit/pageClient.tsx) uses `PUT /{organisation}/events/{ksuid}` even on first save. The [events Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/events/lambda_events.py) upserts the event and optional location separately in the tenant table. Its `event.updated` message feeds the [history tracker](https://github.com/dance-engine/the-engine/blob/main/functions/functions/utils/history_tracker/lambda_history_tracker.py), which stores the submitted data, resource ID, timestamp and actor metadata.
+
+The handler takes the actor from API Gateway’s `requestContext.accountId`. Do not use that field to identify the individual Clerk user who made an edit.
+
+A direct `POST /{organisation}/events` emits `event.created` instead. The history rule matches `event.updated`, so a missing creation history entry alone does not indicate a failed save.
+
+## What blocks going live?
+
+Every mode needs a name, start and end. The [event model](https://github.com/dance-engine/the-engine/blob/main/functions/_pydantic/models/models_extended.py) also checks the following fields.
+
+| Booking mode | Extra requirements | Customer journey |
+| --- | --- | --- |
+| `hosted` or legacy unset | Description and nonzero capacity | Dance Engine sells the tickets. |
+| `external_tickets` | Description and full HTTPS URL | The event page sends customers elsewhere to buy. |
+| `listing` | Full HTTPS URL | The listing links directly to the external site. |
+
+Core rejects a hosted capacity below sold plus reserved places. A 409 when switching away from hosted can mean existing sales or reservations. Check the response before treating it as a version conflict. For stale edits, reload both the event and location before reapplying changes.
+
+## Check visibility
+
+- **Draft** — open the Solo URL with `?preview` to inspect draft events and products. This is a public preview with purchasing disabled in the UI.
+- **Live** — verify `/events` and the intended destination without the preview flag. [Publish products separately](/docs/processes/items-and-bundles) for hosted events.
+- **Archived** — use **Events → View archived** in Core. Normal public reads exclude archived and outdated records.
+
+Use archiving to take an event off sale while keeping its records. The separate DELETE handler requires wildcard organisation access and batch-deletes rows found under `SK = EVENT#<id>`. Tickets use customer sort keys, so this operation cannot be treated as complete event cleanup.

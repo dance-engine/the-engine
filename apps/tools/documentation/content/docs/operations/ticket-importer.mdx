@@ -1,0 +1,34 @@
+---
+title: Importing tickets from CSV
+description: Map CSV rows to event items or bundles, preview the batch and verify the submission.
+---
+
+## Open the importer
+
+From the repo root, use the [Python environment](/docs/development/local-development). Install Textual once if missing.
+
+```bash
+source functions/.venv/bin/activate
+python -m pip install textual
+python functions/.scripts/ticket_importer/ticket_importer.py
+```
+
+Replace the prefilled CSV path. Check the API base URL, organisation slug, event KSUID and optional parent event KSUID before clicking **Load CSV**. The [importer](https://github.com/dance-engine/the-engine/blob/main/functions/.scripts/ticket_importer/ticket_importer.py) reads `DE_API`, then `NEXT_PUBLIC_DANCE_ENGINE_API`, then defaults to `http://localhost:3001`. It can prefill `CURRENT_ORG`, `CURRENT_EVENT` and `DE_API_KEY`. Supply the raw Clerk token without the `Bearer ` prefix. The field is visible on screen.
+
+## Prepare one row per ticket
+
+| CSV header | How the importer uses it |
+| --- | --- |
+| `Customer Email` | Recipient email, required before preview |
+| `Card Name` | Initial name on ticket. Correct it if the buyer paid for somebody else. |
+| `Checkout Session ID` | Ticket creation key. A blank value falls back to `row-<number>`. |
+| `Line Item KSUID` and `Line Item Type` | Both must match the event catalogue for automatic selection. Use `ITEM` or `BUNDLE`. |
+
+Use a stable, distinct creation key for each ticket. Check repeated checkout IDs when one payment covers several attendees. Row numbers can change if you sort or split a CSV.
+
+1. Select an item or bundle and click **Apply Row Changes**. A line item name alone won't match.
+2. Use **Toggle Ignore** to exclude rows. **Apply To Active Rows** replaces the selection on every included row, including earlier matches. Apply any individual exceptions afterwards.
+3. Click **Preview Import**. Check the included count, recipient addresses, creation keys and assigned products against the source. An existing creation key or exact name and email match flags a duplicate. A match on just one field flags a possible duplicate. The tool does not automatically exclude flagged rows. Review them, ignore any unwanted rows and preview again.
+4. Confirm the target URL and event, then click **Submit Import** once. The importer checks the preview signature before sending `preview: false` to `/{organisation}/{event_ksuid}/tickets/import`.
+
+**A 201 response can include failed rows.** Compare `requested_tickets` and `failed_tickets` in the response. Each requested key represents a ticket sent to EventBridge for processing. Verify the event’s ticket list and retry only confirmed failures. If the request times out, reconcile existing tickets and [creation markers](/docs/architecture/nosql-patterns-and-conventions) before retrying. Keep the CSV and copied request body out of Git.

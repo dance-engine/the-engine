@@ -1,0 +1,29 @@
+---
+title: Website theme development
+description: Add a Solo theme or variant, control who can select it and verify which components render.
+---
+
+Use a website theme for changes to layout or section rendering. For a new colour scheme or logo, start with [branding](/docs/websites/branding).
+
+## Add a theme
+
+1. In [solo-themes.ts](https://github.com/dance-engine/the-engine/blob/main/packages/utils/src/solo-themes.ts), add the slug, label and access. Public themes are available to every organisation. Private themes list permitted slugs. Super admins can assign any theme.
+2. Under `apps/clients/solo/components/content/themes/`, copy `_template/` to your theme slug and set the same `name` in `index.ts`. Keep only the overrides. See `ruedx` for a header change or `modern-edge` for multiple sections.
+3. Import the theme statically in [registry.ts](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/components/content/themes/registry.ts) and register it in the `themes` map. The shared definition controls selection in Core. The registry supplies the actual components to Solo.
+4. Assign the theme in Core or update `solo.themes` in [Edge Config](/docs/websites/domains-and-redirects). This map groups organisation slugs under theme names. Keep each organisation in one group.
+
+![Solo combines the default theme, named theme and selected variant. Unchanged components inherit the preceding implementation.](/diagrams/theme-inheritance.svg)
+
+| Override | Behaviour |
+| --- | --- |
+| `Header` | Omit to inherit. Set `null` to remove the header, including its menu. |
+| `PageShell` | Wraps the page's sections. Use it for layout, background or fonts. |
+| `sections.heroSection` | Replaces just the hero renderer. Use the keys in `default/index.ts` and the matching `SectionProps` type. |
+
+## Add a variant
+
+For a small variation, declare the variant label on the parent in `solo-themes.ts` and implement the matching key under `variants` in the theme's `index.ts`. It shares the parent's access rules and registry entry. Select it as `<theme>--<variant>`. For example, `default--no-header` sets `Header: null` and retains every default section.
+
+## Check the result
+
+Open a published content page at `http://<org-slug>.localhost:3003/<slug>`. Check a changed section and one you left alone. An unknown theme falls back to `default`. An unknown variant falls back to its named theme. Check Solo's development warnings if the selection saves in Core but nothing changes on the site.

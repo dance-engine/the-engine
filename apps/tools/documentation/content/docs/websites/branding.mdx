@@ -1,0 +1,29 @@
+---
+title: Organisation and event branding
+description: Resolve light and dark colours, custom CSS and logo precedence across event pages, emails and tills.
+---
+
+For a site-wide change, edit the organisation's branding. For a single event, override only the roles that need to change. The [website theme](/docs/websites/theme-development) controls how content is laid out.
+
+## Trace a colour
+
+![With inheritance enabled the organisation supplies missing colours. Disabling it starts from an empty palette. Event colours then take priority and the UI fills gaps.](/diagrams/branding-precedence.svg)
+
+The [palette merger](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/theme/palette.ts) resolves the organisation and event palettes separately, including legacy fields. Event inheritance defaults to on.
+
+- **No event override** — the organisation supplies both light and dark values for that role when inheritance is enabled.
+- **Event overrides the light value** — Solo discards the organisation's dark value for that role. Set an explicit event dark colour if the automatic result looks wrong. Other roles still inherit.
+- **Inheritance disabled** — the organisation palette is skipped. Check both colour schemes for gaps filled by UI defaults.
+- **Custom CSS** — with an event theme, non-empty event `css_vars` takes priority as a whole. Otherwise the [event UI](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/lib/organisationTheme.ts) uses organisation CSS when inheritance is enabled.
+
+## Trace a logo
+
+| Surface | Order of preference |
+| --- | --- |
+| [Event hero](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/EventHeroBanner.tsx) | Event logo, then the resolved secondary and primary organisation logos. Disabling inheritance removes those organisation fallbacks. |
+| [Ticket email](https://github.com/dance-engine/the-engine/blob/main/functions/functions/email/lambda_email.py) | Event logo passed with the email job, then the organisation's primary logo. This fallback is independent of colour inheritance. |
+| [EPOS idle screen](/docs/operations/setting-up-epos) | First loadable image from the event logo, organisation secondary logo and organisation primary logo. The generated screen must also reach the venue's readers. |
+
+If the event page is correct but the email shows the organisation logo, check whether [ticket creation](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/shared/shared_tickets.py) included `_event_logo_url` and `_event_theme`. A palette change alone cannot supply a missing logo.
+
+For EPOS, preview `/api/till-screen?org=<slug>&event=<ksuid>` first. If that looks right, check the selected venue before replacing its branding. Every reader at that venue receives the change.

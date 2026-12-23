@@ -1,0 +1,7 @@
+{
+  "title": "Architecture",
+  "pages": [
+    "authentication-and-permissions",
+    "nosql-patterns-and-conventions"
+  ]
+}

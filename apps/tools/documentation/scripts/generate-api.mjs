@@ -2,7 +2,7 @@ import { generateFilesOnly } from 'fumadocs-openapi';
 import { mkdirSync, readFileSync, readdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 
-const spec = JSON.parse(readFileSync(new URL('../../../../functions/openapi.json', import.meta.url), 'utf8'));
+const spec = JSON.parse(readFileSync(new URL('../../../../packages/api-spec/openapi.json', import.meta.url), 'utf8'));
 const output = 'content/docs/api';
 const schemas = spec.components.schemas;
 const pages = new Map();

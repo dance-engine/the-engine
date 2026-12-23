@@ -461,6 +461,9 @@ importers:
         specifier: 3.23.0
         version: 3.23.0
     devDependencies:
+      '@dance-engine/api-spec':
+        specifier: workspace:*
+        version: link:../../../packages/api-spec
       '@tailwindcss/postcss':
         specifier: 4.3.5
         version: 4.3.5
@@ -671,6 +674,8 @@ importers:
       serverless-openapi-documenter:
         specifier: github:connorkm2/serverless-openapi-documenter#main
         version: https://codeload.github.com/connorkm2/serverless-openapi-documenter/tar.gz/d528c5aa5a658addf4e69f701a04a3b9ac231ee0(@babel/preset-env@7.28.5(@babel/core@7.29.7))
+
+  packages/api-spec: {}
 
   packages/eslint-config:
     devDependencies:

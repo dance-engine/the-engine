@@ -26,7 +26,7 @@ pnpm --filter internal-docs generate-api
 
 | Command | What to inspect |
 | --- | --- |
-| `pnpm build-json` | The changed operation and schema in `functions/openapi.json` |
+| `pnpm build-json` | The changed operation and schema in `packages/api-spec/openapi.json` |
 | `pnpm build-models` | Generated Pydantic v2 fields, aliases and imports under `functions/_pydantic` |
 | `pnpm update-schema` | Both steps above, in order |
 | `pnpm --filter internal-docs generate-api` | The [API reference](/docs/api) generated from the current JSON |

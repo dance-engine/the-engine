@@ -10,7 +10,7 @@
         "content/**",
         "!content/docs/api/**",
         "scripts/**",
-        "$TURBO_ROOT$/functions/openapi.json",
+        "$TURBO_ROOT$/packages/api-spec/openapi.json",
         "lib/**",
         "public/**",
         "diagrams/**",
@@ -23,7 +23,7 @@
       "outputs": [".next/**", "!.next/cache/**", ".source/**", ".generated/**", "content/docs/api/**"]
     },
     "check-types": {
-      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/functions/openapi.json"]
+      "inputs": ["$TURBO_DEFAULT$", "$TURBO_ROOT$/packages/api-spec/openapi.json"]
     }
   }
 }

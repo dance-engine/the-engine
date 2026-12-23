@@ -1,6 +1,6 @@
 import { auth } from '@clerk/nextjs/server';
 import { getViewer } from '@/lib/viewer';
-import spec from '../../../../../../../functions/openapi.json';
+import spec from '../../../../../../../packages/api-spec/openapi.json';
 
 const routes = Object.entries(spec.paths).flatMap(([template, operations]) =>
   Object.entries(operations).map(([method, operation]) => {

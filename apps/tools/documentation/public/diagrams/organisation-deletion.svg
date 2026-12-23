@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="660" height="392" viewBox="0 0 660 392" role="img">
+  <title>Stack removal and the shared record</title>
+  <rect width="660" height="392" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <g transform="translate(330 20)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" fill="#f1f584" font-size="18" font-weight="700">Core offboarding</text>
+      <text y="46" font-size="15">Confirm slug, stage and stack ARN</text>
+    </g>
+    <path d="M330 80 V97 H330 V111 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 116)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Deletion request</text>
+      <text y="46" font-size="15">Start stack deletion and mark offboarding</text>
+    </g>
+    <path d="M330 176 V193 H170 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M330 176 V193 H490 V207 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(170 212)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" fill="#e2e8ff" font-size="18" font-weight="700">Production policy</text>
+      <text y="46" font-size="15">Retain protected table</text>
+    </g>
+    <g transform="translate(490 212)">
+      <rect x="-150" width="300" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" fill="#ff9ed0" font-size="18" font-weight="700">Non-production policy</text>
+      <text y="46" font-size="15">Delete tenant table</text>
+    </g>
+    <path d="M170 272 V289 H330 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <path d="M490 272 V289 H330 V303 m-5 -5 5 5 5 -5" stroke="#b6c2de" stroke-width="2" fill="none"/>
+    <g transform="translate(330 308)">
+      <rect x="-220" width="440" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" fill="#6fe3d0" font-size="18" font-weight="700">DELETE_COMPLETE</text>
+      <text y="46" font-size="15">Completion handler archives the core row</text>
+    </g>
+  </g>
+</svg>

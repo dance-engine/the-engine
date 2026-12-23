@@ -1,0 +1,29 @@
+---
+title: Organisation deletion
+description: Establish what offboarding removes, what production retains and how to check completion.
+---
+
+**Stack deletion is destructive.** Before using `/admin/onboarding/delete`, verify the active organisation, AWS stage, stored stack ARN and the deployed table's deletion policy. Record any outstanding ticket, payment or export work first.
+
+![Core submits the confirmed request. CloudFormation removes the stack and the completion handler archives the core record. Production retains the table under the current template.](/diagrams/organisation-deletion.svg)
+
+## What happens after confirmation
+
+The [Core deletion screen](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/admin/onboarding/delete/pageClient.tsx) requires acknowledgement of data deletion, separate Stripe management and irreversibility. It posts to `/organisations/{organisationId}/delete-stack`.
+
+The [organisations Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/privileged/organisations/lambda_organisations.py) looks up `cf_stack_id` in the shared table. It requests deletion by ARN and attempts to mark the organisation `offboarding`. A 202 also covers a deletion already in progress. Check the returned `offboarding` flag.
+
+On `DELETE_COMPLETE`, the [completion handler](https://github.com/dance-engine/the-engine/blob/main/functions/privileged/eventbridge/provisioned_organisation/lambda_provisioned_organisation.py) marks the shared organisation record `archived`. The [organisation template](https://github.com/dance-engine/the-engine/blob/main/aws/s3/cloudformation/organisation.yaml) treats the table differently by stage.
+
+| Stage | Table policy on stack deletion |
+| --- | --- |
+| `prod` | `Retain` with deletion protection enabled. The table can remain after the stack disappears. |
+| Other stages | `Delete` with deletion protection disabled. Expect the table to be removed. |
+
+## Verify the outcome
+
+- **404** — check whether the core row or its stack ARN is missing. Locate the original stack before taking further action.
+- **Archived but stack state unclear** — the handler also treats a CloudFormation `ValidationError` as a missing stack. Verify the actual stack and table in the correct account and region. An archived status alone cannot establish data removal.
+- **Stack gone** — confirm the core record is archived and check for a retained table before reusing the slug. Review Stripe, Clerk access, domain mappings, Vercel and Sanity separately. This flow does not close those services.
+
+The [completion rule](https://github.com/dance-engine/the-engine/blob/main/functions/privileged/eventbridge/provisioned_organisation/sls.provisioned_organisation.function.yml) filters by completion status without a stage-specific stack prefix. The handler parses the stage but uses its configured tables. Where deployments share a bus, check which handler received the event, particularly if slugs repeat across stages.

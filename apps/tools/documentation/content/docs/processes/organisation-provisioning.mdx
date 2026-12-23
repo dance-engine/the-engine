@@ -1,0 +1,24 @@
+---
+title: Organisation provisioning
+description: Create an organisation in Core and verify the stack, tenant settings and domain independently.
+---
+
+In **Core → Admin → Onboarding** (`/admin/onboarding/start`), check the environment, organisation name and slug. If adding a domain, check whether to include the `www` alias. The slug becomes part of the stack and table names.
+
+![Core requests an organisation. The API writes the core row and starts CloudFormation. Stack completion seeds tenant settings while Core separately saves any domains.](/diagrams/organisation-provisioning.svg)
+
+## What the progress screen measures
+
+1. [Core](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/admin/onboarding/start/pageClient.tsx) posts to `POST /organisations`. The [organisations Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/privileged/organisations/lambda_organisations.py) normalises the slug, falling back to the name, and conditionally creates `ORG#<slug>` in `<stage>-core-danceengine`.
+2. The same Lambda calls CloudFormation directly using the [stage's S3 template](/docs/infrastructure/s3-configuration-assets). It saves the returned stack ARN as `cf_stack_id` and emits `organisation.created`. The stack is already running at this point.
+3. Core polls `GET /organisations/{organisationId}/stack-status`. On `CREATE_COMPLETE`, the [CloudFormation event handler](https://github.com/dance-engine/the-engine/blob/main/functions/privileged/eventbridge/provisioned_organisation/lambda_provisioned_organisation.py) reads the core row and copies the organisation into `<stage>-org-<slug>`.
+4. If domains were entered, Core also reads and patches `/api/solo-config/{organisation}` after the initial POST succeeds. [Vercel domain assignment and DNS](/docs/websites/domains-and-redirects) remain separate.
+
+## If setup stops halfway
+
+| Symptom | Next check |
+| --- | --- |
+| Slug already exists | Inspect the core row and look up the stack by stage and slug before resubmitting. A failed stack launch can leave the row behind. |
+| Stack exists but progress fails | Compare its ARN with `cf_stack_id`. The API can report a failed ID write after CloudFormation accepted the request. |
+| Stack complete but settings missing | Check the completion event and handler logs. Verify `GET /{organisation}/settings` returns the expected slug before editing the site. |
+| Domain save failed | Repair the domain mapping for the existing organisation. Check `/events` on each host. Leave the stack alone. |

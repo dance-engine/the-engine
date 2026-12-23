@@ -20,5 +20,5 @@ In **Core → Admin → Onboarding** (`/admin/onboarding/start`), check the envi
 | --- | --- |
 | Slug already exists | Inspect the core row and look up the stack by stage and slug before resubmitting. A failed stack launch can leave the row behind. |
 | Stack exists but progress fails | Compare its ARN with `cf_stack_id`. The API can report a failed ID write after CloudFormation accepted the request. |
-| Stack complete but settings missing | Check the completion event and handler logs. Verify `GET /{organisation}/settings` returns the expected slug before editing the site. |
+| Stack complete but settings missing | Check the completion event and the logs of the handler for the stack's own stage. The other stage's handler ignores it. Verify `GET /{organisation}/settings` returns the expected slug before editing the site. |
 | Domain save failed | Repair the domain mapping for the existing organisation. Check `/events` on each host. Leave the stack alone. |

@@ -15,7 +15,7 @@ For a missing ticket, follow the **creation request**. For a missing email, star
 | [EPOS](https://github.com/dance-engine/the-engine/blob/main/functions/functions/epos/sls.epos.function.yml) | The Stripe rule filters for `metadata.source = dance-engine-epos`. A successful ticket payment produces `checkout.completed` with `source_sale_type = epos`. |
 | Manual ticket or [CSV import](/docs/operations/ticket-importer) | The tickets API publishes `ticket.requested`. An import submits one request per included ticket. |
 
-Stripe events arrive on the configured partner bus. The internal [routing rules](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.resource.yaml) below use the default bus and match `dance-engine.core.preview` in preview or `dance-engine.core` in production.
+Stripe events arrive on the configured partner bus. The internal [routing rules](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.resource.yaml) below use the default bus and match `dance-engine.core.preview` in preview or `dance-engine.core` in production. The organisation update, event history and media processing rules use the same sources. The media rule also matches the stage's privileged source, `dance-engine.privileged.preview.organisations` or `dance-engine.privileged.organisations`.
 
 ## Follow the two queue boundaries
 

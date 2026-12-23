@@ -1,6 +1,7 @@
 {
   "title": "Infrastructure",
   "pages": [
-    "s3-configuration-assets"
+    "s3-configuration-assets",
+    "finding-aws-resources"
   ]
 }

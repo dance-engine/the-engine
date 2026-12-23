@@ -3,20 +3,32 @@ title: Sanity setup and configuration
 description: Connect a Solo organisation to its Sanity dataset and enable Presentation in Core.
 ---
 
-Start with the Solo organisation slug and [working primary domain](/docs/websites/domains-and-redirects). Keep the slug and the Sanity project ID separate. The site mapping uses the **slug**, while the preview token lookup uses the **project ID**.
+Create the organisation in Core first. Then start with its slug and [working primary domain](/docs/websites/domains-and-redirects). Keep the slug and the Sanity project ID separate. The site mapping uses the **slug**, while the preview token lookup uses the **project ID**.
 
 ## Configure the project
 
 1. In [Sanity Manage](https://www.sanity.io/manage), create the project and `production` dataset. Record the project ID. Solo's published reader does not send a viewer token, so verify published content is publicly readable.
 2. In **API → CORS origins**, add `https://app.danceengine.co.uk` with credentials allowed. Add the exact development Studio origin if needed.
 3. Create a Viewer token for draft previews. Store it in Solo's server environment. Keep it out of Edge Config and client variables.
-4. Merge the project into the existing `solo` Edge Config value. Both Core and Solo need access through `EDGE_CONFIG`.
+4. Merge the project into the existing `solo` Edge Config value. Make sure `domains.<org-slug>` lists the live site **first**, because Presentation uses the first entry as its preview origin. Put any `*.localhost` domains after it. Both Core and Solo need access through `EDGE_CONFIG`.
 
 ```json
 {
   "sanityProjects": {
     "demo": { "projectId": "exampleid", "dataset": "production" }
+  },
+  "domains": {
+    "demo": ["dance.example", "www.dance.example", "demo.localhost"]
   }
+}
+```
+
+5. In Solo's Vercel environment, add the Viewer token to `SANITY_PREVIEW_TOKENS_JSON`. The keys are Sanity **project IDs**, not organisation slugs. Keep the existing entries and make sure the result is valid JSON. Without the token, Presentation shows "Website preview is not configured".
+
+```json
+{
+  "exampleid": "sk_NEW_VIEWER_TOKEN",
+  "otherprojectid": "sk_OTHER_VIEWER_TOKEN"
 }
 ```
 
@@ -24,13 +36,13 @@ Start with the Solo organisation slug and [working primary domain](/docs/website
 
 | App | Variable | Value or behaviour |
 | --- | --- | --- |
-| Solo | `SANITY_PREVIEW_TOKENS_JSON` | JSON object keyed by project ID. Add the Viewer token under `exampleid` in this example. Preserve other projects. |
+| Solo | `SANITY_PREVIEW_TOKENS_JSON` | Viewer tokens keyed by project ID, as shown above |
 | Solo | `SANITY_STUDIO_URL` | Full Studio URL, normally `https://app.danceengine.co.uk/content` |
-| Core | `SANITY_PREVIEW_ORIGIN_TEMPLATE` | Optional override containing `{organisation}`. Leave unset for normal domain selection. |
+| Core | `SANITY_PREVIEW_ORIGIN_TEMPLATE` | Optional override containing `{organisation}`. Leave unset for normal domain selection. Never set it to a localhost value in production, because it overrides the Edge Config domain. |
 | Both | `SANITY_PROJECTS_JSON` | Fallback slug-to-project mapping if the Edge Config entry is missing or invalid |
 
 Core uses a valid origin override first. Otherwise development uses `http://<org-slug>.localhost:3003` and production uses the first entry in `domains.<org-slug>`. If Presentation opens localhost in production, check the override before reordering domains.
 
-Redeploy each app whose environment changed. In **Core → Content → Site settings**, enter the name and publish the `site-primary` document. Publish a test page, open its public path and confirm an unpublished edit appears only in [Presentation](/docs/websites/content-and-previews).
+Redeploy each app whose environment changed. In **Core → Content → Site settings**, enter the name and publish. This creates the `site-primary` document that pages link to. Publish a test page, open its public path and confirm an unpublished edit appears only in [Presentation](/docs/websites/content-and-previews).
 
 Check the [Core origin resolver](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/lib/sanity/projects.ts) and [Solo project lookup](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/lib/sanity/projects.ts) if the two apps disagree.

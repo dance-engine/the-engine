@@ -20,8 +20,23 @@ Check the organisation's public settings first. [Solo selects the checkout](http
 3. The [order builder](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/order.py) checks the live hosted event, available places and products against DynamoDB. Each ticket needs a unique `ticket_id`, holder, pricing tier and at least one product. The same product can appear on different tickets but only once per ticket. Standard and student tickets can share an order.
 4. The [checkout Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/lambda_checkout.py) reserves one place per ticket and creates one Stripe session. Embedded checkout uses the client secret. Hosted checkout uses the redirect URL. Payment completion triggers [one fulfilment request per ticket](/docs/checkout/ticket-fulfilment).
 
+The Lambda sets Stripe's `receipt_email` to the buyer on every current order. Someone buying only for friends gets a payment receipt while the tickets go to the holders.
+
+## Shop purchases
+
+Organisation items are sold at `/checkout?item=<ksuid>&price=<tier>`, where the tier is `primary`, `secondary` or `tertiary`. The [shop checkout](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/ShopCheckout.tsx) collects the same buyer details, then uses the same `/checkout/start` endpoint. The order builder takes the price from the stored item and refuses one that is not live, is only sold in a pass or has no published Stripe price. Shop items and event tickets cannot share an order.
+
+Shop sales reserve no capacity and are **recorded only in Stripe**. The Stripe receipt is the buyer's only confirmation.
+
+## Configure the Stripe key
+
+Embedded checkout needs `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` in Solo's environment. Use the **platform account's** key in the same mode as the API's secret key, normally `pk_test_` for preview and `pk_live_` for production. Clerk keys also start with `pk_`, so check which one you copied. The value is baked in at build time, so redeploy Solo after changing it.
+
+Embedded checkout does not fall back to the hosted page. An open embedded session already holds places, so starting a hosted session could reserve them twice. Switch deliberately with `checkout_ui_mode`.
+
 ## When checkout fails
 
+- **"Checkout is temporarily unavailable." before payment opens** — check that Solo was built with the [Stripe key](#configure-the-stripe-key).
 - **Invalid price** — the API resolves each product's stored Stripe price from the ticket tier. An eligible student price needs its own secondary Stripe ID. Check [pricing and availability](/docs/processes/pricing-and-availability).
 - **Cannot return from Stripe** — hosted checkout returns to the originating event domain, including aliases. [Return state](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/app/api/stripe/checkout_session/hostedReturn.ts) depends on the original tab's encrypted snapshot and a short-lived, host-only cookie. Check the [expiry response](/docs/checkout/capacity-and-reservations) before starting again.
 - **Discount missing** — if Stripe rejects an applied discount, the Lambda can retry with the promotion code box enabled. Check the final session total.

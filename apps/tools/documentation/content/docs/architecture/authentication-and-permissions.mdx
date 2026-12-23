@@ -18,6 +18,8 @@ For routes using `adminAuthorizer`, the [authorizer](https://github.com/dance-en
 
 ## Read the metadata
 
+Permissions live in the user's Clerk `publicMetadata` and reach the API as `metadata` in the JWT. Super admins edit them in Core's user management.
+
 ```json
 {
   "admin": true,
@@ -26,7 +28,24 @@ For routes using `adminAuthorizer`, the [authorizer](https://github.com/dance-en
 }
 ```
 
-This user can sell for `demo`. Changing `lastOrg` only changes the remembered selection. The legacy `title` and top-level `roles` fields do not grant access here.
+This user can sell for `demo`.
+
+| Field | Meaning |
+| --- | --- |
+| `admin` | Allows access to Core and the admin API. Without it, the account is an ordinary end user. Usually a boolean. A list containing `superadmin` or `*` also grants super admin access. |
+| `lastOrg` | Slug of the last organisation selected. It grants no access. |
+| `organisations` | An object keyed by organisation slug. The key `*` means every organisation. |
+| `organisations.<slug>` | A list of roles for that organisation, from the table below. |
+| `title` | Legacy. A label shown in the admin panel with no effect on access. |
+| `roles` | Legacy, from when a user belonged to a single organisation. The API ignores it. The docs site still checks it for `developer`, which opens the internal pages. |
+
+| Role | What it allows |
+| --- | --- |
+| `epos` | Take in-person payments and manage tills. The EPOS API checks it. |
+| `scanning` | Use the scanner. The scanner app checks it. The API does not. |
+| `superadmin` | Set on `*` for full platform administration. EPOS and the scanner also accept it on a single organisation. |
+
+**Any `*` organisation key makes the user a super admin** in [Core](https://github.com/dance-engine/the-engine/blob/main/apps/core/app/lib/isSuperAdmin.ts) and the [API helper](https://github.com/dance-engine/the-engine/blob/main/functions/_shared/helpers.py), whatever roles it lists. Do not use it to give someone one role everywhere.
 
 [EPOS](/docs/operations/setting-up-epos) combines roles on the slug and wildcard organisation. It accepts `epos`, `superadmin` or `*`. An empty list on the wildcard organisation (`{"*": []}`) also grants super admin access in EPOS. After a role change, obtain a fresh token before retesting.
 
@@ -35,4 +54,4 @@ This user can sell for `demo`. Changing `lastOrg` only changes the remembered se
 - **Service calls** use a separate branch for `SERVICE_BEARER_TOKEN`. The slug must be in `SERVICE_ALLOWED_ORGS` or covered by `*`. Only GET and PUT on `/{organisation}/customers/{ksuid}`, POST on `/{organisation}/customers` and GET on `/{organisation}/settings` are allowed.
 - **Scanner** requests use the staff member's bearer token for API access. The QR token in the request body identifies the ticket separately.
 
-The current authorizer logs request headers, tokens and claims. Treat those logs as sensitive. Share only the route, stage, request ID and redacted diagnostics.
+The authorizer logs its decision and any token error, not headers, tokens or claims. When asking for help, share the route, stage and request ID. Never share a token.

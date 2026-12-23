@@ -6,6 +6,7 @@
     "ticket-scanning-and-admission",
     "email-delivery",
     "media-uploads-and-processing",
-    "customer-management"
+    "customer-management",
+    "survey"
   ]
 }

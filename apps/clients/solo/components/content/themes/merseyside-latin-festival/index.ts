@@ -5,7 +5,7 @@ import SectionGrid from "./SectionGrid";
 import ThreeColumnCalloutSection from "./ThreeColumnCalloutSection";
 
 // Starting point for a new theme. As it stands it changes nothing: anything left out of the theme
-// object falls back to the default theme. See "Themes" in docs/WebsiteSetup.md for the full steps.
+// object falls back to the default theme. See "Website theme development" in the docs app for the full steps.
 //
 // 1. Copy this folder to themes/<name>/ and set `name` below.
 // 2. For each part you want to change, copy that file from themes/default/ into this folder, edit

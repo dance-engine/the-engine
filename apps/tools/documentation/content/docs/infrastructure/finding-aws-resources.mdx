@@ -1,0 +1,25 @@
+---
+title: Finding AWS resources
+description: List Dance Engine resources by tag and check which version each one carries.
+---
+
+Dance Engine stacks tag their resources with `DanceEngineVersion`. Select the intended AWS profile and region, then list the matching ARNs.
+
+```bash
+aws sts get-caller-identity
+aws resourcegroupstaggingapi get-resources \
+  --tag-filters Key=DanceEngineVersion \
+  --query 'ResourceTagMappingList[].ResourceARN' \
+  --output text | tr '\t' '\n' | sort
+```
+
+To see the version beside each ARN, use this query.
+
+```bash
+aws resourcegroupstaggingapi get-resources \
+  --tag-filters Key=DanceEngineVersion \
+  --query "ResourceTagMappingList[].[Tags[?Key=='DanceEngineVersion'].Value | [0], ResourceARN]" \
+  --output table
+```
+
+Results cover one region at a time. A resource missing from the list may be untagged, so check its CloudFormation stack before assuming it is gone.

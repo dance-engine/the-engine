@@ -35,6 +35,17 @@ Stripe sends events to the configured partner bus. Dance Engine publishes intern
 
 **CloudFormation uses a separate check.** Both stages receive `aws.cloudformation` events for `CREATE_COMPLETE` and `DELETE_COMPLETE`. The [completion handler](https://github.com/dance-engine/the-engine/blob/main/functions/privileged/eventbridge/provisioned_organisation/lambda_provisioned_organisation.py) reads the stage from the stack ARN and returns before any DynamoDB lookup if it differs from `STAGE_NAME`.
 
+### Send a test event
+
+To check EventBridge delivery without creating a ticket, publish a harmless event to the default bus. Confirm the AWS account first.
+
+```bash
+aws sts get-caller-identity
+aws events put-events --entries '[{"Source":"dance-engine.test","DetailType":"test.created","Detail":"{\"message\":\"Hello\"}"}]'
+```
+
+Expect `FailedEntryCount: 0`, then look for the event in the `<stage>-<service>-receive-eventbridge` Lambda's logs. The [receiver](https://github.com/dance-engine/the-engine/blob/main/functions/functions/event_bridge/sls.event_bridge.function.yml) matches every source starting with `dance-engine.`, so each deployed stage in the account logs it. This tests the bus only. It does not exercise the fulfilment or email rules.
+
 ## Follow the two queue boundaries
 
 1. **Fulfilment** — `FulfillmentQueueRule` matches either internal detail type above. It sends the full envelope to `<stage>-core-fulfillment`. The [worker](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/create/lambda_create_tickets.py) extracts the organisation and creates the [ticket records](/docs/architecture/ticketing-model).

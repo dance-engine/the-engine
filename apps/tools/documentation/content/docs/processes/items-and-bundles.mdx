@@ -13,18 +13,24 @@ The [Core product screen](https://github.com/dance-engine/the-engine/blob/main/a
 
 | Action | API and persisted effect |
 | --- | --- |
-| Create products | POST to `/items` or `/bundles`. The handlers force draft status and store rows against `EVENT#<id>`. Bundle references must resolve to items on that event. |
+| Create products | POST to `/items` or `/bundles`. The handlers force draft status and store rows against `EVENT#<id>`. Bundle references must resolve to items on that event or [organisation items](#include-organisation-items). |
 | Publish items | `POST /items/publish` sends item IDs. Each draft needs a name and a primary price unless `not_purchaseable` is true. Bundle-only items skip Stripe catalogue creation. |
 | Publish bundles | `POST /bundles/publish` sends bundle IDs. Each draft needs a name and primary price. The handler validates all included items are live before creating Stripe catalogue entries and saving their IDs. |
 | Change a product | The screen can return a live bundle to draft with `PUT /bundles`. Its live-item toggle does not offer that transition. The ordinary `PUT /items` handler accepts draft rows only. |
 
 **After editing a live product**, recheck its status. The item and bundle edit forms also submit POST with the existing KSUID, which saves the record as a draft. Republish the affected products in dependency order.
 
-These handlers write to DynamoDB and call Stripe directly. Check the returned per-product result before looking at fulfilment queues. Organisation-wide items use `/{organisation}/catalogue/items` and an organisation sort key. They cannot satisfy an event bundle's item lookup.
+These handlers write to DynamoDB and call Stripe directly. Check the returned per-product result before looking at fulfilment queues. Organisation-wide items use `/{organisation}/catalogue/items` and an organisation sort key.
+
+## Include organisation items
+
+A pass can include an organisation item, such as a T-shirt or membership, alongside the event's own items. `includes` remains a list of bare KSUIDs. The [shared lookup](https://github.com/dance-engine/the-engine/blob/main/functions/_shared/included_items.py) tries `EVENT#<id>` first, then `ORG#<slug>`. Organisation items must also be live before the bundle can be published or bought.
+
+Event reads return these items in `organisation_items` so Core and Solo can show their names and prices. The field is calculated on each read and never stored. The event checkout sells them only as part of a pass. To sell one alone, use the [shop checkout](/docs/checkout/online-checkout#shop-purchases).
 
 ## When publishing fails
 
-- **Missing or non-live item** — compare the included KSUIDs with the event's current item list. A sold-out item also fails the bundle's live check. The [bundle handler](https://github.com/dance-engine/the-engine/blob/main/functions/functions/bundles/lambda_bundles.py) attempts to return the bundle to draft on validation failure.
+- **Missing or non-live item** — compare the included KSUIDs with the event's current item list and the organisation's items. A sold-out item also fails the bundle's live check. The [bundle handler](https://github.com/dance-engine/the-engine/blob/main/functions/functions/bundles/lambda_bundles.py) attempts to return the bundle to draft on validation failure.
 - **207 partial success** — refresh the catalogue and retry failed IDs only. Check the connected Stripe account and stored price IDs after a Stripe error. Cleanup can fail independently.
 - **`stripe_not_archived` warning** — the [item handler](https://github.com/dance-engine/the-engine/blob/main/functions/functions/items/lambda_items.py) saved the edit but could not retire an old Stripe product. Check the named IDs before saving the draft again.
 

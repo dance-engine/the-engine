@@ -1,0 +1,26 @@
+---
+title: Dance community survey
+description: Configure the survey's submission and results access and trace a missing response.
+---
+
+The survey app keeps drafts in the browser's `localStorage`. Submitting sends the answers to its own server route, which writes them to DynamoDB. It does not use the Dance Engine API.
+
+## Configure the two routes
+
+Submissions and results use separate table variables and IAM roles. A local dashboard can therefore read live results without giving local submissions write access to production.
+
+| Route | Variables | Access |
+| --- | --- | --- |
+| [Submission](https://github.com/dance-engine/the-engine/blob/main/apps/tools/survey/app/api/survey/route.ts) | `DYNAMODB_TABLE_NAME`, `CORE_DYNAMODB_TABLE_NAME`, `AWS_ROLE_ARN` | Writes responses to the survey table and contact details to the core table |
+| [Results](https://github.com/dance-engine/the-engine/blob/main/apps/tools/survey/app/api/survey/results/route.ts) | `SURVEY_RESULTS_DYNAMODB_TABLE_NAME`, `AWS_RESULTS_ROLE_ARN` | Queries survey responses only |
+
+Both also need `AWS_REGION`. The [survey stack](https://github.com/dance-engine/the-engine/blob/main/apps/tools/survey/infra/serverless.resource.yaml) defines the table and both roles, and outputs their names and ARNs. Vercel OIDC supplies short-lived credentials, so do not add persistent AWS access keys.
+
+## Run it locally
+
+Link the survey's Vercel project and pull a development OIDC token. Check which stage each table variable points to, then [start the app](/docs/development/local-development).
+
+## If a response is missing
+
+- **Storage is not configured** — the server log says which table or role variable is missing for that route.
+- **Submission saved but absent from results** — compare `DYNAMODB_TABLE_NAME` with `SURVEY_RESULTS_DYNAMODB_TABLE_NAME`. They can point to different stages. Results are also cached for five minutes and can be served stale while they refresh.

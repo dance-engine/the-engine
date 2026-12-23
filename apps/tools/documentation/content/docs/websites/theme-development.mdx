@@ -5,25 +5,72 @@ description: Add a Solo theme or variant, control who can select it and verify w
 
 Use a website theme for changes to layout or section rendering. For a new colour scheme or logo, start with [branding](/docs/websites/branding).
 
+## How themes fit together
+
+A theme changes how an organisation's website looks without changing its content. Themes live in `apps/clients/solo/components/content/themes/`.
+
+- **`default/`** is the complete theme. It has a component for the header, the page shell and every Sanity section type.
+- **Every other theme is an override.** It contains only the parts it changes. Anything it leaves out falls back to `default/`.
+- **`shared.ts`** holds the data helpers for image URLs, organisation colours and social icons. Keep [data logic there](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/components/content/themes/shared.ts) so every theme shows the same content. Theme components should only decide layout and styling.
+- **`_template/`** is a commented starting point. It isn't registered, so no site can use it.
+
 ## Add a theme
 
 1. In [solo-themes.ts](https://github.com/dance-engine/the-engine/blob/main/packages/utils/src/solo-themes.ts), add the slug, label and access. Public themes are available to every organisation. Private themes list permitted slugs. Super admins can assign any theme.
-2. Under `apps/clients/solo/components/content/themes/`, copy `_template/` to your theme slug and set the same `name` in `index.ts`. Keep only the overrides. See `ruedx` for a header change or `modern-edge` for multiple sections.
+2. Under `apps/clients/solo/components/content/themes/`, copy `_template/` to your theme slug and set the same `name` in `index.ts`. Use lowercase with hyphens. For each part you want to change, copy that file from `default/`, edit the copy and import it under the matching key. Leave out everything else. See `ruedx` for a header change or `modern-edge` for multiple sections.
 3. Import the theme statically in [registry.ts](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/components/content/themes/registry.ts) and register it in the `themes` map. The shared definition controls selection in Core. The registry supplies the actual components to Solo.
-4. Assign the theme in Core or update `solo.themes` in [Edge Config](/docs/websites/domains-and-redirects). This map groups organisation slugs under theme names. Keep each organisation in one group.
+4. Assign the theme in Core or update `solo.themes` in [Edge Config](/docs/websites/domains-and-redirects). This map groups organisation slugs under theme names. Keep each organisation in one group. Organisations that aren't listed use the default theme.
+
+The theme's `index.ts` lists only what it changes.
+
+```ts
+import type { Theme } from "../types";
+import HeroSection from "./HeroSection";
+
+const myTheme = {
+  name: "my-theme",
+  sections: { heroSection: HeroSection },
+} satisfies Theme;
+
+export default myTheme;
+```
+
+This part of the `solo` value assigns it to one organisation.
+
+```json
+{
+  "themes": { "my-theme": ["demo"] }
+}
+```
 
 ![Solo combines the default theme, named theme and selected variant. Unchanged components inherit the preceding implementation.](/diagrams/theme-inheritance.svg)
 
-| Override | Behaviour |
-| --- | --- |
-| `Header` | Omit to inherit. Set `null` to remove the header, including its menu. |
-| `PageShell` | Wraps the page's sections. Use it for layout, background or fonts. |
-| `sections.heroSection` | Replaces just the hero renderer. Use the keys in `default/index.ts` and the matching `SectionProps` type. |
+| Override | Props | Behaviour |
+| --- | --- | --- |
+| `Header` | `HeaderProps`: `{ org, links }` | Omit to inherit. Set `null` to remove the header, including its menu. |
+| `PageShell` | `PageShellProps`: `{ children }` | Wraps every page's sections. Use it for the page background, text colour or fonts. |
+| `sections.<type>` | `SectionProps<"<type>">` | Replaces one Sanity section type, such as `sections.heroSection`. The keys are listed in `default/index.ts`. |
 
 ## Add a variant
 
-For a small variation, declare the variant label on the parent in `solo-themes.ts` and implement the matching key under `variants` in the theme's `index.ts`. It shares the parent's access rules and registry entry. Select it as `<theme>--<variant>`. For example, `default--no-header` sets `Header: null` and retains every default section.
+A variant is a theme with a few parts changed, such as the same theme without its header. It lives in the theme's own folder, so there's no second theme to keep in step.
+
+1. In the theme's `index.ts`, add the variant with only the parts it changes. It takes the same keys as a theme.
+
+```ts
+variants: { "no-header": { Header: null } },
+```
+
+2. List it with a label under the same theme in `solo-themes.ts`. It shares the theme's access rules and registry entry. A variant listed there but missing from the theme is a type error.
+
+```ts
+variants: { "no-header": { label: "No header" } },
+```
+
+3. In Core's theme picker, choose the theme and then the variant. In Edge Config, use the full name `<theme>--<variant>`, such as `default--no-header`.
+
+The variant is merged over its theme, which is merged over `default/`. An organisation can use one variant at a time.
 
 ## Check the result
 
-Open a published content page at `http://<org-slug>.localhost:3003/<slug>`. Check a changed section and one you left alone. An unknown theme falls back to `default`. An unknown variant falls back to its named theme. Check Solo's development warnings if the selection saves in Core but nothing changes on the site.
+Open a published content page at `http://<org-slug>.localhost:3003/<slug>`. Check a changed section and one you left alone. An unknown theme falls back to `default`. An unknown variant falls back to its named theme. In development, a bar above the header shows the active theme and says if the requested one isn't registered. Check it if the selection saves in Core but nothing changes on the site.

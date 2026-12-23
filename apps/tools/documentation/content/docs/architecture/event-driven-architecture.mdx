@@ -1,0 +1,30 @@
+---
+title: Event-driven architecture
+description: Follow Stripe, EPOS and manual ticket requests through EventBridge, SQS and email delivery.
+---
+
+For a missing ticket, follow the **creation request**. For a missing email, start with the **issued ticket**. The two queues carry different payloads and have separate failure paths.
+
+![Online and EPOS payments produce checkout.completed. Manual requests produce ticket.requested. Both reach fulfilment. The resulting ticket notification routes an email job to the email queue.](/diagrams/event-routing.svg)
+
+## Identify the producer
+
+| Entry point | Event passed to fulfilment |
+| --- | --- |
+| [Online checkout](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/sls.checkout.function.yml) | Stripe's `checkout.session.completed` reaches the checkout handler. An event ticket sale produces `checkout.completed` with `source_sale_type = checkout`. |
+| [EPOS](https://github.com/dance-engine/the-engine/blob/main/functions/functions/epos/sls.epos.function.yml) | The Stripe rule filters for `metadata.source = dance-engine-epos`. A successful ticket payment produces `checkout.completed` with `source_sale_type = epos`. |
+| Manual ticket or [CSV import](/docs/operations/ticket-importer) | The tickets API publishes `ticket.requested`. An import submits one request per included ticket. |
+
+Stripe events arrive on the configured partner bus. The internal [routing rules](https://github.com/dance-engine/the-engine/blob/main/functions/serverless.resource.yaml) below use the default bus and match `dance-engine.core.preview` in preview or `dance-engine.core` in production.
+
+## Follow the two queue boundaries
+
+1. **Fulfilment** — `FulfillmentQueueRule` matches either internal detail type above. It sends the full envelope to `<stage>-core-fulfillment`. The [worker](https://github.com/dance-engine/the-engine/blob/main/functions/functions/tickets/create/lambda_create_tickets.py) extracts the organisation and creates the [ticket records](/docs/architecture/ticketing-model).
+2. **Notification** — after creation the worker publishes `ticket.created` with a nested email job. Despite its name, `TicketCreatedEmailQueueRule` matches `detail.data.notifications.email_job.job_type = send_ticket_email` alongside the source. A detail type alone cannot trigger this rule.
+3. **Email** — the rule extracts only `$.detail.data.notifications.email_job` into `<stage>-core-email`. The [email worker](https://github.com/dance-engine/the-engine/blob/main/functions/functions/email/lambda_email.py) expects an email job directly. Check its job ID and recipient against the ticket.
+
+## If processing stops
+
+Both workers report individual failed SQS messages. The creation worker retries exceptions and responses of 500 or above. A validation response of 400 can therefore leave no dead-letter message. The email worker applies its own retryability check.
+
+Each queue has a 120-second visibility timeout, four-day retention and a redrive threshold of five receives. Check the corresponding `-dlq` queue, which retains messages for 14 days. Before redriving anything, reconcile the creation marker, ticket and email job. A stored ticket can exist even if the notification never reached the email queue.

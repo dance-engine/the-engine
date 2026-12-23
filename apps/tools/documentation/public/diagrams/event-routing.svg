@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="482" viewBox="0 0 640 482" role="img">
+  <title>EventBridge and SQS ticket routing</title>
+  <defs>
+    <marker id="arrow" markerWidth="7" markerHeight="7" refX="6" refY="3" orient="auto">
+      <path d="M0 0 6 3 0 6Z" fill="#b6c2de"/>
+    </marker>
+  </defs>
+  <rect width="640" height="482" rx="16" fill="#1e2546"/>
+  <g font-family="system-ui, sans-serif" text-anchor="middle" fill="white">
+    <path d="M166 78V96H270V111" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M474 78V96H370V111" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M320 174V207" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M320 270V303" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <path d="M320 366V399" fill="none" stroke="#b6c2de" stroke-width="2" marker-end="url(#arrow)"/>
+    <g transform="translate(166 18)">
+      <rect x="-139" width="278" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" font-size="18" font-weight="700" fill="#f1f584">Online sale or EPOS</text>
+      <text y="46" font-size="15">checkout.completed</text>
+    </g>
+    <g transform="translate(474 18)">
+      <rect x="-139" width="278" height="60" rx="9" fill="#303a60" stroke="#f1f584"/>
+      <text y="25" font-size="18" font-weight="700" fill="#f1f584">Manual issue or import</text>
+      <text y="46" font-size="15">ticket.requested</text>
+    </g>
+    <g transform="translate(320 114)">
+      <rect x="-185" width="370" height="60" rx="9" fill="#303a60" stroke="#e2e8ff"/>
+      <text y="25" font-size="18" font-weight="700" fill="#e2e8ff">Fulfilment rule</text>
+      <text y="46" font-size="15">Full event to the fulfilment queue</text>
+    </g>
+    <g transform="translate(320 210)">
+      <rect x="-185" width="370" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">Ticket creation worker</text>
+      <text y="46" font-size="15">Writes the ticket and child records</text>
+    </g>
+    <g transform="translate(320 306)">
+      <rect x="-185" width="370" height="60" rx="9" fill="#303a60" stroke="#ff9ed0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#ff9ed0">Email rule</text>
+      <text y="46" font-size="15">Extracts the nested email job</text>
+    </g>
+    <g transform="translate(320 402)">
+      <rect x="-185" width="370" height="60" rx="9" fill="#303a60" stroke="#6fe3d0"/>
+      <text y="25" font-size="18" font-weight="700" fill="#6fe3d0">Email queue and worker</text>
+      <text y="46" font-size="15">Processes the recipient’s ticket email</text>
+    </g>
+    <text x="390" y="294" font-size="15" fill="#ced8ef">ticket.created</text>
+  </g>
+</svg>

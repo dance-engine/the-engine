@@ -1,0 +1,10 @@
+{
+  "pages": [
+    "index",
+    "development",
+    "architecture",
+    "operations",
+    "infrastructure",
+    "api"
+  ]
+}

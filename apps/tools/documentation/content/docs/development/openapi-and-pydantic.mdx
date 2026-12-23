@@ -39,4 +39,4 @@ Docs dev, build and type checks run the last step automatically. They consume th
 - **Grouping metadata missing from JSON** — check the documenter fork in `functions/package.json` and the installed dependency.
 - **Unknown `--split-by-group` or misplaced models** — check `command -v datamodel-codegen`. The [local environment](/docs/development/local-development) installs the Dance Engine fork from the requirements file.
 
-Review the generated diff alongside the YAML. If testing an authenticated operation, the playground uses `/api/playground` and the server-side `DANCE_ENGINE_PREVIEW_API` setting. Supply a short-lived Clerk bearer token only for the test. Keep it out of examples and screenshots.
+Review the generated diff alongside the YAML. If testing an authenticated operation, the playground uses `/api/playground` and the server-side `DANCE_ENGINE_PREVIEW_API` setting. The proxy adds your current Clerk session token automatically for protected operations. Preview checks your [API permissions](/docs/architecture/authentication-and-permissions).

@@ -60,13 +60,13 @@ preview origin for every deployment. Restart the docs server after changing it.
 The server reads this variable at request time. Without it, pages still render
 and the playground returns HTTP 503.
 
-Choose an operation under **API reference**. For protected operations, expand
-**Header** and enter a short-lived preview Clerk session JWT in **X-Preview-Token**.
-The proxy accepts the raw JWT or the full `Bearer <JWT>` value. Replace expired
-tokens manually. Clear the field before copying code samples or sharing your screen.
+Choose an operation under **API reference** and press **Send**. The docs proxy
+uses the signed-in developer's Clerk session for protected operations and sends
+public requests without a token. It never forwards browser cookies to the API.
+
+Preview must trust the Clerk instance used by Docs. Its authorizer checks the
+`ClerkJwtAuthorizer` audience, admin status and organisation access. A developer
+role opens the playground but does not grant extra API permissions.
 
 **Send** runs a real preview request. Writes, emails and payment operations may
-have side effects. The proxy only forwards documented methods and paths to the
-configured origin. It checks the docs developer session, strips browser cookies
-and forwards only the manually entered preview token as an Authorization bearer
-token for protected operations. API Gateway verifies the preview token.
+have side effects.

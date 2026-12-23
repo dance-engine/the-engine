@@ -1,14 +1,16 @@
+import { auth } from '@clerk/nextjs/server';
 import { getViewer } from '@/lib/viewer';
 import spec from '../../../../../../../functions/openapi.json';
 
 const routes = Object.entries(spec.paths).flatMap(([template, operations]) =>
-  Object.entries(operations).map(([method, operation]) => ({
-    method,
-    segments: template.slice(1).split('/'),
-    requiresToken: !('security' in operation && (
-      !operation.security.length || operation.security.some((rule: object) => !Object.keys(rule).length)
-    )),
-  })),
+  Object.entries(operations).map(([method, operation]) => {
+    const security = ('security' in operation ? operation.security : undefined) ?? spec.security ?? [];
+    return {
+      method,
+      segments: template.slice(1).split('/'),
+      requiresToken: security.length > 0 && !security.some((rule: object) => !Object.keys(rule).length),
+    };
+  }),
 );
 
 type Context = { params: Promise<{ path: string[] }> };
@@ -26,8 +28,10 @@ async function forward(request: Request, { params }: Context) {
   const method = request.method.toLowerCase();
   const origin = request.headers.get('origin');
   const url = new URL(request.url);
-  if (request.headers.get('sec-fetch-site') === 'cross-site' ||
-      (origin && (!URL.canParse(origin) || new URL(origin).host !== request.headers.get('host')))) {
+  const site = request.headers.get('sec-fetch-site');
+  if ((site && site !== 'same-origin') ||
+      (origin && (!URL.canParse(origin) || new URL(origin).host !== request.headers.get('host'))) ||
+      (method !== 'get' && !origin && site !== 'same-origin')) {
     return error(403, 'Only same-origin playground requests are allowed.');
   }
 
@@ -40,23 +44,25 @@ async function forward(request: Request, { params }: Context) {
   );
   if (!route) return error(404, 'Unknown API operation or invalid path parameter.');
 
-  const headers = new Headers({ Accept: 'application/json' });
-  if (route.requiresToken) {
-    const token = request.headers.get('x-preview-token')?.replace(/^Bearer\s+/i, '').trim();
-    if (!token || /^Bearer$/i.test(token) || /\s/.test(token)) return error(401, 'Enter a Clerk bearer token for the preview environment.');
-    headers.set('Authorization', `Bearer ${token}`);
-  }
-
   const base = process.env.DANCE_ENGINE_PREVIEW_API;
   if (!base) return error(503, 'The preview API has not been configured.');
-  const body = method === 'get' ? undefined : await request.text();
-  if (body) headers.set('Content-Type', 'application/json');
+  const headers = new Headers({ Accept: 'application/json' });
 
   try {
     const target = new URL(base);
     if (target.protocol !== 'https:') return error(503, 'The preview API requires HTTPS.');
     target.pathname = '/' + path.join('/');
     target.search = url.search;
+    // Use the developer's session only for protected preview operations.
+    if (route.requiresToken) {
+      const { getToken } = await auth();
+      const token = await getToken();
+      if (!token) return error(401, 'Your session expired. Sign in again.');
+      headers.set('Authorization', `Bearer ${token}`);
+    }
+
+    const body = method === 'get' ? undefined : await request.text();
+    if (body) headers.set('Content-Type', 'application/json');
     const response = await fetch(target, {
       method: request.method,
       headers,

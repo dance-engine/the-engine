@@ -15,6 +15,7 @@ import {
   PriceTier,
 } from "./lib/eventPricing";
 import EventTicketCard from "./EventTicketCard";
+import JumpToCartTab from "./JumpToCartTab";
 import PricingCardGrid from "./PricingCardGrid";
 import PricingDotGrid from "./PricingDotGrid";
 import { isPricingTableShown } from "../pricingTable/pricingTable";
@@ -150,6 +151,7 @@ export default function EventTicketOptionsSection({
 
   return (
     <section id="ticket-options" className="p-6">
+      <JumpToCartTab />
       <div className="flex flex-col gap-4 pb-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p
@@ -237,7 +239,7 @@ export default function EventTicketOptionsSection({
           </h3>
           <Link
             href="#checkout"
-            className="text-sm font-semibold text-[var(--brand-primary-on-page)]"
+            className="hidden text-sm font-semibold text-[var(--brand-primary-on-page)] md:inline"
           >
             Jump to cart
           </Link>

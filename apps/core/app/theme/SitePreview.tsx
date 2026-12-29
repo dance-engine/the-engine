@@ -5,6 +5,7 @@ import useClerkSWR from "@dance-engine/utils/clerkSWR";
 import {
   THEME_PREVIEW_EVENT_PARAM,
   THEME_PREVIEW_MESSAGE,
+  THEME_PREVIEW_NAME_PARAM,
   THEME_PREVIEW_PARAM,
   THEME_PREVIEW_READY_MESSAGE,
   encodePalette,
@@ -24,6 +25,7 @@ export default function SitePreview({
   org,
   palette,
   eventPalette,
+  themeName,
   scheme,
   startPath = "/",
   startLabel = "Home",
@@ -33,6 +35,8 @@ export default function SitePreview({
   palette: Palette;
   /** An event's colours, used for the sample event itself; its header keeps `palette`, as on real event pages. */
   eventPalette?: Palette;
+  /** The site theme to show, by its full name. Leave out for the one the site is on. */
+  themeName?: string;
   scheme: "light" | "dark";
   startPath?: string;
   /** The button that goes back to startPath. */
@@ -60,6 +64,7 @@ export default function SitePreview({
     const url = new URL(pagePath, origin);
     url.searchParams.set(THEME_PREVIEW_PARAM, latest.current.encoded);
     if (latest.current.encodedEvent) url.searchParams.set(THEME_PREVIEW_EVENT_PARAM, latest.current.encodedEvent);
+    if (themeName) url.searchParams.set(THEME_PREVIEW_NAME_PARAM, themeName);
     return url.toString();
   };
 
@@ -67,6 +72,15 @@ export default function SitePreview({
     if (origin && !src) setSrc(urlFor(startPath));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [origin]);
+
+  // Another theme is drawn by the server, so the page has to load again: whichever one is showing.
+  const shownTheme = useRef(themeName);
+  useEffect(() => {
+    if (shownTheme.current === themeName) return;
+    shownTheme.current = themeName;
+    if (src) setSrc(`${urlFor(path)}&_=${Date.now()}`);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [themeName]);
 
   const send = () => {
     if (!origin) return;

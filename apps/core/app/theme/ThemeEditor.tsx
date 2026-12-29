@@ -189,6 +189,7 @@ export default function ThemeEditor({
   showInheritanceToggle = false,
   saveMessage,
   siteOrg,
+  siteTheme,
 }: {
   value: ThemeEditorValues;
   onChange: (value: ThemeEditorValues) => void;
@@ -203,6 +204,8 @@ export default function ThemeEditor({
    * event's theme, as the rest of the site doesn't use those colours.
    */
   siteOrg?: string;
+  /** The site theme picked but maybe not saved yet, by its full name, for the preview to show. */
+  siteTheme?: string;
 }) {
   const canPreviewSite = Boolean(siteOrg) && !showInheritanceToggle;
   const [previewTab, setPreviewTab] = useState<"site" | "event">(canPreviewSite ? "site" : "event");
@@ -328,11 +331,18 @@ export default function ThemeEditor({
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
           {siteOrg && previewTab === "site" ? (
-            <SitePreview key="site" org={siteOrg} palette={previewPalette} scheme={previewScheme} />
+            <SitePreview
+              key="site"
+              org={siteOrg}
+              themeName={siteTheme}
+              palette={previewPalette}
+              scheme={previewScheme}
+            />
           ) : siteOrg ? (
             <SitePreview
               key="event"
               org={siteOrg}
+              themeName={siteTheme}
               palette={sitePalette}
               eventPalette={showInheritanceToggle ? previewPalette : undefined}
               scheme={previewScheme}

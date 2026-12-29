@@ -17,7 +17,14 @@ const fullThemeName = (theme: string, variant: string) => joinSoloThemeName({ th
  * (`solo.themes`) as one name, "<theme>--<variant>--event-<layout>", not on the organisation record, so
  * it never touches colours.
  */
-const SiteThemeSwitcher = ({ org }: { org: string }) => {
+const SiteThemeSwitcher = ({
+  org,
+  onPick,
+}: {
+  org: string;
+  /** Called with the full theme name whenever a dropdown changes, before anything is saved. */
+  onPick?: (name: string) => void;
+}) => {
   const endpoint = `/api/solo-config/${org}`;
   const { data, error, isLoading, mutate } = useClerkSWR(endpoint);
   const settings = data as OrgSoloSettings | undefined;
@@ -40,6 +47,14 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
     setSelectedLayout(currentLayout);
     setMessage(null);
   }, [current.theme, currentVariant, currentLayout, org]);
+
+  const pick = (theme: string, variant: string, eventLayout: string) => {
+    setSelectedTheme(theme);
+    setSelectedVariant(variant);
+    setSelectedLayout(eventLayout);
+    setMessage(null);
+    onPick?.(joinSoloThemeName({ theme, variant, eventLayout }));
+  };
 
   const selected = fullThemeName(selectedTheme, selectedVariant);
 
@@ -138,15 +153,13 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
           value={selectedTheme}
           onChange={(event) => {
             const theme = event.target.value;
-            setSelectedTheme(theme);
-            // Keep the chosen variant if the new theme has one of the same name (e.g. "No header").
+            // Keep the chosen variant and event layout if the new theme has ones of the same name (e.g. "No header").
             const next = themes.find((option) => option.name === theme);
-            if (!next?.variants.some((variant) => variant.name === selectedVariant)) setSelectedVariant("");
-            // Likewise the event layout.
-            if (!next?.eventLayouts.some((layout) => layout.name === selectedLayout)) {
-              setSelectedLayout(STANDARD_EVENT_LAYOUT);
-            }
-            setMessage(null);
+            pick(
+              theme,
+              next?.variants.some((variant) => variant.name === selectedVariant) ? selectedVariant : "",
+              next?.eventLayouts.some((layout) => layout.name === selectedLayout) ? selectedLayout : STANDARD_EVENT_LAYOUT,
+            );
           }}
           disabled={loading || isSaving}
           className="w-full rounded-md border border-gray-300 dark:border-slate-600 bg-white dark:bg-dark-background px-3 py-2 text-sm"
@@ -174,10 +187,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
           <select
             id="site-theme-variant"
             value={selectedVariant}
-            onChange={(event) => {
-              setSelectedVariant(event.target.value);
-              setMessage(null);
-            }}
+            onChange={(event) => pick(selectedTheme, event.target.value, selectedLayout)}
             disabled={isSaving}
             className="w-full rounded-md border border-gray-300 dark:border-slate-600 bg-white dark:bg-dark-background px-3 py-2 text-sm"
           >
@@ -204,10 +214,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
           <select
             id="site-event-layout"
             value={selectedLayout}
-            onChange={(event) => {
-              setSelectedLayout(event.target.value);
-              setMessage(null);
-            }}
+            onChange={(event) => pick(selectedTheme, selectedVariant, event.target.value)}
             disabled={isSaving}
             className="w-full rounded-md border border-gray-300 dark:border-slate-600 bg-white dark:bg-dark-background px-3 py-2 text-sm"
           >

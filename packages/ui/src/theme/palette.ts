@@ -263,6 +263,8 @@ export const readableOn = (colour: string, background: string) => {
 export const THEME_PREVIEW_PARAM = "theme-preview";
 /** An event's colours, when its theme is what's being edited: THEME_PREVIEW_PARAM is then the org's saved ones. */
 export const THEME_PREVIEW_EVENT_PARAM = "theme-preview-event";
+/** The site theme being tried out, by its full name (see solo-themes.ts), in place of the org's saved one. */
+export const THEME_PREVIEW_NAME_PARAM = "theme-preview-name";
 export const THEME_PREVIEW_MESSAGE = "dance-engine:theme-preview";
 export const THEME_PREVIEW_READY_MESSAGE = "dance-engine:theme-preview-ready";
 export type ThemePreviewScheme = "system" | "light" | "dark";

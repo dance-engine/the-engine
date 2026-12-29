@@ -19,8 +19,14 @@ export async function middleware(request: NextRequest) {
     ? hostname.match(/^(?:www\.)?([a-z0-9]+(?:-[a-z0-9]+)*)\.localhost$/)?.[1]
     : null;
   const org = localOrganisation || edgeDomainToOrgMap?.[hostname] || 'default-org';
+  // The core theme editor's preview: the colours being edited, and the theme if another one is being tried out.
+  const themePreview = request.nextUrl.searchParams.get('theme-preview');
+  const isThemePreview = Boolean(themePreview && themePreview.length <= 2000);
+  const previewName = isThemePreview ? request.nextUrl.searchParams.get('theme-preview-name') : null;
+  const previewTheme = previewName && /^[a-z0-9-]{1,200}$/.test(previewName) ? previewName : null;
+
   // The org's theme, any variant and its event layout are stored as one name.
-  const { eventLayout, ...themeAndVariant } = splitSoloThemeName(edgeOrgToThemeMap?.[org] || 'default');
+  const { eventLayout, ...themeAndVariant } = splitSoloThemeName(previewTheme || edgeOrgToThemeMap?.[org] || 'default');
   const theme = joinSoloThemeName(themeAndVariant);
 
   // Redirect at the edge before route rendering to avoid first-paint flashes.
@@ -76,11 +82,10 @@ export async function middleware(request: NextRequest) {
   headers.delete('x-site-preview');
   if (request.nextUrl.searchParams.has('preview')) headers.set('x-site-preview', '1');
 
-  // The core theme editor's preview: the colours being edited, for withThemePreview (lib/themePreview.ts).
+  // The colours being edited in core, for withThemePreview (lib/themePreview.ts).
   // Always overwritten, so a visitor can't send the header themselves. Previews aren't for search engines.
   headers.delete('x-theme-preview');
-  const themePreview = request.nextUrl.searchParams.get('theme-preview');
-  if (themePreview && themePreview.length <= 2000) {
+  if (themePreview && isThemePreview) {
     headers.set('x-theme-preview', themePreview);
     const response = NextResponse.next({ request: { headers } });
     response.headers.set('X-Robots-Tag', 'noindex');

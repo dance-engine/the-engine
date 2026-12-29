@@ -7,6 +7,7 @@ import {
   PALETTE_VERSION,
   THEME_PREVIEW_EVENT_PARAM,
   THEME_PREVIEW_MESSAGE,
+  THEME_PREVIEW_NAME_PARAM,
   THEME_PREVIEW_PARAM,
   THEME_PREVIEW_READY_MESSAGE,
   decodePalette,
@@ -55,7 +56,8 @@ const previewCss = (palette: Palette, eventPalette: Palette | null) => {
  * - a message from the editor ({ type: THEME_PREVIEW_MESSAGE, palette, scheme }) restyles the page straight
  *   away (previewCss, in a <style> in <head>), forces light or dark mode, and swaps the URL's parameter for
  *   the new colours without reloading
- * - same-site links get the parameter added, so every page opened renders with the previewed colours
+ * - same-site links get the parameter added, so every page opened renders with the previewed colours (and
+ *   theme, if another one is being tried out)
  * - after each navigation it tells the editor which page is showing (THEME_PREVIEW_READY_MESSAGE)
  * Only messages from the window that framed this page are listened to, and only palette colours are taken.
  */
@@ -92,6 +94,8 @@ export default function ThemePreviewBridge() {
       if (url.searchParams.get(THEME_PREVIEW_PARAM) === preview) return;
 
       url.searchParams.set(THEME_PREVIEW_PARAM, preview);
+      const themeName = new URLSearchParams(window.location.search).get(THEME_PREVIEW_NAME_PARAM);
+      if (themeName) url.searchParams.set(THEME_PREVIEW_NAME_PARAM, themeName);
       event.preventDefault();
       event.stopPropagation();
       router.push(`${url.pathname}${url.search}${url.hash}`);

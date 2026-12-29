@@ -14,6 +14,7 @@
     "./EventPreview": "./src/event/EventPreview.tsx",
     "./EventSuccess": "./src/event/EventSuccess.tsx",
     "./event/EventHeroBanner": "./src/event/EventHeroBanner.tsx",
+    "./event/eventPage": "./src/event/eventPage.ts",
     "./event/lib/organisationTheme": "./src/event/lib/organisationTheme.ts",
     "./theme/palette": "./src/theme/palette.ts",
     "./pricingTable": "./src/pricingTable/pricingTable.ts",

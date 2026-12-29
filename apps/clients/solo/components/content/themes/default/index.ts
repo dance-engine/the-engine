@@ -2,6 +2,15 @@ import type { DefaultTheme } from "../types";
 import CallToActionSection from "./CallToActionSection";
 import CountdownSection from "./CountdownSection";
 import EmbedSection from "./EmbedSection";
+import About from "./event/About";
+import Concluded from "./event/Concluded";
+import ExternalTickets from "./event/ExternalTickets";
+import Facts from "./event/Facts";
+import EventHero from "./event/Hero";
+import PreviousEvent from "./event/PreviousEvent";
+import StandardLayout from "./event/StandardLayout";
+import Tickets from "./event/Tickets";
+import Venue from "./event/Venue";
 import EventListSection from "./EventListSection";
 import FaqSection from "./FaqSection";
 import Header from "./Header";
@@ -44,6 +53,21 @@ const defaultTheme = {
     itemPurchaseSection: ItemPurchaseSection,
     embedSection: EmbedSection,
     countdownSection: CountdownSection,
+  },
+
+  // The event page (/events/<ksuid>): its parts, and the ways of laying them out that every theme can use.
+  eventSections: {
+    Hero: EventHero,
+    Facts,
+    Tickets,
+    ExternalTickets,
+    Concluded,
+    PreviousEvent,
+    About,
+    Venue,
+  },
+  eventLayouts: {
+    standard: { PageLayout: StandardLayout },
   },
 
   // Sub-themes, chosen in Edge Config as "default--<variant>". Each must also be listed in solo-themes.ts.

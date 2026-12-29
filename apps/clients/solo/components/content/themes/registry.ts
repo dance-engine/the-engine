@@ -9,7 +9,8 @@ import {
   type SoloThemeName,
   type SoloThemeVariantName,
 } from "@dance-engine/utils/solo-themes";
-import type { ResolvedTheme, Theme, ThemeVariant } from "./types";
+import type { EventPageComponents } from "@dance-engine/ui/event/eventPage";
+import { STANDARD_EVENT_LAYOUT, type ResolvedTheme, type Theme, type ThemeVariant } from "./types";
 
 // A theme must implement exactly the variants solo-themes.ts lists for it,
 // so a variant listed there but missing from the theme is a type error.
@@ -76,5 +77,18 @@ export function resolveTheme(name: string | null | undefined): ResolvedTheme {
     Header: firstDefined(variant?.Header, theme.Header, defaultTheme.Header) ?? null,
     PageShell: variant?.PageShell || theme.PageShell || defaultTheme.PageShell,
     sections: { ...defaultTheme.sections, ...theme.sections, ...variant?.sections },
+    eventSections: { ...defaultTheme.eventSections, ...theme.eventSections, ...variant?.eventSections },
+    eventLayouts: { ...defaultTheme.eventLayouts, ...theme.eventLayouts, ...variant?.eventLayouts },
   };
+}
+
+/**
+ * What an event page is drawn with: the theme's event sections, with the layout's own over them.
+ * An unknown layout (e.g. one belonging to the theme the org was on before) uses the standard one.
+ */
+export function resolveEventPage(theme: ResolvedTheme, layoutName?: string | null): EventPageComponents {
+  const layout = layoutName && hasOwn(theme.eventLayouts, layoutName)
+    ? theme.eventLayouts[layoutName]
+    : theme.eventLayouts[STANDARD_EVENT_LAYOUT];
+  return { ...theme.eventSections, ...layout.sections, PageLayout: layout.PageLayout };
 }

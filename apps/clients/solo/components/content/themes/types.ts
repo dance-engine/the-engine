@@ -1,5 +1,6 @@
 import type { ComponentType, ReactNode } from "react";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
+import type { EventPageComponents, EventSections } from "@dance-engine/ui/event/eventPage";
 import type { NavigationLink } from "@/components/header/TopLevelNavigation";
 import type { PageSection } from "@/lib/sanity/content";
 import type { SanityProjectConfig } from "@/lib/sanity/projects";
@@ -31,6 +32,19 @@ export type PageShellProps = { children: ReactNode };
 /** Site header. Data (org, navigation links) is loaded by components/header/Header.tsx. */
 export type HeaderProps = { org: OrganisationType; links: NavigationLink[] };
 
+/**
+ * A way of laying out event pages. PageLayout places the sections; `sections` replaces some of them for this
+ * layout only. Every component here and in `eventSections` needs its own "use client" file: the event page is
+ * drawn in the browser, and only client components can be handed to it.
+ */
+export type EventLayout = {
+  PageLayout: EventPageComponents["PageLayout"];
+  sections?: Partial<EventSections>;
+};
+
+/** The event layout used when none is chosen, or the chosen one doesn't exist. Every theme has it, from default. */
+export const STANDARD_EVENT_LAYOUT = "standard";
+
 /** A complete theme. Only the default theme is written this way. */
 export type ResolvedTheme = {
   /** The full name, including the variant if one was applied ("<theme>--<variant>"). */
@@ -39,6 +53,9 @@ export type ResolvedTheme = {
   Header: ComponentType<HeaderProps> | null;
   PageShell: ComponentType<PageShellProps>;
   sections: SectionComponents;
+  eventSections: EventSections;
+  /** The default theme's event layouts plus the theme's own, keyed by name. */
+  eventLayouts: Record<string, EventLayout> & Record<typeof STANDARD_EVENT_LAYOUT, EventLayout>;
 };
 
 /** The parts a theme or a variant can change. Leave a part out to keep what's underneath. */
@@ -47,6 +64,10 @@ export type ThemeParts = {
   Header?: ComponentType<HeaderProps> | null;
   PageShell?: ComponentType<PageShellProps>;
   sections?: Partial<SectionComponents>;
+  /** Parts of the event page, changed in every event layout (unless the layout has its own). */
+  eventSections?: Partial<EventSections>;
+  /** Event layouts to add. One named the same as a layout underneath replaces it. */
+  eventLayouts?: Record<string, EventLayout>;
 };
 
 /** A sub-theme: changes on top of its theme, chosen in Edge Config as "<theme>--<variant>". */

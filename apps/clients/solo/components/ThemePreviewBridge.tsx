@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { buildOrganisationTheme } from "@dance-engine/ui/event/lib/organisationTheme";
 import {
   PALETTE_VERSION,
+  THEME_PREVIEW_EVENT_PARAM,
   THEME_PREVIEW_MESSAGE,
   THEME_PREVIEW_PARAM,
   THEME_PREVIEW_READY_MESSAGE,
@@ -14,21 +15,25 @@ import {
   type ThemeFields,
 } from "@dance-engine/ui/theme/palette";
 import { ORG_COLOURS_CLASS, themeColourCss } from "@/lib/orgColourCss";
+import { SAMPLE_EVENT_KSUID } from "@/lib/sampleEvent";
 
 const LIVE_STYLE_ID = "theme-preview-live";
 const EVENT_STYLE_SELECTOR = "style[data-theme-preview-event]";
 
 const currentPreview = () => new URLSearchParams(window.location.search).get(THEME_PREVIEW_PARAM);
+const currentEventPreview = () => new URLSearchParams(window.location.search).get(THEME_PREVIEW_EVENT_PARAM);
+const onSampleEvent = () => window.location.pathname === `/events/${SAMPLE_EVENT_KSUID}`;
 
 /**
  * The previewed colours as CSS laid over the page's own, so a change shows the moment it's picked:
  * - the org colour variables on every org-colours element (page content and header), every variable declared
  *   in both schemes, so one just cleared goes back to the theme's fallback
  * - on an event page, its event theme rebuilt over the previewed org colours (the event's own colours still win)
+ *   or, on the sample event, the event colours being edited (eventPalette, complete in itself)
  * Selectors are doubled (.org-colours.org-colours, :root:root) to outrank the server's CSS wherever this style
  * sits in the document.
  */
-const previewCss = (palette: Palette) => {
+const previewCss = (palette: Palette, eventPalette: Palette | null) => {
   const theme: ThemeFields = { ...palette, palette_version: PALETTE_VERSION };
   const parts = [themeColourCss(theme, `.${ORG_COLOURS_CLASS}.${ORG_COLOURS_CLASS}`, { complete: true })];
 
@@ -36,7 +41,8 @@ const previewCss = (palette: Palette) => {
   if (eventStyle) {
     try {
       const eventTheme = JSON.parse(eventStyle.dataset.themePreviewEvent || "{}") as ThemeFields;
-      parts.push(buildOrganisationTheme(mergePalettes(theme, eventTheme)).cssText.replaceAll(":root", ":root:root"));
+      const eventColours = eventPalette && onSampleEvent() ? eventPalette : mergePalettes(theme, eventTheme);
+      parts.push(buildOrganisationTheme(eventColours).cssText.replaceAll(":root", ":root:root"));
     } catch {
       // Not valid JSON: leave the event page's own colours.
     }
@@ -57,6 +63,7 @@ export default function ThemePreviewBridge() {
   const router = useRouter();
   const pathname = usePathname();
   const palette = useRef<Palette | null>(null);
+  const eventPalette = useRef<Palette | null>(null);
   const appliedEventTheme = useRef<string | null>(null);
 
   const apply = () => {
@@ -69,7 +76,7 @@ export default function ThemePreviewBridge() {
     }
     appliedEventTheme.current =
       document.querySelector<HTMLStyleElement>(EVENT_STYLE_SELECTOR)?.dataset.themePreviewEvent ?? null;
-    style.textContent = previewCss(palette.current);
+    style.textContent = previewCss(palette.current, eventPalette.current);
   };
 
   useEffect(() => {
@@ -92,7 +99,7 @@ export default function ThemePreviewBridge() {
 
     const onMessage = (event: MessageEvent) => {
       if (window.parent === window || event.source !== window.parent) return;
-      const data = event.data as { type?: string; palette?: unknown; scheme?: unknown } | null;
+      const data = event.data as { type?: string; palette?: unknown; eventPalette?: unknown; scheme?: unknown } | null;
       if (data?.type !== THEME_PREVIEW_MESSAGE) return;
 
       const root = document.documentElement;
@@ -102,13 +109,18 @@ export default function ThemePreviewBridge() {
       const next = typeof data.palette === "string" ? decodePalette(data.palette) : null;
       if (!next) return;
       palette.current = next;
+      const nextEvent = typeof data.eventPalette === "string" ? data.eventPalette : null;
+      eventPalette.current = decodePalette(nextEvent);
       apply();
 
       // Keep the address in step, so links (and a reload) carry the new colours. Next keeps its router in
       // step with replaceState without fetching the page again.
-      if (data.palette !== currentPreview()) {
+      const eventParam = onSampleEvent() ? nextEvent : null;
+      if (data.palette !== currentPreview() || eventParam !== currentEventPreview()) {
         const url = new URL(window.location.href);
         url.searchParams.set(THEME_PREVIEW_PARAM, data.palette as string);
+        if (eventParam) url.searchParams.set(THEME_PREVIEW_EVENT_PARAM, eventParam);
+        else url.searchParams.delete(THEME_PREVIEW_EVENT_PARAM);
         window.history.replaceState(window.history.state, "", url);
       }
     };
@@ -140,6 +152,12 @@ export default function ThemePreviewBridge() {
   }, [router]);
 
   useEffect(() => {
+    // The server renders the org's colours but not the event's, so without the editor (opened in a new tab)
+    // those come from the address.
+    if (!palette.current && currentEventPreview()) {
+      palette.current = decodePalette(currentPreview());
+      eventPalette.current = decodePalette(currentEventPreview());
+    }
     apply();
     if (window.parent !== window) {
       window.parent.postMessage({ type: THEME_PREVIEW_READY_MESSAGE, path: pathname }, "*");

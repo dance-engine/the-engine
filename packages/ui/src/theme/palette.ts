@@ -261,6 +261,8 @@ export const readableOn = (colour: string, background: string) => {
 // and by postMessage when they change. Only palette colours are carried: nothing else of the theme (no CSS).
 
 export const THEME_PREVIEW_PARAM = "theme-preview";
+/** An event's colours, when its theme is what's being edited: THEME_PREVIEW_PARAM is then the org's saved ones. */
+export const THEME_PREVIEW_EVENT_PARAM = "theme-preview-event";
 export const THEME_PREVIEW_MESSAGE = "dance-engine:theme-preview";
 export const THEME_PREVIEW_READY_MESSAGE = "dance-engine:theme-preview-ready";
 export type ThemePreviewScheme = "system" | "light" | "dark";

@@ -1,6 +1,6 @@
 "use client";
 
-// The checkout from before checkout_version 2026-12-18: main's EventTicketing, unchanged except for its imports and the options section's checkout slot, now named selectionPanel.
+// The checkout from before checkout_version 2026-12-18: main's EventTicketing, unchanged except for its imports and the options section's checkout slot, now named selectionPanel, and the tabbed option.
 // Shown to organisations whose checkout_version isn't CHECKOUT_VERSION (see EventTicketing). Delete with
 // legacy_checkout.py once every organisation is on 2026-12-18.
 
@@ -57,6 +57,7 @@ function EventTicketingContent({
   salesDisabled = false,
   discountCode,
   discount,
+  tabbed,
 }: {
   event: EventModelType;
   org: OrganisationType;
@@ -65,6 +66,7 @@ function EventTicketingContent({
   salesDisabled?: boolean;
   discountCode?: string;
   discount?: DiscountPreview;
+  tabbed?: boolean;
 }) {
   const { selected, included, requested, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier } = usePassSelectorActions();
@@ -167,6 +169,7 @@ function EventTicketingContent({
         }
         discount={discount}
         selectionPanel={passOnly ? checkout(true) : undefined}
+        tabbed={tabbed}
       />
 
       {passOnly ? null : checkout(false)}
@@ -182,6 +185,7 @@ export default function EventTicketingLegacy({
   salesDisabled = false,
   discountCode,
   discount,
+  tabbed,
 }: {
   event: EventModelType;
   org: OrganisationType;
@@ -192,6 +196,7 @@ export default function EventTicketingLegacy({
   /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
   discountCode?: string;
   discount?: DiscountPreview;
+  tabbed?: boolean;
 }) {
   return (
     <PassSelectorProvider event={event} org={org}>
@@ -203,6 +208,7 @@ export default function EventTicketingLegacy({
         salesDisabled={salesDisabled}
         discountCode={discountCode}
         discount={discount}
+        tabbed={tabbed}
       />
     </PassSelectorProvider>
   );

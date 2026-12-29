@@ -30,6 +30,7 @@ function EventTicketingContent({
   salesDisabled = false,
   discountCode,
   discount,
+  tabbed,
 }: {
   event: EventModelType;
   eventKsuid?: string;
@@ -37,6 +38,7 @@ function EventTicketingContent({
   salesDisabled?: boolean;
   discountCode?: string;
   discount?: DiscountPreview;
+  tabbed?: boolean;
 }) {
   const { selected, included, requested, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier, setSelection } = usePassSelectorActions();
@@ -96,6 +98,7 @@ function EventTicketingContent({
         onTogglePricingTier={() => setPricingTier(pricingTier === "student" ? "standard" : "student")}
         discount={discount}
         selectionPanel={selectionPanel}
+        tabbed={tabbed}
       />
       )}
     </EventCartSummary>
@@ -113,6 +116,8 @@ type EventTicketingProps = {
   /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
   discountCode?: string;
   discount?: DiscountPreview;
+  /** Show passes and individual tickets one at a time, with buttons to switch, when the event sells both. */
+  tabbed?: boolean;
 };
 
 /** The organisation's checkout: the cart and checkout pages if its checkout_version is current, otherwise the one before. */
@@ -128,6 +133,7 @@ function EventTicketingCart({
   salesDisabled = false,
   discountCode,
   discount,
+  tabbed,
 }: EventTicketingProps) {
   return (
     <TicketCartBoundary>
@@ -139,6 +145,7 @@ function EventTicketingCart({
           salesDisabled={salesDisabled}
           discountCode={discountCode}
           discount={discount}
+          tabbed={tabbed}
         />
       </PassSelectorProvider>
     </TicketCartBoundary>

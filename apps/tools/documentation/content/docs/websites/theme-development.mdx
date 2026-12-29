@@ -55,7 +55,7 @@ This part of the `solo` value assigns it to one organisation.
 
 ## Change the event page
 
-An event page (`/events/<ksuid>`) is made of sections, such as the hero, tickets and venue, placed by an event layout. The `standard` layout is in `default/event/` and every theme has it.
+An event page (`/events/<ksuid>`) is made of sections, such as the hero, tickets and venue, placed by an event layout. The default theme's layouts are in `default/event/` and every theme has them: `standard`, and `tabbed-selector`, which puts passes and individual tickets behind a switch.
 
 - To restyle a section, add it to the theme's `eventSections`.
 - To arrange the page differently, add a layout to `eventLayouts`. Its `PageLayout` receives the finished sections and places them. Its own `sections` override the theme's for that layout only.

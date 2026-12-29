@@ -1,0 +1,89 @@
+// @vitest-environment happy-dom
+import { act, type ComponentProps } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import type { BundleTypeExtended, ItemType } from "@dance-engine/schemas/bundle";
+import type { EventModelType } from "@dance-engine/schemas/events";
+import EventTicketOptionsSection from "./EventTicketOptionsSection";
+
+const item = { ksuid: "i1", name: "Saturday Party", primary_price: 1000, status: "live", column: "sat", row: "party" } as ItemType;
+const passOnlyItem = { ...item, primary_price: undefined, status: "bundle_only" } as unknown as ItemType;
+const pass = { ksuid: "b1", name: "Full Pass", includes: ["i1"], primary_price: 900, status: "live" } as BundleTypeExtended;
+const table = {
+  enabled: true,
+  columns: [{ key: "sat", title: "Saturday" }],
+  rows: [{ key: "party", title: "Party" }],
+} as EventModelType["pricing_table"];
+
+let container: HTMLDivElement;
+let root: ReturnType<typeof createRoot>;
+
+beforeEach(() => {
+  vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+  vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} });
+  container = document.createElement("div");
+  root = createRoot(container);
+});
+
+afterEach(() => {
+  act(() => root.unmount());
+  vi.unstubAllGlobals();
+});
+
+const render = (props: Partial<ComponentProps<typeof EventTicketOptionsSection>> = {}, pricing_table: EventModelType["pricing_table"] | null = table) => {
+  const items = props.items ?? [item];
+  const event = { ksuid: "e1", name: "Event", items: { i1: items[0] }, pricing_table } as unknown as EventModelType;
+  act(() =>
+    root.render(
+      <EventTicketOptionsSection
+        event={event}
+        orderedBundles={[pass]}
+        items={items}
+        selectedBundleIds={new Set()}
+        selectedItemIds={new Set()}
+        includedItemIds={new Set()}
+        pricingTier="standard"
+        onToggleBundle={() => {}}
+        onToggleItem={() => {}}
+        onTogglePricingTier={() => {}}
+        selectionPanel={<div data-panel />}
+        tabbed
+        {...props}
+      />,
+    ),
+  );
+};
+
+const headings = () => [...container.querySelectorAll("h3")].map((heading) => heading.textContent);
+const tabs = () => [...container.querySelectorAll<HTMLButtonElement>('[role="group"][aria-label="Ways to choose tickets"] button')];
+const panels = () => container.querySelectorAll("[data-panel]").length;
+
+it.each([
+  ["a pricing table", [item], table, "Build by session", "Pass Selector"],
+  ["a table of pass-only items", [passOnlyItem], table, "Build by session", "Pass Selector"],
+  ["single items and no table", [item], null, "Individual tickets", "Single items"],
+])("switches between passes and %s", (_name, items, pricingTable, label, heading) => {
+  render({ items }, pricingTable);
+  expect(tabs().map((tab) => tab.textContent)).toEqual(["Choose a pass", label]);
+  expect(headings()).toContain("Bundles");
+  expect(headings()).not.toContain(heading);
+  expect(panels()).toBe(1);
+
+  act(() => tabs()[1]!.click());
+  expect(tabs().map((tab) => tab.getAttribute("aria-pressed"))).toEqual(["false", "true"]);
+  expect(headings()).toContain(heading);
+  expect(headings()).not.toContain("Bundles");
+  expect(panels()).toBe(1);
+});
+
+it("has no switch when there are no passes", () => {
+  render({ orderedBundles: [] });
+  expect(tabs()).toEqual([]);
+  expect(headings()).toEqual(["Tickets"]);
+});
+
+it("shows both at once when it isn't tabbed", () => {
+  render({ tabbed: false });
+  expect(tabs()).toEqual([]);
+  expect(headings()).toEqual(expect.arrayContaining(["Bundles", "Pass Selector"]));
+});

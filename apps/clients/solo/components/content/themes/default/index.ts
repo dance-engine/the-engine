@@ -9,6 +9,7 @@ import Facts from "./event/Facts";
 import EventHero from "./event/Hero";
 import PreviousEvent from "./event/PreviousEvent";
 import StandardLayout from "./event/StandardLayout";
+import TabbedTickets from "./event/TabbedTickets";
 import Tickets from "./event/Tickets";
 import Venue from "./event/Venue";
 import EventListSection from "./EventListSection";
@@ -69,6 +70,8 @@ const defaultTheme = {
   },
   eventLayouts: {
     standard: { PageLayout: StandardLayout },
+    // The standard page, with passes and individual tickets behind a switch instead of one after the other.
+    "tabbed-selector": { PageLayout: StandardLayout, sections: { Tickets: TabbedTickets } },
   },
 
   // Sub-themes, chosen in Edge Config as "default--<variant>". Each must also be listed in solo-themes.ts.

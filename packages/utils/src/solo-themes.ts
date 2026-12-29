@@ -67,6 +67,7 @@ export const soloThemes = {
     },
     eventLayouts: {
       [STANDARD_EVENT_LAYOUT]: { label: "Standard" },
+      "tabbed-selector": { label: "Tabbed selector" },
     },
   },
   "modern-edge": { name: "modern-edge", label: "Modern Edge", access: PUBLIC },

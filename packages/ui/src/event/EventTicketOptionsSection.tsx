@@ -36,6 +36,7 @@ export default function EventTicketOptionsSection({
   discount,
   selectionPanel,
   tabbed = false,
+  summaryBeside = false,
 }: {
   event: EventModelType;
   orderedBundles: BundleTypeExtended[];
@@ -56,6 +57,8 @@ export default function EventTicketOptionsSection({
   selectionPanel?: ReactNode;
   /** Show passes and individual tickets one at a time, with buttons to switch, when the event sells both. */
   tabbed?: boolean;
+  /** On wide screens, one pass per row with the selection panel beside the tickets, kept in view. */
+  summaryBeside?: boolean;
 }) {
   /**
    * `fullValue` is what the card would cost without any saving: for a bundle,
@@ -87,10 +90,10 @@ export default function EventTicketOptionsSection({
   const showTabs = tabbed && orderedBundles.length > 0 && (Boolean(pricingTable) || singleItems.length > 0);
   const showPasses = !showTabs || tab === "passes";
   const showItems = !showTabs || tab === "items";
-  const sideBySide = passOnly && !showTabs;
-  // Behind a tab the table has the full width to itself, so there's room for cards that name and price each item.
+  const sideBySide = passOnly && !showTabs && !summaryBeside;
+  // Anywhere but beside the passes, the table has room for cards that name and price each item.
   const PricingGrid = sideBySide ? PricingDotGrid : PricingCardGrid;
-  // The column beside the passes (dot grid and order summary) stays in view as the passes scroll by.
+  // The column beside the passes (dot grid and order summary, or just the summary) stays in view as they scroll by.
   const besidePasses = useRef<HTMLDivElement>(null);
   const besidePassesTop = useStickyTop(besidePasses);
   // Beside the dot grid, passes run from the dearest down (by the price shown); a highlighted pass stays first.
@@ -219,6 +222,7 @@ export default function EventTicketOptionsSection({
         </div>
       ) : null}
 
+      <div className={summaryBeside ? "grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start" : undefined}>
       <div
         className={sideBySide ? "mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_min-content] lg:items-start" : undefined}
       >
@@ -243,9 +247,11 @@ export default function EventTicketOptionsSection({
           className={`grid gap-5 ${
             sideBySide
               ? "md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
-              : highlightBundleKsuid
-                ? "lg:grid-cols-2"
-                : "md:grid-cols-2 xl:grid-cols-3"
+              : summaryBeside
+                ? ""
+                : highlightBundleKsuid
+                  ? "lg:grid-cols-2"
+                  : "md:grid-cols-2 xl:grid-cols-3"
           }`}
         >
           {bundleFallbackAsCards
@@ -294,7 +300,7 @@ export default function EventTicketOptionsSection({
                     onFocus={() => setPreviewBundleKsuid(bundle.ksuid)}
                     onBlur={() => setPreviewBundleKsuid(null)}
                     className={`flex flex-col gap-3 ${
-                      bundle.ksuid === highlightBundleKsuid
+                      bundle.ksuid === highlightBundleKsuid && !summaryBeside
                         ? sideBySide
                           ? "md:col-span-2 lg:col-span-1 xl:col-span-2"
                           : "md:col-span-2 lg:col-span-2"
@@ -394,13 +400,22 @@ export default function EventTicketOptionsSection({
             Prefer to build your own? Add individual items below.
           </p>
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className={`mt-6 grid gap-5 md:grid-cols-2 ${summaryBeside ? "" : "xl:grid-cols-3"}`}>
             {singleItems.map(singleItemCard)}
           </div>
         </div>
       ) : null}
       </div>
-      {!sideBySide && selectionPanel ? <div className="mt-8">{selectionPanel}</div> : null}
+      {!sideBySide && selectionPanel ? (
+        <div
+          ref={summaryBeside ? besidePasses : undefined}
+          className={summaryBeside ? "mt-8 min-w-0 lg:sticky" : "mt-8"}
+          style={summaryBeside ? { top: besidePassesTop } : undefined}
+        >
+          {selectionPanel}
+        </div>
+      ) : null}
+      </div>
     </section>
   );
 }

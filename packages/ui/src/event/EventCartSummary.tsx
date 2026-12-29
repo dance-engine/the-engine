@@ -48,6 +48,7 @@ export default function EventCartSummary({
   salesDisabled,
   discountCode,
   discount,
+  besideTickets = false,
 }: {
   /** The ticket options, given the selection panel to place under the pass selector. */
   children: (selectionPanel: ReactNode) => ReactNode;
@@ -59,6 +60,8 @@ export default function EventCartSummary({
   salesDisabled: boolean;
   discountCode?: string;
   discount?: DiscountPreview;
+  /** Give the cart to the ticket options along with the selection, to place beside the tickets. */
+  besideTickets?: boolean;
 }) {
   const cart = useTicketCart();
   const [quantity, setQuantity] = useState(1);
@@ -170,123 +173,139 @@ export default function EventCartSummary({
     </div>
   );
 
-  return (
-    <>
-      <div className="space-y-4">
-        {children(selectionPanel)}
-      </div>
-      <section
-        id="checkout"
-        className={process.env.NODE_ENV === "development" ? "mt-6 scroll-mt-24" : "mt-6 scroll-mt-6"}
-      >
-        {!count && notice && (
-          <div className="rounded-xl p-4 sm:p-6 [&>div]:pb-0" style={cardStyle}>
-            {noticeRow}
+  // Laid out by its own width too, as it can be in the column beside the tickets.
+  const cartSection = (
+    <section
+      id="checkout"
+      className={`@container ${besideTickets ? "" : "mt-6"} ${process.env.NODE_ENV === "development" ? "scroll-mt-24" : "scroll-mt-6"}`}
+    >
+      {besideTickets && !count && !notice && !pending && (
+        <div className="rounded-xl p-4" style={cardStyle}>
+          <h2 className="text-xl font-bold">Your order</h2>
+          <p className="mt-2 text-sm">Pick a pass or ticket to start your order.</p>
+        </div>
+      )}
+      {!count && notice && (
+        <div className="rounded-xl p-4 @xl:p-6 [&>div]:pb-0" style={cardStyle}>
+          {noticeRow}
+        </div>
+      )}
+      {!!count && (
+        <div className="rounded-xl p-4 @xl:p-6" style={cardStyle}>
+          <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
+            <h2 className="text-xl font-bold">Your cart · {ticketCount(count)}</h2>
+            <a className={textAction} href="#ticket-options">
+              + Add another ticket
+            </a>
           </div>
-        )}
-        {!!count && (
-          <div className="rounded-xl p-4 sm:p-6" style={cardStyle}>
-            <div className="flex flex-wrap items-center justify-between gap-2 pb-4">
-              <h2 className="text-xl font-bold">Your cart · {ticketCount(count)}</h2>
-              <a className={textAction} href="#ticket-options">
-                + Add another ticket
-              </a>
-            </div>
-            {noticeRow}
-            {cart.entries.map((entry, index) => {
-              const n = entry.ticketIds.length;
-              const highlighted = notice?.selection && sameSelection(entry, notice.selection);
-              return (
-                <div
-                  key={entry.id}
-                  className={`grid grid-cols-[1fr_auto] items-center gap-3 border-t border-(--area-card-border) py-4 transition-colors sm:grid-cols-[1fr_auto_8rem] ${highlighted ? "bg-(--brand-primary)/10" : ""}`}
-                >
-                  <div className="min-w-0 [overflow-wrap:anywhere]">
-                    <h3 className="font-bold">{names(entry)}</h3>
-                    <p className="text-sm">
-                      {entry.tier === "student" ? "Student" : "Standard"} · {money(price(entry))} each
-                    </p>
-                  </div>
-                  <strong className="text-right tabular-nums sm:col-start-3 sm:row-start-1">
-                    {money(price(entry) * n)}
-                  </strong>
-                  <div className="col-span-2 flex flex-wrap items-center justify-between gap-4 sm:col-span-1 sm:col-start-2 sm:row-start-1">
-                    <Quantity
-                      label={names(entry)}
-                      value={n}
-                      change={(delta) => cart.changeQuantity(entry.id, delta)}
-                    />
-                    <button
-                      type="button"
-                      className="min-h-11 cursor-pointer text-sm hover:underline"
-                      onClick={() => {
-                        setNotice({ message: `${ticketCount(n)} removed`, removed: entry, index });
-                        requestAnimationFrame(() => document.getElementById("undo-remove")?.focus());
-                        cart.remove(entry.id);
-                      }}
-                    >
-                      {n > 1 ? "Remove all" : "Remove"}
-                    </button>
-                  </div>
+          {noticeRow}
+          {cart.entries.map((entry, index) => {
+            const n = entry.ticketIds.length;
+            const highlighted = notice?.selection && sameSelection(entry, notice.selection);
+            return (
+              <div
+                key={entry.id}
+                className={`grid grid-cols-[1fr_auto] items-center gap-3 border-t border-(--area-card-border) py-4 transition-colors @xl:grid-cols-[1fr_auto_8rem] ${highlighted ? "bg-(--brand-primary)/10" : ""}`}
+              >
+                <div className="min-w-0 [overflow-wrap:anywhere]">
+                  <h3 className="font-bold">{names(entry)}</h3>
+                  <p className="text-sm">
+                    {entry.tier === "student" ? "Student" : "Standard"} · {money(price(entry))} each
+                  </p>
                 </div>
-              );
-            })}
-            <div className="flex flex-wrap items-center justify-end gap-4 border-t border-(--area-card-border) pt-4">
-              {discountCode && (
-                <p className="mr-auto text-sm">
-                  Code {discountCode} {estimate.kind === "saving" && "−" + money(estimate.saving)}
-                </p>
-              )}
-              <p aria-live="polite" className="text-xl font-bold">
-                Total {money(total)}
-              </p>
-              {eventKsuid &&
-                !salesDisabled &&
-                !confirming &&
-                (pending ? (
+                <strong className="text-right tabular-nums @xl:col-start-3 @xl:row-start-1">
+                  {money(price(entry) * n)}
+                </strong>
+                <div className="col-span-2 flex flex-wrap items-center justify-between gap-4 @xl:col-span-1 @xl:col-start-2 @xl:row-start-1">
+                  <Quantity
+                    label={names(entry)}
+                    value={n}
+                    change={(delta) => cart.changeQuantity(entry.id, delta)}
+                  />
                   <button
                     type="button"
-                    className={primaryButton + " w-full sm:w-auto"}
-                    style={primaryStyle}
+                    className="min-h-11 cursor-pointer text-sm hover:underline"
                     onClick={() => {
-                      setConfirming(true);
-                      requestAnimationFrame(() => document.getElementById("pending-selection")?.focus());
+                      setNotice({ message: `${ticketCount(n)} removed`, removed: entry, index });
+                      requestAnimationFrame(() => document.getElementById("undo-remove")?.focus());
+                      cart.remove(entry.id);
                     }}
                   >
-                    Next: your details
+                    {n > 1 ? "Remove all" : "Remove"}
                   </button>
-                ) : (
-                  <Link href={href} className={primaryButton + " w-full sm:w-auto"} style={primaryStyle}>
-                    Next: your details
-                  </Link>
-                ))}
-            </div>
-            {confirming && pending && (
-              <div
-                id="pending-selection"
-                tabIndex={-1}
-                className="mt-4 flex flex-wrap items-center justify-end gap-4 rounded-lg p-2"
-              >
-                <p role="alert" className="w-full text-right font-semibold">
-                  Your selection isn’t in the cart yet. {quantity} ×{" "}
-                  {names(draft)} · {money(price(draft) * quantity)}
-                </p>
-                <button type="button" className={textAction} onClick={() => setConfirming(false)}>
-                  Cancel
-                </button>
-                <Link className={textAction} href={href} onClick={onDiscard}>
-                  Discard and continue
-                </Link>
-                {canAdd && (
-                  <Link className={primaryButton} style={primaryStyle} href={href} onClick={add}>
-                    Add and continue
-                  </Link>
-                )}
+                </div>
               </div>
+            );
+          })}
+          <div className="flex flex-wrap items-center justify-end gap-4 border-t border-(--area-card-border) pt-4">
+            {discountCode && (
+              <p className="mr-auto text-sm">
+                Code {discountCode} {estimate.kind === "saving" && "−" + money(estimate.saving)}
+              </p>
             )}
+            <p aria-live="polite" className="text-xl font-bold">
+              Total {money(total)}
+            </p>
+            {eventKsuid &&
+              !salesDisabled &&
+              !confirming &&
+              (pending ? (
+                <button
+                  type="button"
+                  className={primaryButton + " w-full @xl:w-auto"}
+                  style={primaryStyle}
+                  onClick={() => {
+                    setConfirming(true);
+                    requestAnimationFrame(() => document.getElementById("pending-selection")?.focus());
+                  }}
+                >
+                  Next: your details
+                </button>
+              ) : (
+                <Link href={href} className={primaryButton + " w-full @xl:w-auto"} style={primaryStyle}>
+                  Next: your details
+                </Link>
+              ))}
           </div>
-        )}
-      </section>
+          {confirming && pending && (
+            <div
+              id="pending-selection"
+              tabIndex={-1}
+              className="mt-4 flex flex-wrap items-center justify-end gap-4 rounded-lg p-2"
+            >
+              <p role="alert" className="w-full text-right font-semibold">
+                Your selection isn’t in the cart yet. {quantity} ×{" "}
+                {names(draft)} · {money(price(draft) * quantity)}
+              </p>
+              <button type="button" className={textAction} onClick={() => setConfirming(false)}>
+                Cancel
+              </button>
+              <Link className={textAction} href={href} onClick={onDiscard}>
+                Discard and continue
+              </Link>
+              {canAdd && (
+                <Link className={primaryButton} style={primaryStyle} href={href} onClick={add}>
+                  Add and continue
+                </Link>
+              )}
+            </div>
+          )}
+        </div>
+      )}
+    </section>
+  );
+
+  return besideTickets ? (
+    children(
+      <div className="space-y-4">
+        {selectionPanel}
+        {cartSection}
+      </div>,
+    )
+  ) : (
+    <>
+      <div className="space-y-4">{children(selectionPanel)}</div>
+      {cartSection}
     </>
   );
 }

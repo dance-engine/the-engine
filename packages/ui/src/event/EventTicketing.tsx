@@ -31,6 +31,7 @@ function EventTicketingContent({
   discountCode,
   discount,
   tabbed,
+  summaryBeside,
 }: {
   event: EventModelType;
   eventKsuid?: string;
@@ -39,6 +40,7 @@ function EventTicketingContent({
   discountCode?: string;
   discount?: DiscountPreview;
   tabbed?: boolean;
+  summaryBeside?: boolean;
 }) {
   const { selected, included, requested, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier, setSelection } = usePassSelectorActions();
@@ -81,6 +83,7 @@ function EventTicketingContent({
       salesDisabled={salesDisabled}
       discountCode={discountCode}
       discount={discount}
+      besideTickets={summaryBeside}
     >
       {(selectionPanel) => (
       <EventTicketOptionsSection
@@ -99,6 +102,7 @@ function EventTicketingContent({
         discount={discount}
         selectionPanel={selectionPanel}
         tabbed={tabbed}
+        summaryBeside={summaryBeside}
       />
       )}
     </EventCartSummary>
@@ -118,6 +122,8 @@ type EventTicketingProps = {
   discount?: DiscountPreview;
   /** Show passes and individual tickets one at a time, with buttons to switch, when the event sells both. */
   tabbed?: boolean;
+  /** On wide screens, keep the order (selection and cart) in view beside the tickets rather than under them. */
+  summaryBeside?: boolean;
 };
 
 /** The organisation's checkout: the cart and checkout pages if its checkout_version is current, otherwise the one before. */
@@ -134,6 +140,7 @@ function EventTicketingCart({
   discountCode,
   discount,
   tabbed,
+  summaryBeside,
 }: EventTicketingProps) {
   return (
     <TicketCartBoundary>
@@ -146,6 +153,7 @@ function EventTicketingCart({
           discountCode={discountCode}
           discount={discount}
           tabbed={tabbed}
+          summaryBeside={summaryBeside}
         />
       </PassSelectorProvider>
     </TicketCartBoundary>

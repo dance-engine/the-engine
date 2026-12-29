@@ -2,11 +2,9 @@ import Link from "next/link";
 import { format } from "date-fns";
 import { EventModelType } from "@dance-engine/schemas/events";
 import { CalendarIcon, MapPinIcon, TicketIcon } from "./Icons";
+import { getEventDates } from "./lib/eventDates";
 
 const factCardClasses = "flex items-center gap-4 border p-5";
-
-const isTbcDateValue = (value?: string): boolean =>
-  typeof value === "string" && value.startsWith("1900-01-01");
 
 export default function EventFactsPanel({
   event,
@@ -21,31 +19,7 @@ export default function EventFactsPanel({
   bookingTargetId?: string;
   showWaitlistCta?: boolean;
 }) {
-  const isDateTbc = isTbcDateValue(event.starts_at);
-  const startDate = event.starts_at ? new Date(event.starts_at) : undefined;
-  const endDate = event.ends_at ? new Date(event.ends_at) : undefined;
-  const endDateDisplayThreshold = startDate ? new Date(startDate) : undefined;
-  if (endDateDisplayThreshold) {
-    endDateDisplayThreshold.setDate(endDateDisplayThreshold.getDate() + 1);
-    endDateDisplayThreshold.setHours(6, 0, 0, 0);
-  }
-  const showEndDate =
-    startDate &&
-    endDate &&
-    endDateDisplayThreshold &&
-    endDate > endDateDisplayThreshold;
-  const start = isDateTbc
-    ? "TBC"
-    : startDate
-      ? format(startDate, "EEEE d MMMM yyyy")
-      : "Date TBC";
-  const timeRange = isDateTbc
-    ? "TBC"
-    : startDate && endDate
-      ? `${format(startDate, "h:mm a")} – ${format(endDate, "h:mm a")}`
-      : startDate
-        ? format(startDate, "h:mm a")
-        : "Time TBC";
+  const { startDate, endDate, showEndDate, start, timeRange } = getEventDates(event);
 
   return (
     <section className="relative z-10 mx-auto w-full max-w-[var(--event-page-width,80rem)] px-4 sm:px-6 lg:px-8">

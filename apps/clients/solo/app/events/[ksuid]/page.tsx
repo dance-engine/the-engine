@@ -8,7 +8,7 @@ import { resolveEventPage, resolveTheme } from "@/components/content/themes/regi
 import Header from "@/components/header/Header";
 import DanceEngineFooter from "@/components/footer/DanceEngine";
 import { getDiscountPreview } from "@/lib/stripeDiscount";
-import { SAMPLE_EVENT_KSUID, SAMPLE_EVENT_URL } from "@/lib/sampleEvent";
+import { isSampleEvent, sampleEventUrl } from "@/lib/sampleEvent";
 import { THEME_PREVIEW_HEADER, withThemePreview } from "@/lib/themePreview";
 
 export default async function EventPage({
@@ -21,15 +21,15 @@ export default async function EventPage({
   const { ksuid } = await params;
   // /events/<ksuid>?preview also shows the event while it is still a draft.
   const query = await searchParams;
-  // The sample event is never for sale either.
-  const sample = ksuid === SAMPLE_EVENT_KSUID;
+  // Sample events are never for sale either.
+  const sample = isSampleEvent(ksuid);
   const preview = sample || "preview" in query;
   // /events/<ksuid>?code=SUMMER20 pre-applies a Stripe promotion code at checkout.
   const rawCode = Array.isArray(query.code) ? query.code[0] : query.code;
   const discountCode =
     rawCode && /^[A-Za-z0-9_-]{1,64}$/.test(rawCode.trim()) ? rawCode.trim() : undefined;
   const requestHeaders = await headers();
-  // The sample event is only for the core theme editor's preview, not part of the live site.
+  // Sample events are only for the core theme editor's preview, not part of the live site.
   if (sample && !requestHeaders.get(THEME_PREVIEW_HEADER)) notFound();
   const orgSlug = requestHeaders.get("x-site-org") || "default-org";
   const orgResponse = await fetch(
@@ -88,7 +88,7 @@ export default async function EventPage({
             org={org}
             eventKsuid={ksuid}
             components={resolveEventPage(theme, requestHeaders.get("x-site-event-layout"))}
-            eventUrl={sample ? SAMPLE_EVENT_URL : undefined}
+            eventUrl={sample ? sampleEventUrl(ksuid) : undefined}
             preview={preview}
             discountCode={discountCode}
             discount={discount}

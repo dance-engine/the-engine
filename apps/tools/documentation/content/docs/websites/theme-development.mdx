@@ -62,7 +62,7 @@ An event page (`/events/<ksuid>`) is made of sections, such as the hero, tickets
 
 Put each event component in its own file starting with `"use client"`. The event page is drawn in the browser, so it can only be given client components. Keep the ticket and checkout logic in `packages/ui`.
 
-To see a theme's event page without a real event, open **Sample event** in Core's theme editor. It shows the site's own `/events/sample` page, which only works in the preview. The event itself is in `apps/clients/solo/lib/sampleEvent.ts`.
+To see a theme's event page without a real event, open **Two Day Congress**, **Massive Event** or **Basic Event** in Core's theme editor. Two Day Congress has passes and individual tickets. Massive Event runs for eleven days and is sold only in passes. Basic Event has bundles but no pricing table, so all its tickets are cards. They show the site's own `/events/sample`, `/events/sample-massive` and `/events/sample-basic` pages, which only work in the preview. The events themselves are in `apps/clients/solo/lib/sampleEvent.ts`.
 
 To let organisations choose a layout, list it with a label under the theme's `eventLayouts` in `solo-themes.ts`. Layouts listed under `default` can be used in every theme. A layout listed there but missing from the theme is a type error.
 

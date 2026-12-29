@@ -16,21 +16,21 @@ import {
   type ThemeFields,
 } from "@dance-engine/ui/theme/palette";
 import { ORG_COLOURS_CLASS, themeColourCss } from "@/lib/orgColourCss";
-import { SAMPLE_EVENT_KSUID } from "@/lib/sampleEvent";
+import { isSampleEvent } from "@/lib/sampleEvent";
 
 const LIVE_STYLE_ID = "theme-preview-live";
 const EVENT_STYLE_SELECTOR = "style[data-theme-preview-event]";
 
 const currentPreview = () => new URLSearchParams(window.location.search).get(THEME_PREVIEW_PARAM);
 const currentEventPreview = () => new URLSearchParams(window.location.search).get(THEME_PREVIEW_EVENT_PARAM);
-const onSampleEvent = () => window.location.pathname === `/events/${SAMPLE_EVENT_KSUID}`;
+const onSampleEvent = () => isSampleEvent(window.location.pathname.match(/^\/events\/([^/]+)$/)?.[1] ?? "");
 
 /**
  * The previewed colours as CSS laid over the page's own, so a change shows the moment it's picked:
  * - the org colour variables on every org-colours element (page content and header), every variable declared
  *   in both schemes, so one just cleared goes back to the theme's fallback
  * - on an event page, its event theme rebuilt over the previewed org colours (the event's own colours still win)
- *   or, on the sample event, the event colours being edited (eventPalette, complete in itself)
+ *   or, on a sample event, the event colours being edited (eventPalette, complete in itself)
  * Selectors are doubled (.org-colours.org-colours, :root:root) to outrank the server's CSS wherever this style
  * sits in the document.
  */

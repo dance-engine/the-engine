@@ -114,3 +114,15 @@ it("fills unpicked dots with the accent colour, and ticks picked and included on
   expect(dot().style.backgroundColor).toBe("var(--brand-primary)");
   expect(dot().textContent).toBe("✓");
 });
+
+it("tags and outlines the highlighted pass until it's picked", () => {
+  const card = () => [...container.querySelectorAll<HTMLButtonElement>("button")].find((button) => button.textContent?.includes("Full Pass"))!;
+  render({ tabbed: false });
+  expect(card().textContent).not.toContain("Highlighted pass");
+  render({ tabbed: false, highlightBundleKsuid: "b1" });
+  expect(card().textContent).toContain("Highlighted pass");
+  expect(card().style.outline).toContain("var(--brand-accent)");
+  render({ tabbed: false, highlightBundleKsuid: "b1", selectedBundleIds: new Set(["b1"]) });
+  expect(card().textContent).not.toContain("Highlighted pass");
+  expect(card().style.outline).toContain("var(--brand-primary)");
+});

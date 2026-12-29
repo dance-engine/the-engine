@@ -5,22 +5,30 @@ import coolNights from "./cool-nights";
 import ruedx from "./ruedx";
 import merseysideLatinFestival from "./merseyside-latin-festival";
 import {
+  STANDARD_EVENT_LAYOUT,
   splitSoloThemeName,
+  type SoloEventLayoutName,
   type SoloThemeName,
   type SoloThemeVariantName,
 } from "@dance-engine/utils/solo-themes";
 import type { EventPageComponents } from "@dance-engine/ui/event/eventPage";
-import { STANDARD_EVENT_LAYOUT, type ResolvedTheme, type Theme, type ThemeVariant } from "./types";
+import type { EventLayout, ResolvedTheme, Theme, ThemeVariant } from "./types";
 
 // A theme must implement exactly the variants solo-themes.ts lists for it,
 // so a variant listed there but missing from the theme is a type error.
 type RegisteredVariants<N extends SoloThemeName> = [SoloThemeVariantName<N>] extends [never]
   ? { variants?: undefined }
   : { variants: Record<SoloThemeVariantName<N>, ThemeVariant> };
-type RegisteredTheme<N extends SoloThemeName> = Omit<Theme, "variants"> & RegisteredVariants<N>;
+// The same for the event layouts solo-themes.ts lists for it.
+type RegisteredEventLayouts<N extends SoloThemeName> = [SoloEventLayoutName<N>] extends [never]
+  ? Pick<Theme, "eventLayouts">
+  : { eventLayouts: Record<SoloEventLayoutName<N>, EventLayout> };
+type RegisteredTheme<N extends SoloThemeName> = Omit<Theme, "variants" | "eventLayouts"> &
+  RegisteredVariants<N> &
+  RegisteredEventLayouts<N>;
 
-// The default theme isn't in the map below, so its variants are checked here.
-const defaultThemeVariants: RegisteredVariants<"default"> = defaultTheme;
+// The default theme isn't in the map below, so its variants and event layouts are checked here.
+const defaultThemeVariants: RegisteredVariants<"default"> & RegisteredEventLayouts<"default"> = defaultTheme;
 
 // Themes are imported statically (never by a computed path) so a missing theme is a build
 // error, not a runtime one. To add a theme:

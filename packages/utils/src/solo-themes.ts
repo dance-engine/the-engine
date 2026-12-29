@@ -9,6 +9,8 @@
  * apps/clients/solo/components/content/themes/<name> and register it in registry.ts.
  * To add a variant (sub-theme), list it under the theme's `variants` here and add its changes
  * to the theme's `variants` in its index.ts.
+ * To add an event layout, list it under the theme's `eventLayouts` here and add it to the theme's
+ * `eventLayouts` in its index.ts. Every theme can use the default theme's layouts as well as its own.
  *
  * Access:
  *   public  — any organisation can choose it.
@@ -22,6 +24,8 @@ export type SoloThemeAccess =
 
 export type SoloThemeVariantDefinition = { label: string };
 
+export type SoloEventLayoutDefinition = { label: string };
+
 export type SoloThemeDefinition = {
   name: string;
   label: string;
@@ -32,10 +36,23 @@ export type SoloThemeDefinition = {
    * The changes themselves live with the theme, in its `variants` (solo client themes/<name>/index.ts).
    */
   variants?: Record<string, SoloThemeVariantDefinition>;
+  /**
+   * Ways of laying out event pages that this theme adds, keyed by layout name. The default theme's are
+   * available in every theme. The layouts themselves live with the theme, in its `eventLayouts`.
+   */
+  eventLayouts?: Record<string, SoloEventLayoutDefinition>;
 };
 
 /** Joins a theme and one of its variants into one theme name: "<theme>--<variant>". */
 export const SOLO_THEME_VARIANT_SEPARATOR = "--";
+
+/** The event layout used when none is chosen, or the chosen one isn't in the org's theme. */
+export const STANDARD_EVENT_LAYOUT = "standard";
+
+/**
+ * Marks the event layout in a stored theme name: "modern-edge--event-guide". Variant names can't start with it.
+ */
+export const EVENT_LAYOUT_PREFIX = "event-";
 
 const PUBLIC = { visibility: "public" } as const satisfies SoloThemeAccess;
 const privateTo = (...orgs: string[]): SoloThemeAccess => ({ visibility: "private", orgs });
@@ -47,6 +64,9 @@ export const soloThemes = {
     access: PUBLIC,
     variants: {
       "no-header": { label: "No header" },
+    },
+    eventLayouts: {
+      [STANDARD_EVENT_LAYOUT]: { label: "Standard" },
     },
   },
   "modern-edge": { name: "modern-edge", label: "Modern Edge", access: PUBLIC },
@@ -80,13 +100,44 @@ export type SoloThemeVariantName<N extends SoloThemeName> = (typeof soloThemes)[
   ? Extract<keyof V, string>
   : never;
 
-/** Splits "<theme>--<variant>" into its parts; a plain theme name has no variant. */
-export const splitSoloThemeName = (name: string): { theme: string; variant: string | null } => {
-  const index = name.indexOf(SOLO_THEME_VARIANT_SEPARATOR);
-  return index === -1
-    ? { theme: name, variant: null }
-    : { theme: name.slice(0, index), variant: name.slice(index + SOLO_THEME_VARIANT_SEPARATOR.length) };
+/** The event layout names a theme adds (never when it has none). */
+export type SoloEventLayoutName<N extends SoloThemeName> = (typeof soloThemes)[N] extends {
+  eventLayouts: infer L;
+}
+  ? Extract<keyof L, string>
+  : never;
+
+/**
+ * Splits a theme name as stored in Edge Config, "<theme>--<variant>--event-<layout>", into its parts.
+ * The variant and the event layout are both optional.
+ */
+export const splitSoloThemeName = (
+  name: string,
+): { theme: string; variant: string | null; eventLayout: string | null } => {
+  const [theme = "", ...rest] = name.split(SOLO_THEME_VARIANT_SEPARATOR);
+  const eventLayout = rest.at(-1)?.startsWith(EVENT_LAYOUT_PREFIX)
+    ? rest.pop()!.slice(EVENT_LAYOUT_PREFIX.length)
+    : null;
+  return { theme, variant: rest.join(SOLO_THEME_VARIANT_SEPARATOR) || null, eventLayout };
 };
+
+/** The opposite of splitSoloThemeName. The standard event layout is left out of the name. */
+export const joinSoloThemeName = ({
+  theme,
+  variant,
+  eventLayout,
+}: {
+  theme: string;
+  variant?: string | null;
+  eventLayout?: string | null;
+}): string =>
+  [
+    theme,
+    variant,
+    eventLayout && eventLayout !== STANDARD_EVENT_LAYOUT && `${EVENT_LAYOUT_PREFIX}${eventLayout}`,
+  ]
+    .filter(Boolean)
+    .join(SOLO_THEME_VARIANT_SEPARATOR);
 
 /**
  * Every theme an org can be put on, in display order: each theme followed by its variants.
@@ -121,3 +172,17 @@ export const getThemesForOrg = (org: string): SoloThemeDefinition[] =>
 /** Like getThemesForOrg, but one entry per theme with its variants kept on it (for a theme → variant picker). */
 export const getThemeGroupsForOrg = (org: string): SoloThemeDefinition[] =>
   (Object.values(soloThemes) as SoloThemeDefinition[]).filter((theme) => canOrgUseTheme(org, theme.name));
+
+/**
+ * The event layouts that can be chosen with a theme: the default theme's, then the theme's own.
+ * Takes a full theme name; a variant has the same layouts as its theme.
+ */
+export const getEventLayoutsForTheme = (name: string): { name: string; label: string }[] => {
+  const { theme } = splitSoloThemeName(name);
+  const own = (Object.values(soloThemes) as SoloThemeDefinition[]).find((entry) => entry.name === theme);
+  const layouts: Record<string, SoloEventLayoutDefinition> = {
+    ...soloThemes.default.eventLayouts,
+    ...own?.eventLayouts,
+  };
+  return Object.entries(layouts).map(([layout, { label }]) => ({ name: layout, label }));
+};

@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import type { EventPageComponents, EventSections } from "@dance-engine/ui/event/eventPage";
+import type { STANDARD_EVENT_LAYOUT } from "@dance-engine/utils/solo-themes";
 import type { NavigationLink } from "@/components/header/TopLevelNavigation";
 import type { PageSection } from "@/lib/sanity/content";
 import type { SanityProjectConfig } from "@/lib/sanity/projects";
@@ -42,9 +43,6 @@ export type EventLayout = {
   sections?: Partial<EventSections>;
 };
 
-/** The event layout used when none is chosen, or the chosen one doesn't exist. Every theme has it, from default. */
-export const STANDARD_EVENT_LAYOUT = "standard";
-
 /** A complete theme. Only the default theme is written this way. */
 export type ResolvedTheme = {
   /** The full name, including the variant if one was applied ("<theme>--<variant>"). */
@@ -66,7 +64,10 @@ export type ThemeParts = {
   sections?: Partial<SectionComponents>;
   /** Parts of the event page, changed in every event layout (unless the layout has its own). */
   eventSections?: Partial<EventSections>;
-  /** Event layouts to add. One named the same as a layout underneath replaces it. */
+  /**
+   * Event layouts to add. One named the same as a layout underneath replaces it. To be chosen in core, a new
+   * one must also be listed under the theme's `eventLayouts` in packages/utils/src/solo-themes.ts.
+   */
   eventLayouts?: Record<string, EventLayout>;
 };
 

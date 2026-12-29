@@ -24,7 +24,15 @@ import addFormatsModule from "ajv-formats";
 import { z } from "zod";
 import soloEdgeConfigJsonSchema from "@dance-engine/schemas/solo-edge-config.schema.json";
 import type { SoloEdgeConfig } from "./solo-edge-config.js";
-import { canOrgUseTheme, getThemeGroupsForOrg, soloThemeList } from "./solo-themes.js";
+import {
+  STANDARD_EVENT_LAYOUT,
+  canOrgUseTheme,
+  getEventLayoutsForTheme,
+  getThemeGroupsForOrg,
+  joinSoloThemeName,
+  soloThemeList,
+  splitSoloThemeName,
+} from "./solo-themes.js";
 
 const SOLO_KEY = "solo";
 
@@ -215,13 +223,19 @@ const mutateForOrg = async (
   return config;
 };
 
+const hasEventLayout = (theme: string, layout: string) =>
+  getEventLayoutsForTheme(theme).some((option) => option.name === layout);
+
 // ---------------------------------------------------------------------------
 // Readers (scoped to one org)
 // ---------------------------------------------------------------------------
 
 export type OrgSoloSettings = {
   domains: string[];
+  /** "<theme>" or "<theme>--<variant>", without the event layout. */
   theme: string | null;
+  /** The event layout the site is using: "standard" when none is chosen, or the chosen one isn't in its theme. */
+  eventLayout: string;
   /**
    * Themes this org may switch to, from the theme definitions in ./solo-themes:
    * every public theme plus private themes that list this org. Each theme's variants
@@ -233,6 +247,8 @@ export type OrgSoloSettings = {
     label: string;
     private: boolean;
     variants: { name: string; label: string }[];
+    /** The event layouts that can be chosen with this theme, the default theme's included. */
+    eventLayouts: { name: string; label: string }[];
   }[];
   redirects: Record<string, string>;
   /** Redirects that are switched off: kept, but not applied. */
@@ -246,16 +262,22 @@ export const getOrgSoloSettings = async (org: string): Promise<OrgSoloSettings> 
   await requireOrgAccess(org);
   const config = await readSoloEdgeConfigFresh();
   const domains = config.domains?.[org] ?? [];
+  const stored = Object.entries(config.themes ?? {}).find(([, orgs]) => orgs.includes(org))?.[0] ?? null;
+  const { eventLayout, ...themeAndVariant } = splitSoloThemeName(stored ?? "default");
+  const theme = stored && joinSoloThemeName(themeAndVariant);
 
   return {
     domains,
-    theme: Object.entries(config.themes ?? {}).find(([, orgs]) => orgs.includes(org))?.[0] ?? null,
+    theme,
+    eventLayout:
+      eventLayout && hasEventLayout(theme ?? "default", eventLayout) ? eventLayout : STANDARD_EVENT_LAYOUT,
     // Other orgs' private themes are left out entirely, so their names aren't exposed.
     availableThemes: getThemeGroupsForOrg(org).map((theme) => ({
       name: theme.name,
       label: theme.label,
       private: theme.access.visibility === "private",
       variants: Object.entries(theme.variants ?? {}).map(([name, variant]) => ({ name, label: variant.label })),
+      eventLayouts: getEventLayoutsForTheme(theme.name),
     })),
     redirects: config.redirects?.[org] ?? {},
     disabledRedirects: config.disabledRedirects?.[org] ?? {},
@@ -312,18 +334,25 @@ export const setOrgDomains = (org: string, domains: string[]) =>
  * Access comes from the theme definitions in ./solo-themes: private themes can only be
  * chosen by the orgs they list. Super admins may assign any theme to any org.
  * Pass null to clear (falls back to "default").
+ *
+ * The name can end with an event layout ("<theme>--event-<layout>"), which must be one the theme has.
  */
 export const setOrgTheme = (org: string, theme: string | null) =>
   mutateForOrg(org, (config, actor) => {
     if (theme !== null) {
-      if (!themeName.safeParse(theme).success) {
+      const { eventLayout, ...themeAndVariant } = splitSoloThemeName(theme);
+      const withoutLayout = joinSoloThemeName(themeAndVariant);
+      if (!themeName.safeParse(withoutLayout).success) {
         throw new EdgeConfigValidationError(`Invalid theme "${theme}"`);
       }
       if (!actor.superAdmin) {
         // Same message for unknown and other orgs' private themes, so private names can't be probed.
-        if (!canOrgUseTheme(org, theme)) {
+        if (!canOrgUseTheme(org, withoutLayout)) {
           throw new EdgeConfigValidationError(`Theme "${theme}" is not available to this organisation`);
         }
+      }
+      if (eventLayout !== null && !hasEventLayout(withoutLayout, eventLayout)) {
+        throw new EdgeConfigValidationError(`Event layout "${eventLayout}" is not available in this theme`);
       }
     }
 

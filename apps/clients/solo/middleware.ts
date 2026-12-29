@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
 import { getSoloEdgeConfig, toDomainLookupMap, normalizePath, redirectLookupKeys } from '@dance-engine/utils/solo-edge-config';
+import { STANDARD_EVENT_LAYOUT, joinSoloThemeName, splitSoloThemeName } from '@dance-engine/utils/solo-themes';
 
 
 
@@ -18,7 +19,9 @@ export async function middleware(request: NextRequest) {
     ? hostname.match(/^(?:www\.)?([a-z0-9]+(?:-[a-z0-9]+)*)\.localhost$/)?.[1]
     : null;
   const org = localOrganisation || edgeDomainToOrgMap?.[hostname] || 'default-org';
-  const theme = edgeOrgToThemeMap?.[org] || 'default';
+  // The org's theme, any variant and its event layout are stored as one name.
+  const { eventLayout, ...themeAndVariant } = splitSoloThemeName(edgeOrgToThemeMap?.[org] || 'default');
+  const theme = joinSoloThemeName(themeAndVariant);
 
   // Redirect at the edge before route rendering to avoid first-paint flashes.
   // /events is a public bypass route that always renders the index page, skipping any configured redirects.
@@ -65,6 +68,8 @@ export async function middleware(request: NextRequest) {
   headers.set('x-site-org', org);
   headers.set('x-site-theme', theme);
   headers.set('x-site-domain', hostname);
+  // Always overwritten, so a visitor can't send the header themselves.
+  headers.set('x-site-event-layout', eventLayout || STANDARD_EVENT_LAYOUT);
 
   // ?preview on any page: event listings include draft events (lib/preview.ts). Always overwritten, like the
   // theme preview below, so a visitor can't send the header themselves.

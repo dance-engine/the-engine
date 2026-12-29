@@ -64,7 +64,19 @@ Put each event component in its own file starting with `"use client"`. The event
 
 To see a theme's event page without a real event, open **Sample event** in Core's theme editor. It shows the site's own `/events/sample` page, which only works in the preview. The event itself is in `apps/clients/solo/lib/sampleEvent.ts`.
 
-Sites always use the `standard` layout for now. Choosing another in the theme picker isn't built yet.
+To let organisations choose a layout, list it with a label under the theme's `eventLayouts` in `solo-themes.ts`. Layouts listed under `default` can be used in every theme. A layout listed there but missing from the theme is a type error.
+
+```ts
+eventLayouts: { "my-layout": { label: "My layout" } },
+```
+
+Choose it in **Event layout** in Core's theme picker. In Edge Config, add `--event-<layout>` to the end of the theme name, after any variant. A name without it uses `standard`, as does a layout the theme doesn't have. Variant names can't start with `event-`.
+
+```json
+{
+  "themes": { "modern-edge--event-my-layout": ["demo"] }
+}
+```
 
 ## Add a variant
 

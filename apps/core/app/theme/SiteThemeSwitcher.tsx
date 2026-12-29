@@ -3,19 +3,19 @@
 import { FormEvent, useEffect, useState } from "react";
 import useClerkSWR from "@dance-engine/utils/clerkSWR";
 import { nameFromHypenated } from "@dance-engine/utils/textHelpers";
-import { SOLO_THEME_VARIANT_SEPARATOR, splitSoloThemeName } from "@dance-engine/utils/solo-themes";
+import { STANDARD_EVENT_LAYOUT, joinSoloThemeName, splitSoloThemeName } from "@dance-engine/utils/solo-themes";
 import type { OrgSoloSettings } from "@dance-engine/utils/solo-edge-config-write";
 
 type ThemeOption = OrgSoloSettings["availableThemes"][number];
 
-/** The full theme name stored in Edge Config: "<theme>" or "<theme>--<variant>". */
-const fullThemeName = (theme: string, variant: string) =>
-  variant ? `${theme}${SOLO_THEME_VARIANT_SEPARATOR}${variant}` : theme;
+/** A theme and its variant as one name: "<theme>" or "<theme>--<variant>". */
+const fullThemeName = (theme: string, variant: string) => joinSoloThemeName({ theme, variant });
 
 /**
  * Chooses which solo-site theme the org uses, then which of that theme's variants (sub-themes,
- * e.g. "No header"), if it has any. Stored in the shared Edge Config (`solo.themes`) as
- * "<theme>" or "<theme>--<variant>", not on the organisation record, so it never touches colours.
+ * e.g. "No header"), if it has any, and how it lays out event pages. Stored in the shared Edge Config
+ * (`solo.themes`) as one name, "<theme>--<variant>--event-<layout>", not on the organisation record, so
+ * it never touches colours.
  */
 const SiteThemeSwitcher = ({ org }: { org: string }) => {
   const endpoint = `/api/solo-config/${org}`;
@@ -25,20 +25,25 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
   const [selectedTheme, setSelectedTheme] = useState("");
   // "" = the theme as it is, without a variant.
   const [selectedVariant, setSelectedVariant] = useState("");
+  const [selectedLayout, setSelectedLayout] = useState(STANDARD_EVENT_LAYOUT);
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<{ tone: "error" | "success"; text: string } | null>(null);
 
   const currentTheme = settings?.theme ?? "default";
   const current = splitSoloThemeName(currentTheme);
   const currentVariant = current.variant ?? "";
+  const currentLayout = settings?.eventLayout ?? STANDARD_EVENT_LAYOUT;
 
   useEffect(() => {
     setSelectedTheme(current.theme);
     setSelectedVariant(currentVariant);
+    setSelectedLayout(currentLayout);
     setMessage(null);
-  }, [current.theme, currentVariant, org]);
+  }, [current.theme, currentVariant, currentLayout, org]);
 
   const selected = fullThemeName(selectedTheme, selectedVariant);
+
+  const unchanged = selected === currentTheme && selectedLayout === currentLayout;
 
   // Keep the current theme and variant selectable-as-shown even if they aren't ones this org could
   // pick (e.g. a super admin assigned them), so the dropdowns never lie about what's live.
@@ -50,6 +55,13 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
           label: nameFromHypenated(current.theme),
           private: false,
           variants: [],
+          // Every theme has the default theme's layouts. It may be on one of its own, which isn't listed here.
+          eventLayouts: (() => {
+            const shared = settings.availableThemes.find((theme) => theme.name === "default")?.eventLayouts ?? [];
+            return shared.some((layout) => layout.name === currentLayout)
+              ? shared
+              : [...shared, { name: currentLayout, label: nameFromHypenated(currentLayout) }];
+          })(),
         };
         const withCurrentVariant: ThemeOption =
           currentVariant && !currentOption.variants.some((variant) => variant.name === currentVariant)
@@ -66,6 +78,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
 
   const selectedOption = themes.find((theme) => theme.name === selectedTheme);
   const variants = selectedOption?.variants ?? [];
+  const eventLayouts = selectedOption?.eventLayouts ?? [];
   const selectedLabel = selectedOption
     ? [selectedOption.label, variants.find((variant) => variant.name === selectedVariant)?.label]
         .filter(Boolean)
@@ -74,7 +87,8 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!selectedTheme || selected === currentTheme) return;
+    if (!selectedTheme || unchanged) return;
+    const layoutLabel = eventLayouts.find((layout) => layout.name === selectedLayout)?.label ?? selectedLayout;
 
     setIsSaving(true);
     setMessage(null);
@@ -82,7 +96,10 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
       const res = await fetch(endpoint, {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ area: "theme", value: selected }),
+        body: JSON.stringify({
+          area: "theme",
+          value: joinSoloThemeName({ theme: selectedTheme, variant: selectedVariant, eventLayout: selectedLayout }),
+        }),
       });
       const result = await res.json();
       if (!res.ok) {
@@ -92,7 +109,10 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
       await mutate(result, { revalidate: false });
       setMessage({
         tone: "success",
-        text: `Switched to ${selectedLabel}. Your site updates within a few seconds.`,
+        text:
+          selected === currentTheme
+            ? `Event pages now use the ${layoutLabel} layout. Your site updates within a few seconds.`
+            : `Switched to ${selectedLabel}. Your site updates within a few seconds.`,
       });
     } catch {
       setMessage({ tone: "error", text: "Could not change theme. Check your connection and try again." });
@@ -108,7 +128,7 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
   const loading = isLoading || !settings;
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:items-end">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-end">
       <div className="space-y-2 sm:w-72">
         <label htmlFor="site-theme" className="block text-sm font-semibold text-gray-900 dark:text-white">
           Site theme
@@ -120,8 +140,12 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
             const theme = event.target.value;
             setSelectedTheme(theme);
             // Keep the chosen variant if the new theme has one of the same name (e.g. "No header").
-            const nextVariants = themes.find((option) => option.name === theme)?.variants ?? [];
-            if (!nextVariants.some((variant) => variant.name === selectedVariant)) setSelectedVariant("");
+            const next = themes.find((option) => option.name === theme);
+            if (!next?.variants.some((variant) => variant.name === selectedVariant)) setSelectedVariant("");
+            // Likewise the event layout.
+            if (!next?.eventLayouts.some((layout) => layout.name === selectedLayout)) {
+              setSelectedLayout(STANDARD_EVENT_LAYOUT);
+            }
             setMessage(null);
           }}
           disabled={loading || isSaving}
@@ -171,9 +195,35 @@ const SiteThemeSwitcher = ({ org }: { org: string }) => {
         </div>
       )}
 
+      {/* The chosen theme's event layouts: the ones every theme has, plus its own. */}
+      {!loading && (
+        <div className="space-y-2 sm:w-56">
+          <label htmlFor="site-event-layout" className="block text-sm font-semibold text-gray-900 dark:text-white">
+            Event layout
+          </label>
+          <select
+            id="site-event-layout"
+            value={selectedLayout}
+            onChange={(event) => {
+              setSelectedLayout(event.target.value);
+              setMessage(null);
+            }}
+            disabled={isSaving}
+            className="w-full rounded-md border border-gray-300 dark:border-slate-600 bg-white dark:bg-dark-background px-3 py-2 text-sm"
+          >
+            {eventLayouts.map((layout) => (
+              <option key={layout.name} value={layout.name}>
+                {layout.label}
+                {layout.name === currentLayout ? " (current)" : ""}
+              </option>
+            ))}
+          </select>
+        </div>
+      )}
+
       <button
         type="submit"
-        disabled={isSaving || !settings || selected === currentTheme}
+        disabled={isSaving || !settings || unchanged}
         className="whitespace-nowrap rounded-md bg-cerise-on-light px-4 py-2 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-60"
       >
         {isSaving ? "Switching..." : "Use this theme"}

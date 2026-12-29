@@ -56,6 +56,7 @@ const defaultTheme = {
   },
 
   // The event page (/events/<ksuid>): its parts, and the ways of laying them out that every theme can use.
+  // Each layout must also be listed in solo-themes.ts.
   eventSections: {
     Hero: EventHero,
     Facts,

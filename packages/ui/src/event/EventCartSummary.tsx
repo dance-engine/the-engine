@@ -57,6 +57,7 @@ export default function EventCartSummary({
   draft: TicketSelection;
   onAdd: (quantity: number) => void;
   onDiscard: () => void;
+  /** The cart works, but doesn't go on to checkout. */
   salesDisabled: boolean;
   discountCode?: string;
   discount?: DiscountPreview;
@@ -103,7 +104,7 @@ export default function EventCartSummary({
     selection.productIds.map((id) => findProduct(id)?.name || "Ticket option").join(" + ");
 
   const count = cart.entries.reduce((n, entry) => n + entry.ticketIds.length, 0);
-  const canAdd = !salesDisabled && draft.productIds.length > 0;
+  const canAdd = draft.productIds.length > 0;
   const href = `/events/${encodeURIComponent(eventKsuid || "")}/checkout${discountCode ? `?code=${encodeURIComponent(discountCode)}` : ""}`;
   const add = () => {
     if (!canAdd) return;
@@ -246,6 +247,16 @@ export default function EventCartSummary({
             <p aria-live="polite" className="text-xl font-bold">
               Total {money(total)}
             </p>
+            {salesDisabled && (
+              <button
+                type="button"
+                className={primaryButton + " w-full @xl:w-auto"}
+                style={primaryStyle}
+                disabled
+              >
+                Sales disabled for preview
+              </button>
+            )}
             {eventKsuid &&
               !salesDisabled &&
               !confirming &&

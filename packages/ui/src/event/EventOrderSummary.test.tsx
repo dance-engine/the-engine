@@ -33,9 +33,18 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
-const render = async (organisation: OrganisationType, summaryBeside: boolean) =>
+const render = async (organisation: OrganisationType, summaryBeside: boolean, salesDisabled = false) =>
   act(async () =>
-    root.render(<EventTicketing event={event} org={organisation} hasTicketItems isFutureEvent summaryBeside={summaryBeside} />),
+    root.render(
+      <EventTicketing
+        event={event}
+        org={organisation}
+        hasTicketItems
+        isFutureEvent
+        summaryBeside={summaryBeside}
+        salesDisabled={salesDisabled}
+      />,
+    ),
   );
 const click = async (text: string) =>
   act(async () => [...container.querySelectorAll("button")].find((button) => button.textContent?.includes(text))!.click());
@@ -65,4 +74,27 @@ it("goes from the empty order to the selection to the cart, all beside the ticke
   await click("Add to cart");
   expect(checkouts()[0]!.textContent).toContain("Your cart · 1 ticket");
   expect(isBeside()).toBe(true);
+});
+
+it.each([true, false])("fills the cart in a preview but doesn't go on to checkout (beside: %s)", async (beside) => {
+  await render(org(CHECKOUT_VERSION), beside, true);
+  await click("Saturday Party");
+  await click("Add to cart");
+  expect(checkouts()[0]!.textContent).toContain("Your cart · 1 ticket");
+  const next = () => [...checkouts()[0]!.querySelectorAll("button")].find((button) => button.textContent === "Sales disabled for preview");
+  expect(next()?.disabled).toBe(true);
+  expect(checkouts()[0]!.querySelector('a[href*="/checkout"]')).toBeNull();
+
+  // Nor with another selection waiting, which normally offers to add it on the way.
+  await click("Saturday Party");
+  expect(next()?.disabled).toBe(true);
+  expect(checkouts()[0]!.textContent).not.toContain("Next: your details");
+});
+
+it("goes on to checkout when it isn't a preview", async () => {
+  await render(org(CHECKOUT_VERSION), true);
+  await click("Saturday Party");
+  await click("Add to cart");
+  expect(checkouts()[0]!.querySelector('a[href*="/checkout"]')?.textContent).toBe("Next: your details");
+  expect(checkouts()[0]!.textContent).not.toContain("Sales disabled");
 });

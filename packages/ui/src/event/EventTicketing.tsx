@@ -69,7 +69,7 @@ function EventTicketingContent({
     tier: pricingTier,
   };
   const add = (quantity: number) => {
-    if (!draft.productIds.length || salesDisabled) return;
+    if (!draft.productIds.length) return;
     cart.add(draft, quantity);
     setSelection([], pricingTier);
   };
@@ -115,7 +115,7 @@ type EventTicketingProps = {
   org: OrganisationType;
   hasTicketItems: boolean;
   isFutureEvent: boolean;
-  /** Tickets can be picked but not bought (the event page was opened with ?preview). */
+  /** Tickets can be picked, and added to the cart, but not bought (the event page was opened with ?preview). */
   salesDisabled?: boolean;
   /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
   discountCode?: string;

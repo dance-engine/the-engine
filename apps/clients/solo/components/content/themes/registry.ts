@@ -2,6 +2,7 @@ import defaultTheme from "./default";
 import modernEdge from "./modern-edge";
 import classyCandela from "./classy-candela";
 import coolNights from "./cool-nights";
+import afterGlow from "./after-glow";
 import ruedx from "./ruedx";
 import merseysideLatinFestival from "./merseyside-latin-festival";
 import {
@@ -38,6 +39,7 @@ const defaultThemeVariants: RegisteredVariants<"default"> & RegisteredEventLayou
 //      solo-themes.ts is a type error.
 // Variants (sub-themes) need no registering here: they come with their theme.
 const themes: { [N in Exclude<SoloThemeName, "default">]?: RegisteredTheme<N> } = {
+  "after-glow": afterGlow,
   "modern-edge": modernEdge,
   "classy-candela": classyCandela,
   "cool-nights": coolNights,

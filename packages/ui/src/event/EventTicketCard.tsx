@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { HighlightIconContext } from "./contexts/HighlightIconContext";
 import { SparklesIcon } from "./Icons";
 
 
@@ -45,6 +46,7 @@ export default function EventTicketCard({
   onClick: () => void;
 }) {
   const [showAllIncludes, setShowAllIncludes] = useState(false);
+  const highlightIcon = useContext(HighlightIconContext);
   const toggleIncludes = (e: React.SyntheticEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -99,7 +101,7 @@ export default function EventTicketCard({
       ) : highlighted ? (
         // A filled tag in the corner, not a band across the top, so it doesn't look like a pass that's been picked.
         <div className="absolute right-0 top-0 inline-flex items-center gap-2 rounded-bl-xl bg-(--brand-accent) px-4 py-1.5 text-xs font-black uppercase tracking-[0.18em] text-(--brand-accent-text)">
-          <SparklesIcon className="h-4 w-4" />
+          {highlightIcon ?? <SparklesIcon className="h-4 w-4" />}
           Highlighted pass
         </div>
       ) : null}

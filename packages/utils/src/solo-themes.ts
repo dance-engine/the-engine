@@ -81,6 +81,7 @@ export const soloThemes = {
       christmas: { label: "Christmas" },
     },
   },
+  "after-glow": { name: "after-glow", label: "After Glow", access: PUBLIC },
   ruedx: { name: "ruedx", label: "RuedX", access: privateTo("ruedx") },
   "merseyside-latin-festival": {
     name: "merseyside-latin-festival",

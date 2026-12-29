@@ -15,11 +15,25 @@ The [pricing editor](https://github.com/dance-engine/the-engine/blob/main/apps/c
 
 A 409 on the first request refreshes the event version. Compare other edits before saving again. If only the second request fails, the headings are already saved. Keep the editor open, check the unsaved placements and retry. An ordinary item edit leaves placement fields alone.
 
+Solo picks how to show the tickets from the event's setup and the site's [event layout](/docs/websites/theme-development#change-the-event-page).
+
+| Event | What the page shows |
+| --- | --- |
+| No pricing table, or it's switched off or has no rows or columns | Bundles as cards, then single items as cards |
+| Pricing table with at least one item sold on its own | Passes, then a grid of item cards |
+| Pricing table where every placed item is pass-only | Passes beside a compact grid of dots. The `tabbed-selector` and `invite` layouts show item cards instead. |
+
+In the dot grid, a dot filled with the accent colour is available. A pale dot with a tick comes with a chosen pass. A primary-coloured dot with a tick and a ring is selected.
+
 ## If an item cannot be selected
 
 - Public event detail includes live and sold-out items, but only live bundles. The grid disables new selections of non-live items. Check again without `?preview` before diagnosing checkout.
-- A standalone item needs a positive primary price and `not_purchaseable` must be false or absent. A zero-price or bundle-only item needs a covering pass. If every placed item is pass-only, Solo can show a dot grid instead of individual price cards.
+- A standalone item needs a positive primary price and `not_purchaseable` must be false or absent. A zero-price or bundle-only item needs a covering pass.
 - The [pass selector](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/contexts/PassSelectorContext.tsx) calculates the cheapest combination covering the requested items. It drops items that no available combination can supply. For example, two £20 items can resolve to one £35 pass. Inspect the chosen products as well as the clicked items.
+
+## Highlighted passes
+
+Solo can highlight one pass. It goes to the front of the list with a "Highlighted pass" tag, and its name goes on the main booking button. **Only the [sample events](/docs/websites/theme-development#preview-it-without-a-real-event) show this for now.** Solo reads `meta.highlight_bundle_ksuid` from the event, but the events API has no `meta` field, so it isn't saved or returned for real events. Core has no setting for it either.
 
 ## If the student amount is wrong
 

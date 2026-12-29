@@ -15,13 +15,13 @@ Solo serves multiple organisations from one app. Start with the **hostname and p
 
 ## Trace the request
 
-[Solo middleware](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/middleware.ts) reads the `solo` entry from Edge Config. It resolves the organisation and website theme, then checks redirects. If the request continues, it passes `x-site-org`, `x-site-domain` and `x-site-theme` to the app.
+[Solo middleware](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/middleware.ts) reads the `solo` entry from Edge Config. It resolves the organisation and website theme, then checks redirects. If the request continues, it passes `x-site-org`, `x-site-domain`, `x-site-theme` and `x-site-event-layout` to the app. The theme and event layout are stored together as [one name](/docs/websites/theme-development#let-organisations-choose-a-layout).
 
 | Path after middleware | What renders |
 | --- | --- |
 | `/` | Solo reads `/public/{organisation}/settings`. With `single_page_site` enabled it requests the Sanity page `home`. Otherwise it shows the event listing. |
 | `/events` | The event listing, even on single-page sites and even with a root redirect. |
-| `/events/<event-id>` | The event route using Dance Engine data and the shared event UI. |
+| `/events/<event-id>` | The event route using Dance Engine data, drawn with the theme's [event layout](/docs/websites/theme-development#change-the-event-page). |
 | `/<slug>` | The matching Sanity page, unless a dedicated app route owns that path. Missing project or page returns 404. |
 
 ## Isolate a broken homepage

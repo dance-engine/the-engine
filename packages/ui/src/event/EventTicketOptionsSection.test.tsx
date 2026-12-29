@@ -76,6 +76,19 @@ it.each([
   expect(panels()).toBe(1);
 });
 
+it("names and prices pass-only items on cards in a tab, and uses dots beside the passes", () => {
+  const items = [{ ...item, primary_price: 4500, not_purchaseable: true } as ItemType];
+  render({ items });
+  act(() => tabs()[1]!.click());
+  const table = () => container.querySelector('[role="table"]')?.textContent;
+  expect(table()).toContain("Saturday Party");
+  expect(table()).toContain("Pass from £9.00");
+  expect(table()).not.toContain("value");
+
+  render({ items, tabbed: false });
+  expect(container.querySelector('[role="table"] button')?.getAttribute("aria-label")).toBe("Saturday Party: Pass from £9.00");
+});
+
 it("has no switch when there are no passes", () => {
   render({ orderedBundles: [] });
   expect(tabs()).toEqual([]);

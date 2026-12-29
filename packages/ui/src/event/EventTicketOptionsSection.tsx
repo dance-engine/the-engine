@@ -88,7 +88,8 @@ export default function EventTicketOptionsSection({
   const showPasses = !showTabs || tab === "passes";
   const showItems = !showTabs || tab === "items";
   const sideBySide = passOnly && !showTabs;
-  const PricingGrid = passOnly ? PricingDotGrid : PricingCardGrid;
+  // Behind a tab the table has the full width to itself, so there's room for cards that name and price each item.
+  const PricingGrid = sideBySide ? PricingDotGrid : PricingCardGrid;
   // The column beside the passes (dot grid and order summary) stays in view as the passes scroll by.
   const besidePasses = useRef<HTMLDivElement>(null);
   const besidePassesTop = useStickyTop(besidePasses);
@@ -372,6 +373,7 @@ export default function EventTicketOptionsSection({
               pricingTier={pricingTier}
               onToggleItem={onToggleItem}
               requestedItemIds={requestedItemIds ?? selectedItemIds}
+              showValue={!passOnly}
             />
           </div>
           {sideBySide && selectionPanel ? <div className="mt-6">{selectionPanel}</div> : null}

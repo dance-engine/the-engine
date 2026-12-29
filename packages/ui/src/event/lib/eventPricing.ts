@@ -96,7 +96,7 @@ export const isSoldOnItsOwn = (
 
 /**
  * Whether the event has a pricing table and everything in it only comes in a pass. Its page then shows
- * the passes beside a dot grid (PricingDotGrid) rather than above a grid of item cards.
+ * the passes beside a dot grid (PricingDotGrid) rather than above a grid of item cards, unless they're in tabs.
  */
 export const isPassOnlyPricingTable = (
   table: PricingTable | null | undefined,

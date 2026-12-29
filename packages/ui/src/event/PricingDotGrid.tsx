@@ -7,8 +7,8 @@ import { ItemPopover, itemCellState, useItemPopover, type CellState } from "./pr
 
 /**
  * The event's pricing table with a dot for each item instead of a card: the same rows and columns
- * as PricingCardGrid, but small enough to fit a phone without changing shape. Used when everything in
- * the table only comes in a pass, so the grid is mostly a picture of what each pass covers.
+ * as PricingCardGrid, but small enough to fit a phone without changing shape. Used beside the
+ * passes when everything in the table only comes in one, so the grid is mostly a picture of what each covers.
  * A dot is picked like a card (the cheapest passes for everything picked are chosen); its name, price
  * and description show on hover, focus or tap.
  * Items on sale that aren't in the table (or whose column or row has gone) are listed underneath it.

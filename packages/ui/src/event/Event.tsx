@@ -16,6 +16,7 @@ import {
   richTextRenderExtensions,
 } from "../richText";
 import type { EventPageComponents } from "./eventPage";
+import type { Palette } from "../theme/palette";
 // import EventFooter from "./EventFooter";
 import DevThemeDebug from "./DevThemeDebug";
 
@@ -270,6 +271,7 @@ export default function Event({
   eventKsuid,
   components,
   eventUrl,
+  defaultPalette,
   preview = false,
   discountCode,
   discount,
@@ -280,6 +282,8 @@ export default function Event({
   components: EventPageComponents;
   /** Where to load the event from, instead of the public events API (the sample event). */
   eventUrl?: string;
+  /** The site theme's own colours, used where neither the event nor the organisation has chosen any. */
+  defaultPalette?: Palette;
   /** Also load the event while it is still a draft (the page was opened with ?preview). */
   preview?: boolean;
   /** Promotion code from the page URL (?code=). The URL is the source of truth:
@@ -351,7 +355,7 @@ export default function Event({
 
   const { PageLayout, Hero, Facts, PreviousEvent, Tickets, ExternalTickets, Concluded, About, Venue } = components;
   const event = createEvent(eventData.event);
-  const organisationTheme = getEventTheme(org, event.theme);
+  const organisationTheme = getEventTheme(org, event.theme, defaultPalette);
   const isDateTbc = isTbcDateValue(event.starts_at);
   const startDate = parseEventDate(event.starts_at);
   const endDate = parseEventDate(event.ends_at);
@@ -411,7 +415,7 @@ export default function Event({
       style={{ "--event-page-width": wideLayout ? "88rem" : "80rem" } as CSSProperties}
     >
       {/* <div>{JSON.stringify(event, null, 2)}</div> */}
-      <style data-theme-preview-event={organisationTheme.previewEventTheme} dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
+      <style data-theme-preview-event={organisationTheme.previewEventTheme} data-theme-preview-defaults={organisationTheme.previewDefaults} dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
       <div
         className="min-h-screen"
         style={{

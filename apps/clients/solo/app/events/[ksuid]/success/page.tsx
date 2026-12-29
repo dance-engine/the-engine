@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import EventSuccess from "@dance-engine/ui/event/EventSuccess";
+import { resolveTheme } from "@/components/content/themes/registry";
 import { withThemePreview } from "@/lib/themePreview";
 
 export default async function EventSuccessPage({ params }: { params: Promise<{ ksuid: string }> }) {
@@ -22,5 +23,7 @@ export default async function EventSuccessPage({ params }: { params: Promise<{ k
     description: '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"No organisation found for this domain"}]}]}',
   });
 
-  return <EventSuccess eventData={eventData} org={org} eventKsuid={ksuid} />;
+  const { eventPalette } = resolveTheme(requestHeaders.get("x-site-theme"));
+
+  return <EventSuccess eventData={eventData} org={org} eventKsuid={ksuid} defaultPalette={eventPalette} />;
 }

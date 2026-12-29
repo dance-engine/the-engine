@@ -58,6 +58,7 @@ This part of the `solo` value assigns it to one organisation.
 An event page (`/events/<ksuid>`) is made of sections, such as the hero, tickets and venue, placed by an event layout. The default theme's layouts are in `default/event/` and every theme has them: `standard`; `tabbed-selector`, which puts passes and individual tickets behind a switch; and `invite`, which puts the title beside the picture and the order beside the tickets.
 
 - To restyle a section, add it to the theme's `eventSections`.
+- To give event pages colours of their own, set `eventPalette`. They only apply where neither the event nor the organisation has chosen a colour.
 - To arrange the page differently, add a layout to `eventLayouts`. Its `PageLayout` receives the finished sections and places them. Its own `sections` override the theme's for that layout only.
 
 Put each event component in its own file starting with `"use client"`. The event page is drawn in the browser, so it can only be given client components. Keep the ticket and checkout logic in `packages/ui`.

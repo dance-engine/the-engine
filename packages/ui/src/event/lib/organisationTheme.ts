@@ -14,6 +14,7 @@ import {
   resolvePalette,
   upgradeTheme,
   withAlpha,
+  withDefaultPalette,
 } from "../../theme/palette";
 
 export { readableText } from "../../theme/palette";
@@ -41,6 +42,8 @@ export type OrganisationTheme = {
    * under them. "{}" for an organisation theme.
    */
   previewEventTheme: string;
+  /** The site theme's own colours as JSON, for data-theme-preview-defaults, so the live preview falls back to them too. */
+  previewDefaults: string;
 };
 
 type LogoFields = {
@@ -190,26 +193,32 @@ ${buildSchemeCss(dark).trimEnd()}
     inheritOrganisationTheme: extras.inheritOrganisationTheme !== false,
     cssText,
     previewEventTheme: "{}",
+    previewDefaults: "{}",
   };
 };
 
 type OrgWithTheme = OrganisationType & LogoFields & { theme?: ThemeFields };
 
-export const getOrganisationTheme = (org: OrganisationType): OrganisationTheme => {
+/** `defaults`: the site theme's own colours, used where the organisation hasn't chosen any. */
+export const getOrganisationTheme = (org: OrganisationType, defaults?: Palette): OrganisationTheme => {
   const source = org as OrgWithTheme;
-  return buildOrganisationTheme(resolvePalette(source.theme), source);
+  return {
+    ...buildOrganisationTheme(withDefaultPalette(resolvePalette(source.theme), defaults), source),
+    previewDefaults: JSON.stringify(defaults ?? {}),
+  };
 };
 
 export const getEventTheme = (
   org: OrganisationType,
   eventTheme?: EventThemeType,
+  defaults?: Palette,
 ): OrganisationTheme => {
-  if (!eventTheme) return getOrganisationTheme(org);
+  if (!eventTheme) return getOrganisationTheme(org, defaults);
 
   const source = org as OrgWithTheme;
   const inherit = eventTheme.inherit_organisation_theme !== false;
   const resolved = buildOrganisationTheme(
-    mergePalettes(source.theme, eventTheme as ThemeFields),
+    withDefaultPalette(mergePalettes(source.theme, eventTheme as ThemeFields), defaults),
     { ...(inherit ? source : {}), inheritOrganisationTheme: inherit },
   );
 
@@ -219,7 +228,7 @@ export const getEventTheme = (
 
   const eventColours = upgradeTheme(eventTheme as ThemeFields);
   delete eventColours.css_vars;
-  const withEvent = { ...resolved, previewEventTheme: JSON.stringify(eventColours) };
+  const withEvent = { ...resolved, previewEventTheme: JSON.stringify(eventColours), previewDefaults: JSON.stringify(defaults ?? {}) };
 
   return cssVars ? { ...withEvent, cssText: `${resolved.cssText}\n${cssVars}` } : withEvent;
 };

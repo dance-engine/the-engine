@@ -10,6 +10,7 @@ import { getEventTheme } from "./lib/organisationTheme";
 import EventHeroBanner from "./EventHeroBanner";
 import EventFooter from "./EventFooter";
 import DevThemeDebug from "./DevThemeDebug";
+import type { Palette } from "../theme/palette";
 
 const getEventFromResponse = (eventData: unknown) => {
   if (!eventData || typeof eventData !== "object") {
@@ -26,10 +27,13 @@ export default function EventSuccessExperience({
   eventData,
   org,
   eventKsuid,
+  defaultPalette,
 }: {
   eventData: unknown;
   org: OrganisationType;
   eventKsuid: string;
+  /** The site theme's own colours, used where neither the event nor the organisation has chosen any. */
+  defaultPalette?: Palette;
 }) {
   useEffect(() => {
     try {
@@ -39,13 +43,13 @@ export default function EventSuccessExperience({
     }
   }, [eventKsuid]);
   const event = getEventFromResponse(eventData);
-  const theme = getEventTheme(org, event?.theme);
+  const theme = getEventTheme(org, event?.theme, defaultPalette);
   const startDate = event?.starts_at ? new Date(event.starts_at) : undefined;
   const endDate = event?.ends_at ? new Date(event.ends_at) : undefined;
 
   return (
     <div className="w-full">
-      <style data-theme-preview-event={theme.previewEventTheme} dangerouslySetInnerHTML={{ __html: theme.cssText }} />
+      <style data-theme-preview-event={theme.previewEventTheme} data-theme-preview-defaults={theme.previewDefaults} dangerouslySetInnerHTML={{ __html: theme.cssText }} />
       <div
         className="min-h-screen"
         style={{

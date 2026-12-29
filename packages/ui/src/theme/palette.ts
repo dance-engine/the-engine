@@ -179,6 +179,31 @@ export const mergePalettes = (
   return { ...organisation, ...event };
 };
 
+/** Colours that only go with another one: a theme's default isn't used for them if that one has been chosen. */
+const goesWith: Partial<Record<PaletteRole, PaletteRole>> = {
+  primary: "page",
+  card: "page",
+  section_alt: "section_main",
+};
+
+/**
+ * A site theme's own colours under the chosen ones, for roles nobody chose. Each role is taken whole, so a
+ * chosen colour never gets the theme's dark value.
+ */
+export const withDefaultPalette = (chosen: Palette, defaults: Palette | null | undefined): Palette => {
+  if (!defaults) return chosen;
+  const isChosen = (role: PaletteRole) => Boolean(chosen[paletteField(role)] || chosen[paletteField(role, true)]);
+  const palette = { ...chosen };
+  paletteRoles.forEach((role) => {
+    const partner = goesWith[role];
+    if (isChosen(role) || (partner && isChosen(partner))) return;
+    for (const field of [paletteField(role), paletteField(role, true)]) {
+      if (defaults[field]) palette[field] = defaults[field];
+    }
+  });
+  return palette;
+};
+
 // ---- Colour maths ----------------------------------------------------------------------------------------
 
 type RGB = { r: number; g: number; b: number };

@@ -8,6 +8,7 @@ import {
   contrastRatio,
   resolvePalette,
   upgradeTheme,
+  withDefaultPalette,
 } from "./palette";
 import { buildOrganisationTheme } from "../event/lib/organisationTheme";
 
@@ -133,5 +134,35 @@ describe("preview encoding", () => {
     const sneaky = btoa(JSON.stringify({ colour_primary: "#ff0000", css_vars: "body{}" }));
     expect(decodePalette(sneaky)).toEqual({ colour_primary: "#ff0000" });
     expect(decodePalette("not base64!")).toBeNull();
+  });
+});
+
+describe("withDefaultPalette", () => {
+  const defaults = {
+    colour_primary: "#111111",
+    colour_primary_dark: "#ffffff",
+    colour_secondary: "#f3a6e4",
+    colour_secondary_dark: "#a34693",
+    colour_page: "#ffffff",
+    colour_card: "#fefefe",
+  };
+
+  it("uses the theme's colours when nothing is chosen, and none when it has none", () => {
+    expect(withDefaultPalette({}, defaults)).toEqual(defaults);
+    expect(withDefaultPalette({ colour_page: "#eeeeee" }, undefined)).toEqual({ colour_page: "#eeeeee" });
+  });
+
+  it("keeps a chosen colour, without the theme's dark value for it", () => {
+    const palette = withDefaultPalette({ colour_secondary: "#00ff00" }, defaults);
+    expect(palette.colour_secondary).toBe("#00ff00");
+    expect(palette.colour_secondary_dark).toBeUndefined();
+    expect(palette.colour_primary_dark).toBe("#ffffff");
+  });
+
+  it("leaves out colours made for the theme's page when another page colour is chosen", () => {
+    const palette = withDefaultPalette({ colour_page: "#000000" }, defaults);
+    expect(palette.colour_card).toBeUndefined();
+    expect(palette.colour_primary).toBeUndefined();
+    expect(palette.colour_secondary).toBe("#f3a6e4");
   });
 });

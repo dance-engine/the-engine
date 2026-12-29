@@ -12,6 +12,8 @@ import {
   THEME_PREVIEW_READY_MESSAGE,
   decodePalette,
   mergePalettes,
+  sanitizePalette,
+  withDefaultPalette,
   type Palette,
   type ThemeFields,
 } from "@dance-engine/ui/theme/palette";
@@ -43,7 +45,9 @@ const previewCss = (palette: Palette, eventPalette: Palette | null) => {
     try {
       const eventTheme = JSON.parse(eventStyle.dataset.themePreviewEvent || "{}") as ThemeFields;
       const eventColours = eventPalette && onSampleEvent() ? eventPalette : mergePalettes(theme, eventTheme);
-      parts.push(buildOrganisationTheme(eventColours).cssText.replaceAll(":root", ":root:root"));
+      // Where nothing is chosen, the site theme's own colours, as the page itself uses.
+      const defaults = sanitizePalette(JSON.parse(eventStyle.dataset.themePreviewDefaults || "{}"));
+      parts.push(buildOrganisationTheme(withDefaultPalette(eventColours, defaults)).cssText.replaceAll(":root", ":root:root"));
     } catch {
       // Not valid JSON: leave the event page's own colours.
     }

@@ -1,6 +1,7 @@
 import type { ComponentType, ReactNode } from "react";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import type { EventPageComponents, EventSections } from "@dance-engine/ui/event/eventPage";
+import type { Palette } from "@dance-engine/ui/theme/palette";
 import type { STANDARD_EVENT_LAYOUT } from "@dance-engine/utils/solo-themes";
 import type { NavigationLink } from "@/components/header/TopLevelNavigation";
 import type { PageSection } from "@/lib/sanity/content";
@@ -54,6 +55,7 @@ export type ResolvedTheme = {
   eventSections: EventSections;
   /** The default theme's event layouts plus the theme's own, keyed by name. */
   eventLayouts: Record<string, EventLayout> & Record<typeof STANDARD_EVENT_LAYOUT, EventLayout>;
+  eventPalette?: Palette;
 };
 
 /** The parts a theme or a variant can change. Leave a part out to keep what's underneath. */
@@ -69,6 +71,8 @@ export type ThemeParts = {
    * one must also be listed under the theme's `eventLayouts` in packages/utils/src/solo-themes.ts.
    */
   eventLayouts?: Record<string, EventLayout>;
+  /** The theme's own colours for event pages, used where neither the event nor the organisation has chosen any. */
+  eventPalette?: Palette;
 };
 
 /** A sub-theme: changes on top of its theme, chosen in Edge Config as "<theme>--<variant>". */

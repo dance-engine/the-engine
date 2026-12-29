@@ -100,3 +100,17 @@ it("shows both at once when it isn't tabbed", () => {
   expect(tabs()).toEqual([]);
   expect(headings()).toEqual(expect.arrayContaining(["Bundles", "Pass Selector"]));
 });
+
+it("fills unpicked dots with the accent colour, and ticks picked and included ones", () => {
+  const items = [{ ...item, not_purchaseable: true } as ItemType];
+  const dot = () => container.querySelector<HTMLButtonElement>('[role="table"] button')!;
+  render({ items, tabbed: false });
+  expect(dot().style.backgroundColor).toBe("var(--brand-accent)");
+  expect(dot().textContent).toBe("");
+  render({ items, tabbed: false, includedItemIds: new Set(["i1"]) });
+  expect(dot().getAttribute("aria-label")).toBe("Saturday Party: Comes with your pass");
+  expect(dot().textContent).toBe("✓");
+  render({ items, tabbed: false, requestedItemIds: new Set(["i1"]) });
+  expect(dot().style.backgroundColor).toBe("var(--brand-primary)");
+  expect(dot().textContent).toBe("✓");
+});

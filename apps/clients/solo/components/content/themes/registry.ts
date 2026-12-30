@@ -90,6 +90,7 @@ export function resolveTheme(name: string | null | undefined): ResolvedTheme {
     eventSections: { ...defaultTheme.eventSections, ...theme.eventSections, ...variant?.eventSections },
     eventLayouts: { ...defaultTheme.eventLayouts, ...theme.eventLayouts, ...variant?.eventLayouts },
     palette: variant?.palette || theme.palette,
+    EventsPage: variant?.EventsPage || theme.EventsPage,
   };
 }
 

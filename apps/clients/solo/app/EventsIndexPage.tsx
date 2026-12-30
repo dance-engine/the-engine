@@ -2,6 +2,11 @@ import { headers } from 'next/headers';
 import EventList from '../components/EventList'
 import DanceEngineFooter from '../components/footer/DanceEngine';
 import Header from '@/components/header/Header';
+import OrgColourStyle from '@/components/OrgColourStyle';
+import { organisationCustomCss } from '@/components/content/SanityContentRoute';
+import { resolveTheme } from '@/components/content/themes/registry';
+import { ORG_COLOURS_CLASS } from '@/lib/orgColourCss';
+import { withThemePreview } from '@/lib/themePreview';
 import { isPreview, previewQuery } from '@/lib/preview';
 import RebelHero from '../components/legacy/RebelHero';
 import PowHero from '../components/legacy/PowHero';
@@ -63,6 +68,27 @@ export default async function EventsIndexPage() {
   const org_details= orgs_data.organisations.filter((org_check: OrganisationType) => org_check.organisation && org_check.organisation == orgSlug)
   const org = org_details[0] || {name: 'Unknown Organisation', slug: 'unknown-org', description: '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"No organisation found for this domain"}]}]}'};
   const eventsServerData = await events_res.json() as EventResponseType[];
+
+  // A theme with its own events listing replaces everything below.
+  const { EventsPage, PageShell, palette } = resolveTheme(theme);
+  if (EventsPage) {
+    const themedOrg = await withThemePreview(org as OrganisationType);
+    const customCss = organisationCustomCss(themedOrg);
+    return (
+      <div className={`${ORG_COLOURS_CLASS} flex min-h-screen flex-col`}>
+        <OrgColourStyle org={themedOrg} defaults={palette} />
+        {customCss && <style dangerouslySetInnerHTML={{ __html: customCss }} />}
+        <Header org={themedOrg} />
+        {/* The page grows to fill a short listing, so the footer stays at the bottom. */}
+        <div className="flex flex-1 flex-col *:flex-1">
+          <PageShell>
+            <EventsPage org={themedOrg} organisation={orgSlug} events={eventsServerData} preview={preview} />
+          </PageShell>
+        </div>
+        <DanceEngineFooter org={orgSlug} mode="dark" />
+      </div>
+    );
+  }
 
   console.log("requesting data", ORGS_API_URL) //, 'orgs_data', orgs_data) //, 'eventsServerData', eventsServerData);
   const defaultCss = `

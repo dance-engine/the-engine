@@ -1,4 +1,5 @@
 import type { ComponentType, ReactNode } from "react";
+import type { EventResponseType } from "@dance-engine/schemas/events";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import type { EventPageComponents, EventSections } from "@dance-engine/ui/event/eventPage";
 import type { Palette } from "@dance-engine/ui/theme/palette";
@@ -34,6 +35,17 @@ export type PageShellProps = { children: ReactNode };
 /** Site header. Data (org, navigation links) is loaded by components/header/Header.tsx. */
 export type HeaderProps = { org: OrganisationType; links: NavigationLink[] };
 
+/** The events listing, inside the theme's header and page shell. */
+export type EventsPageProps = {
+  org: OrganisationType;
+  /** The org's slug. */
+  organisation: string;
+  /** The events API's response, for useListedEvents. */
+  events: EventResponseType[];
+  /** Opened with ?preview: draft events are listed too. */
+  preview: boolean;
+};
+
 /**
  * A way of laying out event pages. PageLayout places the sections; `sections` replaces some of them for this
  * layout only. Every component here and in `eventSections` needs its own "use client" file: the event page is
@@ -56,6 +68,7 @@ export type ResolvedTheme = {
   /** The default theme's event layouts plus the theme's own, keyed by name. */
   eventLayouts: Record<string, EventLayout> & Record<typeof STANDARD_EVENT_LAYOUT, EventLayout>;
   palette?: Palette;
+  EventsPage?: ComponentType<EventsPageProps>;
 };
 
 /** The parts a theme or a variant can change. Leave a part out to keep what's underneath. */
@@ -73,6 +86,8 @@ export type ThemeParts = {
   eventLayouts?: Record<string, EventLayout>;
   /** The theme's own colours, used on every page where neither the organisation nor the event has chosen any. */
   palette?: Palette;
+  /** The events listing (/events, and / unless the site is single-page). Left out, it's the standard listing. */
+  EventsPage?: ComponentType<EventsPageProps>;
 };
 
 /** A sub-theme: changes on top of its theme, chosen in Edge Config as "<theme>--<variant>". */

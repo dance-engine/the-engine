@@ -4,7 +4,17 @@ import { HeadingText } from "../HeadingText";
 import { Eyebrow } from "../Eyebrow";
 import { defaultEyebrow } from "./styles";
 
-export default function SectionGrid({ section, renderSection }: SectionProps<"sectionGrid">) {
+export default function SectionGrid(props: SectionProps<"sectionGrid">) {
+  return SectionGridLayout(props);
+}
+
+const defaultCard = "overflow-hidden rounded-2xl shadow-sm ring-1 ring-(--section-border,var(--area-border,var(--color-slate-200)))";
+
+/** The default grid. A theme that keeps the layout but has its own cards (e.g. after-glow) calls this with their classes. */
+export function SectionGridLayout(
+  { section, renderSection }: SectionProps<"sectionGrid">,
+  { cardClassName = defaultCard }: { cardClassName?: string } = {},
+) {
   const columns = stegaClean(section.maxColumns) || 3;
   const gridColumns = {
     2: "sm:grid-cols-2",
@@ -13,8 +23,8 @@ export default function SectionGrid({ section, renderSection }: SectionProps<"se
     5: "sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5",
   }[columns];
 
-  // "Show as cards" in Sanity: each item gets rounded corners, a thin outline and a soft shadow.
-  const cardClass = section.cards ? "overflow-hidden rounded-2xl shadow-sm ring-1 ring-(--section-border,var(--area-border,var(--color-slate-200)))" : "";
+  // "Show as cards" in Sanity: each item gets the card classes.
+  const cardClass = section.cards ? cardClassName : "";
 
   if (!section.items?.length) return null;
 

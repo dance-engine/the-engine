@@ -1,15 +1,13 @@
 'use client';
 import { useCallback, useEffect, useState } from 'react';
-import useSWR from 'swr';
-import {createEvent, getEventLink} from '@dance-engine/schemas/events';
 import Link from 'next/link';
 import useEmblaCarousel from 'embla-carousel-react';
 import { LuCalendarClock } from 'react-icons/lu';
 
 import { EventResponseType } from '@dance-engine/schemas/events';
 import { format } from 'date-fns'
+import { useListedEvents } from './useListedEvents';
 
-const fetcher = (url: string) => fetch(url).then(res => res.json());
 const isTbcDateValue = (value?: string): boolean =>
   typeof value === 'string' && value.startsWith('1900-01-01');
 
@@ -18,12 +16,7 @@ const isTbcDateValue = (value?: string): boolean =>
  * "Draft", and every event links to its page with ?preview so drafts open.
  */
 export default function EventList({ fallbackData, org, event_ksuid, theme, preview = false }: { fallbackData: EventResponseType[], org: string, event_ksuid?: string, theme: string, preview?: boolean }) {
-  const query = preview ? '?preview' : '';
-  const { data, isLoading, error} = useSWR(
-    event_ksuid ? `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${org}/events/${event_ksuid}${query}` : `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${org}/events${query}`,
-    fetcher,
-    { fallbackData }
-  );
+  const { events, isLoading, error } = useListedEvents({ fallbackData, org, event_ksuid, preview });
   const [emblaRef, emblaApi] = useEmblaCarousel({
     align: 'start',
     dragFree: false,
@@ -54,10 +47,6 @@ export default function EventList({ fallbackData, org, event_ksuid, theme, previ
   if (isLoading && !fallbackData) return <p>Loading...{theme}</p>
   if (error) return <p>Error...{theme}</p>
 
-  const eventData = data.events as EventResponseType[];
-  const shown = (status?: string) => status === "live" || (preview && status === "draft");
-  const events = eventData ? eventData.filter((event) => shown(event.status)).map((item) => { return createEvent(item) }) : []
-
   // The full-width tinted band only when there are events; the empty message has its own box.
   return <div className={events.length > 0 ? "w-full bg-black/20" : "w-full"}>
     {events && events.length > 0 ? (
@@ -66,16 +55,8 @@ export default function EventList({ fallbackData, org, event_ksuid, theme, previ
 
         <div className="overflow-hidden px-3" ref={emblaRef}>
           <div className={`flex gap-6 ${!canScrollPrev && !canScrollNext ? 'justify-center' : ''}`}>
-            {events.map((event) => {
+            {events.map(({ event, isDraft, link }) => {
               const isDateTbc = isTbcDateValue(event.starts_at);
-              // "Redirect to Event Site" events open the organiser's site in a new tab; the card looks the same.
-              // In preview, drafts (and our own pages) open with ?preview: /go only knows live events, and the
-              // event page with ?preview sends a draft redirect event straight on to the organiser's site.
-              const isDraft = event.status === "draft";
-              const ownLink = getEventLink(event);
-              const link = preview && (isDraft || !ownLink.external)
-                ? { href: `/events/${event.ksuid}?preview`, external: false }
-                : ownLink;
               const cardProps = {
                 style: {'--image-url': `url(${event.banner})`} as React.CSSProperties,
                 className: 'relative mb-12 rounded-lg bg-[image:var(--image-url)] flex items-end bg-cover bg-center aspect-square min-w-0 w-full max-h-64',

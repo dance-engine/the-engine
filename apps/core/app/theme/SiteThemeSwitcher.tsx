@@ -8,9 +8,6 @@ import type { OrgSoloSettings } from "@dance-engine/utils/solo-edge-config-write
 
 type ThemeOption = OrgSoloSettings["availableThemes"][number];
 
-/** A theme and its variant as one name: "<theme>" or "<theme>--<variant>". */
-const fullThemeName = (theme: string, variant: string) => joinSoloThemeName({ theme, variant });
-
 /**
  * Chooses which solo-site theme the org uses, then which of that theme's variants (sub-themes,
  * e.g. "No header"), if it has any, and how it lays out event pages. Stored in the shared Edge Config
@@ -39,7 +36,7 @@ const SiteThemeSwitcher = ({
   const currentTheme = settings?.theme ?? "default";
   const current = splitSoloThemeName(currentTheme);
   const currentVariant = current.variant ?? "";
-  const currentLayout = settings?.eventLayout ?? STANDARD_EVENT_LAYOUT;
+  const currentLayout = current.eventLayout ?? STANDARD_EVENT_LAYOUT;
 
   useEffect(() => {
     setSelectedTheme(current.theme);
@@ -56,9 +53,10 @@ const SiteThemeSwitcher = ({
     onPick?.(joinSoloThemeName({ theme, variant, eventLayout }));
   };
 
-  const selected = fullThemeName(selectedTheme, selectedVariant);
-
-  const unchanged = selected === currentTheme && selectedLayout === currentLayout;
+  // The full name, as it's stored: "<theme>--<variant>--event-<layout>".
+  const selected = joinSoloThemeName({ theme: selectedTheme, variant: selectedVariant, eventLayout: selectedLayout });
+  const unchanged = selected === currentTheme;
+  const onlyLayoutChanged = selectedTheme === current.theme && selectedVariant === currentVariant;
 
   // Keep the current theme and variant selectable-as-shown even if they aren't ones this org could
   // pick (e.g. a super admin assigned them), so the dropdowns never lie about what's live.
@@ -113,7 +111,7 @@ const SiteThemeSwitcher = ({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           area: "theme",
-          value: joinSoloThemeName({ theme: selectedTheme, variant: selectedVariant, eventLayout: selectedLayout }),
+          value: selected,
         }),
       });
       const result = await res.json();
@@ -125,7 +123,7 @@ const SiteThemeSwitcher = ({
       setMessage({
         tone: "success",
         text:
-          selected === currentTheme
+          onlyLayoutChanged
             ? `Event pages now use the ${layoutLabel} layout. Your site updates within a few seconds.`
             : `Switched to ${selectedLabel}. Your site updates within a few seconds.`,
       });
@@ -193,12 +191,12 @@ const SiteThemeSwitcher = ({
           >
             <option value="">
               Standard
-              {fullThemeName(selectedTheme, "") === currentTheme ? " (current)" : ""}
+              {selectedTheme === current.theme && !currentVariant ? " (current)" : ""}
             </option>
             {variants.map((variant) => (
               <option key={variant.name} value={variant.name}>
                 {variant.label}
-                {fullThemeName(selectedTheme, variant.name) === currentTheme ? " (current)" : ""}
+                {selectedTheme === current.theme && variant.name === currentVariant ? " (current)" : ""}
               </option>
             ))}
           </select>

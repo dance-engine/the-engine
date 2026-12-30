@@ -25,7 +25,6 @@ import { z } from "zod";
 import soloEdgeConfigJsonSchema from "@dance-engine/schemas/solo-edge-config.schema.json";
 import type { SoloEdgeConfig } from "./solo-edge-config.js";
 import {
-  STANDARD_EVENT_LAYOUT,
   canOrgUseTheme,
   getEventLayoutsForTheme,
   getThemeGroupsForOrg,
@@ -232,10 +231,11 @@ const hasEventLayout = (theme: string, layout: string) =>
 
 export type OrgSoloSettings = {
   domains: string[];
-  /** "<theme>" or "<theme>--<variant>", without the event layout. */
+  /**
+   * The full theme name, "<theme>--<variant>--event-<layout>" (see splitSoloThemeName). A layout that isn't in the
+   * theme is left out, as the site uses the standard one then.
+   */
   theme: string | null;
-  /** The event layout the site is using: "standard" when none is chosen, or the chosen one isn't in its theme. */
-  eventLayout: string;
   /**
    * Themes this org may switch to, from the theme definitions in ./solo-themes:
    * every public theme plus private themes that list this org. Each theme's variants
@@ -263,14 +263,13 @@ export const getOrgSoloSettings = async (org: string): Promise<OrgSoloSettings> 
   const config = await readSoloEdgeConfigFresh();
   const domains = config.domains?.[org] ?? [];
   const stored = Object.entries(config.themes ?? {}).find(([, orgs]) => orgs.includes(org))?.[0] ?? null;
-  const { eventLayout, ...themeAndVariant } = splitSoloThemeName(stored ?? "default");
-  const theme = stored && joinSoloThemeName(themeAndVariant);
+  const parts = splitSoloThemeName(stored ?? "default");
+  const knownLayout = parts.eventLayout && hasEventLayout(parts.theme, parts.eventLayout) ? parts.eventLayout : null;
+  const theme = stored && joinSoloThemeName({ ...parts, eventLayout: knownLayout });
 
   return {
     domains,
     theme,
-    eventLayout:
-      eventLayout && hasEventLayout(theme ?? "default", eventLayout) ? eventLayout : STANDARD_EVENT_LAYOUT,
     // Other orgs' private themes are left out entirely, so their names aren't exposed.
     availableThemes: getThemeGroupsForOrg(org).map((theme) => ({
       name: theme.name,

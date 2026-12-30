@@ -52,7 +52,8 @@ This part of the `solo` value assigns it to one organisation.
 | `sections.<type>` | `SectionProps<"<type>">` | Replaces one Sanity section type, such as `sections.heroSection`. The keys are listed in `default/index.ts`. |
 | `eventSections.<part>` | See `EventSections` in `packages/ui/src/event/eventPage.ts` | Replaces one part of the event page, such as `eventSections.Hero`, in every event layout. |
 | `eventLayouts.<name>` | `EventLayout`: `{ PageLayout, sections }` | Adds a way of laying out the event page. |
-| `eventPalette` | `Palette` | Colours for event pages, used where neither the event nor the organisation has chosen any. |
+| `palette` | `Palette` | The theme's own colours, used on every page where neither the organisation nor the event has [chosen any](/docs/websites/branding#trace-a-colour). |
+| `EventsPage` | `EventsPageProps`: `{ org, organisation, events, preview }` | Replaces the events listing at `/events`, and at `/` unless the site is single-page. Get the events to show from `useListedEvents`. |
 
 ## Change the event page
 
@@ -68,12 +69,11 @@ Decide which part you need to change.
 
 - **Restyle a section** — add it to the theme's `eventSections`. It applies in every layout, unless the layout has its own version. `invite` has its own `Hero`, `Facts` and `Tickets`.
 - **Arrange the page differently** — add a layout to `eventLayouts`. Its `PageLayout` receives the finished sections and places them. Its own `sections` override the theme's for that layout only. Use an existing name to replace that layout in your theme.
-- **Give event pages their own colours** — set `eventPalette`. See [colour precedence](/docs/websites/branding#trace-a-colour).
 - **Change the highlighted pass's icon** — wrap the layout in `HighlightIconContext`.
 
 Put each event component in its own file starting with `"use client"`. The event page is drawn in the browser, so it can only be given client components. Keep the ticket and checkout logic in `packages/ui`.
 
-[After Glow](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/components/content/themes/after-glow/index.ts) uses all four. It replaces every layout, so its event pages always open as an invite and the layouts differ only in their tickets. It only styles event pages. The rest of the site uses the default theme.
+[After Glow](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/components/content/themes/after-glow/index.ts) uses all three. It replaces every layout, so its event pages always open as an invite and the layouts differ only in their tickets.
 
 ### Let organisations choose a layout
 

@@ -42,7 +42,7 @@ export default async function EventCheckoutPage({
       eventKsuid={ksuid}
       discountCode={code}
       discount={discount}
-      defaultPalette={resolveTheme(requestHeaders.get("x-site-theme")).eventPalette}
+      defaultPalette={resolveTheme(requestHeaders.get("x-site-theme")).palette}
     />
   );
 }

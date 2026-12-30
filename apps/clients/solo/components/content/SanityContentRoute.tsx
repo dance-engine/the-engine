@@ -7,7 +7,9 @@ import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import Header from "@/components/header/Header";
 import DanceEngineFooter from "@/components/footer/DanceEngine";
 import SanityPage from "@/components/content/SanityPage";
-import { ORG_COLOURS_CLASS, orgColourCss } from "@/lib/orgColourCss";
+import OrgColourStyle from "@/components/OrgColourStyle";
+import { resolveTheme } from "@/components/content/themes/registry";
+import { ORG_COLOURS_CLASS } from "@/lib/orgColourCss";
 import { withThemePreview } from "@/lib/themePreview";
 import { getPreviewContentPage, getPublishedContentPage } from "@/lib/sanity/content";
 import {
@@ -83,12 +85,11 @@ export async function SanityContentRoute({
   // Set by middleware from the org→theme map in Vercel edge config ("default" when none is set).
   const theme = (await headers()).get("x-site-theme");
 
-  const colourCss = orgColourCss(org);
   const customCss = organisationCustomCss(org);
 
   return (
     <div className={`${ORG_COLOURS_CLASS} flex min-h-screen flex-col`}>
-      <style id="org-colours" dangerouslySetInnerHTML={{ __html: colourCss }} />
+      <OrgColourStyle id="org-colours" org={org} defaults={resolveTheme(theme).palette} />
       {customCss && <style id="org-custom-css" dangerouslySetInnerHTML={{ __html: customCss }} />}
       <Header org={org} />
       <div className="flex-1"><SanityPage page={page} project={project} organisation={organisation} theme={theme} /></div>

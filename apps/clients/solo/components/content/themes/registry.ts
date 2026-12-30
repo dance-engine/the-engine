@@ -89,7 +89,7 @@ export function resolveTheme(name: string | null | undefined): ResolvedTheme {
     sections: { ...defaultTheme.sections, ...theme.sections, ...variant?.sections },
     eventSections: { ...defaultTheme.eventSections, ...theme.eventSections, ...variant?.eventSections },
     eventLayouts: { ...defaultTheme.eventLayouts, ...theme.eventLayouts, ...variant?.eventLayouts },
-    eventPalette: variant?.eventPalette || theme.eventPalette,
+    palette: variant?.palette || theme.palette,
   };
 }
 

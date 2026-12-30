@@ -184,6 +184,8 @@ const goesWith: Partial<Record<PaletteRole, PaletteRole>> = {
   primary: "page",
   card: "page",
   section_alt: "section_main",
+  // A header nobody chose takes the alternate section colour.
+  header: "section_alt",
 };
 
 /**

@@ -165,4 +165,10 @@ describe("withDefaultPalette", () => {
     expect(palette.colour_primary).toBeUndefined();
     expect(palette.colour_secondary).toBe("#f3a6e4");
   });
+
+  it("leaves out the default header when an alternate section colour is chosen, as the header takes that", () => {
+    const withHeader = { ...defaults, colour_header: "#111111" };
+    expect(withDefaultPalette({ colour_page: "#000000" }, withHeader).colour_header).toBe("#111111");
+    expect(withDefaultPalette({ colour_section_alt: "#222222" }, withHeader).colour_header).toBeUndefined();
+  });
 });

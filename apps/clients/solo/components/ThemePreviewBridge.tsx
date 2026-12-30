@@ -30,7 +30,7 @@ const onSampleEvent = () => isSampleEvent(window.location.pathname.match(/^\/eve
 /**
  * The previewed colours as CSS laid over the page's own, so a change shows the moment it's picked:
  * - the org colour variables on every org-colours element (page content and header), every variable declared
- *   in both schemes, so one just cleared goes back to the theme's fallback
+ *   in both schemes, so one just cleared goes back to the site theme's own colour or fallback
  * - on an event page, its event theme rebuilt over the previewed org colours (the event's own colours still win)
  *   or, on a sample event, the event colours being edited (eventPalette, complete in itself)
  * Selectors are doubled (.org-colours.org-colours, :root:root) to outrank the server's CSS wherever this style
@@ -38,7 +38,16 @@ const onSampleEvent = () => isSampleEvent(window.location.pathname.match(/^\/eve
  */
 const previewCss = (palette: Palette, eventPalette: Palette | null) => {
   const theme: ThemeFields = { ...palette, palette_version: PALETTE_VERSION };
-  const parts = [themeColourCss(theme, `.${ORG_COLOURS_CLASS}.${ORG_COLOURS_CLASS}`, { complete: true })];
+  let siteDefaults: Palette = {};
+  try {
+    const colourStyle = document.querySelector<HTMLStyleElement>("style[data-org-colour-defaults]");
+    siteDefaults = sanitizePalette(JSON.parse(colourStyle?.dataset.orgColourDefaults || "{}"));
+  } catch {
+    // Not valid JSON: preview without the site theme's own colours.
+  }
+  const parts = [
+    themeColourCss(theme, `.${ORG_COLOURS_CLASS}.${ORG_COLOURS_CLASS}`, { complete: true, defaults: siteDefaults }),
+  ];
 
   const eventStyle = document.querySelector<HTMLStyleElement>(EVENT_STYLE_SELECTOR);
   if (eventStyle) {

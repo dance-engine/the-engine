@@ -88,7 +88,7 @@ export default async function EventPage({
             org={org}
             eventKsuid={ksuid}
             components={resolveEventPage(theme, requestHeaders.get("x-site-event-layout"))}
-            defaultPalette={theme.eventPalette}
+            defaultPalette={theme.palette}
             eventUrl={sample ? sampleEventUrl(ksuid) : undefined}
             preview={preview}
             discountCode={discountCode}

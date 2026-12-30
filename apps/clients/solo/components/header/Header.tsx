@@ -4,7 +4,8 @@ import { OrganisationType } from "@dance-engine/schemas/organisation"
 import { readableText } from "@dance-engine/ui/event/lib/organisationTheme"
 import { resolveTheme } from "@/components/content/themes/registry"
 import { orgCustomColours } from "@/components/content/themes/shared"
-import { ORG_COLOURS_CLASS, orgColourCss } from "@/lib/orgColourCss"
+import OrgColourStyle from "@/components/OrgColourStyle"
+import { ORG_COLOURS_CLASS } from "@/lib/orgColourCss"
 import { HOME_PAGE_SLUG, getPublishedMenu, getPublishedNavigationPages } from "@/lib/sanity/content"
 import { getSanityProjectForOrganisation } from "@/lib/sanity/projects"
 import type { NavigationLink } from "./TopLevelNavigation"
@@ -94,7 +95,7 @@ const Header = async ({org}:{org: OrganisationType}) => {
         org-colours element. display: contents, so the wrapper changes nothing about the header's layout. */}
     {ThemeHeader && (
       <div className={`${ORG_COLOURS_CLASS} contents`}>
-        <style dangerouslySetInnerHTML={{ __html: orgColourCss(org) }} />
+        <OrgColourStyle org={org} defaults={theme.palette} />
         <ThemeHeader org={org} links={links} />
       </div>
     )}

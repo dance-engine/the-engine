@@ -20,7 +20,7 @@ const afterGlow = {
     invite: { PageLayout: AfterGlowLayout, sections: { Tickets: InviteTickets } },
   },
   // Black buttons (white in dark mode) on white, with pink, peach and sky blue glows.
-  eventPalette: {
+  palette: {
     colour_primary: "#111111",
     colour_primary_dark: "#ffffff",
     colour_secondary: "#f3a6e4",

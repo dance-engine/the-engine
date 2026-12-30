@@ -5,7 +5,9 @@ import Header from "@/components/header/Header";
 import DanceEngineFooter from "@/components/footer/DanceEngine";
 import { getOrganisationSettings } from "@/components/content/SanityContentRoute";
 import { getPublicCatalogueItem } from "@/components/content/themes/default/ItemPurchaseSection";
-import { ORG_COLOURS_CLASS, orgColourCss } from "@/lib/orgColourCss";
+import OrgColourStyle from "@/components/OrgColourStyle";
+import { resolveTheme } from "@/components/content/themes/registry";
+import { ORG_COLOURS_CLASS } from "@/lib/orgColourCss";
 import { priceOptions } from "@/lib/itemPrices";
 import { withThemePreview } from "@/lib/themePreview";
 import { usesCurrentCheckout } from "@dance-engine/schemas/checkoutVersion";
@@ -22,7 +24,9 @@ export default async function ShopCheckoutPage({
   const query = await searchParams;
   const ksuid = typeof query.item === "string" ? query.item : undefined;
   const tier = typeof query.price === "string" ? query.price : "primary";
-  const organisation = (await headers()).get("x-site-org") || "default-org";
+  const requestHeaders = await headers();
+  const organisation = requestHeaders.get("x-site-org") || "default-org";
+  const { palette } = resolveTheme(requestHeaders.get("x-site-theme"));
 
   const [item, savedOrg] = await Promise.all([getPublicCatalogueItem(organisation, ksuid), getOrganisationSettings(organisation)]);
   const price = item ? priceOptions(item).find((option) => option.tier === tier) : undefined;
@@ -31,11 +35,12 @@ export default async function ShopCheckoutPage({
 
   return (
     <div className={`${ORG_COLOURS_CLASS} flex min-h-screen flex-col`}>
-      <style dangerouslySetInnerHTML={{ __html: orgColourCss(org) }} />
+      <OrgColourStyle org={org} defaults={palette} />
       <Header org={org} />
       <div className="flex-1">
         <ShopCheckout
           org={org}
+          defaultPalette={palette}
           item={{
             ksuid: item.ksuid,
             name: item.name,

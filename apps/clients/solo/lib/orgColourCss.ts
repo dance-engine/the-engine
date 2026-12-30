@@ -2,7 +2,7 @@
 // and the theme preview bridge (which rebuilds it in the browser as colours are picked in the core editor).
 import { getOrganisationTheme } from "@dance-engine/ui/event/lib/organisationTheme";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
-import { mutedText, paletteField, readableText, resolvePalette, withAlpha, type PaletteRole, type ThemeFields } from "@dance-engine/ui/theme/palette";
+import { mutedText, paletteField, readableText, resolvePalette, withAlpha, withDefaultPalette, type Palette, type PaletteRole, type ThemeFields } from "@dance-engine/ui/theme/palette";
 
 /** The class of the element the colour variables go on; header and page content inherit them from it. */
 export const ORG_COLOURS_CLASS = "org-colours";
@@ -44,9 +44,16 @@ const orgColourVariableNames: Record<OrgColourName, string> = {
 
 const orgColourNames = Object.keys(orgColourRoles) as OrgColourName[];
 
-/** The colours a theme sets for one scheme. Unlike getOrganisationTheme, nothing is filled in with defaults. */
-export function themeColours(theme: ThemeFields | null | undefined, scheme: "light" | "dark" = "light"): OrgColours {
-  const palette = resolvePalette(theme);
+/**
+ * The colours a theme sets for one scheme. Unlike getOrganisationTheme, only `defaults` (the site theme's own
+ * colours, if it has any) fill the gaps.
+ */
+export function themeColours(
+  theme: ThemeFields | null | undefined,
+  scheme: "light" | "dark" = "light",
+  defaults?: Palette,
+): OrgColours {
+  const palette = withDefaultPalette(resolvePalette(theme), defaults);
   return Object.fromEntries(
     orgColourNames.map((name) => [name, palette[paletteField(orgColourRoles[name], scheme === "dark")]]),
   ) as OrgColours;
@@ -100,17 +107,19 @@ const declarations = (
  * own dark value stays the same when the visitor's device is in dark mode. <html data-dev-color-scheme> forces
  * a scheme, as on the event pages (the core preview uses it).
  *
+ * `defaults`: the site theme's own colours, used where the org hasn't chosen any.
+ *
  * `complete` (for the live preview, laid over the server's CSS) declares every variable in both schemes,
  * unset ones as "initial", so a colour that has just been cleared stops showing.
  */
 export function themeColourCss(
   theme: ThemeFields | null | undefined,
   scope = `.${ORG_COLOURS_CLASS}`,
-  { complete = false }: { complete?: boolean } = {},
+  { complete = false, defaults: siteDefaults }: { complete?: boolean; defaults?: Palette } = {},
 ): string {
-  const light = themeColours(theme);
-  const darkOnly = themeColours(theme, "dark");
-  const defaults = getOrganisationTheme({ theme } as unknown as OrganisationType);
+  const light = themeColours(theme, "light", siteDefaults);
+  const darkOnly = themeColours(theme, "dark", siteDefaults);
+  const defaults = getOrganisationTheme({ theme } as unknown as OrganisationType, siteDefaults);
 
   const lightCss = declarations(light, { primary: defaults.primary, secondary: defaults.secondary }, complete);
   const dark = complete
@@ -134,5 +143,5 @@ export function themeColourCss(
 }
 
 /** themeColourCss for an org. */
-export const orgColourCss = (org: OrganisationType | null | undefined, scope?: string) =>
-  themeColourCss(orgTheme(org), scope);
+export const orgColourCss = (org: OrganisationType | null | undefined, defaults?: Palette) =>
+  themeColourCss(orgTheme(org), undefined, { defaults });

@@ -23,7 +23,7 @@ export default async function EventSuccessPage({ params }: { params: Promise<{ k
     description: '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"No organisation found for this domain"}]}]}',
   });
 
-  const { eventPalette } = resolveTheme(requestHeaders.get("x-site-theme"));
+  const { palette } = resolveTheme(requestHeaders.get("x-site-theme"));
 
-  return <EventSuccess eventData={eventData} org={org} eventKsuid={ksuid} defaultPalette={eventPalette} />;
+  return <EventSuccess eventData={eventData} org={org} eventKsuid={ksuid} defaultPalette={palette} />;
 }

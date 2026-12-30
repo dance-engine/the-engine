@@ -2,6 +2,7 @@ import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import EventCheckout from "@dance-engine/ui/event/EventCheckout";
+import { resolveTheme } from "@/components/content/themes/registry";
 import { getDiscountPreview } from "@/lib/stripeDiscount";
 import { withThemePreview } from "@/lib/themePreview";
 import { usesCurrentCheckout } from "@dance-engine/schemas/checkoutVersion";
@@ -15,7 +16,8 @@ export default async function EventCheckoutPage({
 }) {
   const { ksuid } = await params;
   const query = await searchParams;
-  const orgSlug = (await headers()).get("x-site-org") || "default-org";
+  const requestHeaders = await headers();
+  const orgSlug = requestHeaders.get("x-site-org") || "default-org";
   const [eventResponse, orgResponse] = await Promise.all([
     fetch(`${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/events/${ksuid}`, { cache: "no-store" }),
     fetch(`${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/settings`, {
@@ -40,6 +42,7 @@ export default async function EventCheckoutPage({
       eventKsuid={ksuid}
       discountCode={code}
       discount={discount}
+      defaultPalette={resolveTheme(requestHeaders.get("x-site-theme")).palette}
     />
   );
 }

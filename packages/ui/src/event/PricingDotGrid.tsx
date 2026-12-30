@@ -7,8 +7,8 @@ import { ItemPopover, itemCellState, useItemPopover, type CellState } from "./pr
 
 /**
  * The event's pricing table with a dot for each item instead of a card: the same rows and columns
- * as PricingCardGrid, but small enough to fit a phone without changing shape. Used when everything in
- * the table only comes in a pass, so the grid is mostly a picture of what each pass covers.
+ * as PricingCardGrid, but small enough to fit a phone without changing shape. Used beside the
+ * passes when everything in the table only comes in one, so the grid is mostly a picture of what each covers.
  * A dot is picked like a card (the cheapest passes for everything picked are chosen); its name, price
  * and description show on hover, focus or tap.
  * Items on sale that aren't in the table (or whose column or row has gone) are listed underneath it.
@@ -116,16 +116,22 @@ export default function PricingDotGrid({
 
 /** What the dots' looks mean. */
 function DotKey() {
-  const entries: [string, CSSProperties][] = [
-    ["Selected", requestedStyle],
-    ["Comes with your pass", includedStyle],
+  const entries: [string, CSSProperties, string?][] = [
+    ["Selected", requestedStyle, "✓"],
+    ["Comes with your pass", includedStyle, "✓"],
     ["Available", availableStyle],
   ];
   return (
     <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-2 text-xs font-semibold" style={{ color: "var(--area-page-muted)" }}>
-      {entries.map(([label, style]) => (
+      {entries.map(([label, style, mark]) => (
         <li key={label} className="flex items-center gap-2">
-          <span aria-hidden="true" className="inline-block size-4 rounded-full" style={{ ...style, outlineOffset: "-1px" }} />
+          <span
+            aria-hidden="true"
+            className="inline-flex size-4 items-center justify-center rounded-full text-[10px] font-black"
+            style={style}
+          >
+            {mark}
+          </span>
           {label}
         </li>
       ))}
@@ -134,18 +140,22 @@ function DotKey() {
   );
 }
 
+// Filled with the accent colour until picked. The accent can be the same colour as the primary (it is when none is
+// set), so the picked and included dots also have a tick, and the picked ones a ring standing off them.
 const requestedStyle: CSSProperties = {
   backgroundColor: "var(--brand-primary)",
   color: "var(--brand-primary-text)",
-  outline: "2px solid var(--brand-primary)",
+  outline: "2px solid var(--brand-primary-on-page)",
+  outlineOffset: "2px",
 };
 const includedStyle: CSSProperties = {
-  backgroundColor: "color-mix(in srgb, var(--brand-primary) 35%, var(--area-card))",
-  outline: "2px solid var(--brand-primary)",
+  backgroundColor: "color-mix(in srgb, var(--brand-primary) 20%, var(--area-card))",
+  color: "var(--area-card-text)",
+  outline: "2px solid var(--brand-primary-on-page)",
+  outlineOffset: "-1px",
 };
 const availableStyle: CSSProperties = {
-  backgroundColor: "var(--area-card)",
-  outline: "2px solid var(--area-card-border)",
+  backgroundColor: "var(--brand-accent)",
 };
 
 function ItemDot({ item, ...state }: CellState & { item: ItemType }) {
@@ -180,11 +190,12 @@ function ItemDot({ item, ...state }: CellState & { item: ItemType }) {
         style={{
           ...(isRequested ? requestedStyle : isIncluded ? includedStyle : availableStyle),
           // The pass being looked at outlines the items it covers.
-          ...(isPreviewed && !isRequested ? { outline: "2px dashed var(--brand-primary)" } : {}),
-          outlineOffset: "-1px",
+          ...(isPreviewed && !isRequested
+            ? { outline: "2px dashed var(--brand-primary-on-page)", outlineOffset: "2px" }
+            : {}),
         }}
       >
-        {isRequested ? <span aria-hidden="true">✓</span> : null}
+        {isRequested || isIncluded ? <span aria-hidden="true">✓</span> : null}
       </button>
       {description || hint ? (
         <span id={info.id} className="sr-only">

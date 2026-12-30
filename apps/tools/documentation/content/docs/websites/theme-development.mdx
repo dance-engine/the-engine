@@ -50,6 +50,60 @@ This part of the `solo` value assigns it to one organisation.
 | `Header` | `HeaderProps`: `{ org, links }` | Omit to inherit. Set `null` to remove the header, including its menu. |
 | `PageShell` | `PageShellProps`: `{ children }` | Wraps every page's sections. Use it for the page background, text colour or fonts. |
 | `sections.<type>` | `SectionProps<"<type>">` | Replaces one Sanity section type, such as `sections.heroSection`. The keys are listed in `default/index.ts`. |
+| `eventSections.<part>` | See `EventSections` in `packages/ui/src/event/eventPage.ts` | Replaces one part of the event page, such as `eventSections.Hero`, in every event layout. |
+| `eventLayouts.<name>` | `EventLayout`: `{ PageLayout, sections }` | Adds a way of laying out the event page. |
+| `palette` | `Palette` | The theme's own colours, used on every page where neither the organisation nor the event has [chosen any](/docs/websites/branding#trace-a-colour). |
+| `EventsPage` | `EventsPageProps`: `{ org, organisation, events, preview }` | Replaces the events listing at `/events`, and at `/` unless the site is single-page. Get the events to show from `useListedEvents`. |
+
+## Change the event page
+
+An event page (`/events/<ksuid>`) is made of sections, such as the hero, tickets and venue. An **event layout** places them. The default theme's layouts are in `default/event/` and every theme can use them.
+
+| Layout | Top of the page | Tickets |
+| --- | --- | --- |
+| `standard` | Full-width banner, then the facts | Passes, then individual tickets. The order is underneath, or beside the passes when everything is sold in passes. |
+| `tabbed-selector` | Same as `standard` | A switch between passes and individual tickets |
+| `invite` | Title and facts beside the picture | One pass per row, with the order kept in view beside them on wide screens |
+
+Decide which part you need to change.
+
+- **Restyle a section** — add it to the theme's `eventSections`. It applies in every layout, unless the layout has its own version. `invite` has its own `Hero`, `Facts` and `Tickets`.
+- **Arrange the page differently** — add a layout to `eventLayouts`. Its `PageLayout` receives the finished sections and places them. Its own `sections` override the theme's for that layout only. Use an existing name to replace that layout in your theme.
+- **Change the highlighted pass's icon** — wrap the layout in `HighlightIconContext`.
+
+Put each event component in its own file starting with `"use client"`. The event page is drawn in the browser, so it can only be given client components. Keep the ticket and checkout logic in `packages/ui`.
+
+[After Glow](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/components/content/themes/after-glow/index.ts) uses all three. It replaces every layout, so its event pages always open as an invite and the layouts differ only in their tickets.
+
+### Let organisations choose a layout
+
+List the layout with a label under the theme's `eventLayouts` in `solo-themes.ts`. Layouts listed under `default` can be used in every theme. A layout listed there but missing from the theme is a type error.
+
+```ts
+eventLayouts: { "my-layout": { label: "My layout" } },
+```
+
+Choose it in **Event layout** in Core's theme picker. In Edge Config, add `--event-<layout>` to the end of the theme name, after any variant. A name without it uses `standard`, as does a layout the theme doesn't have. Variant names can't start with `event-`.
+
+```json
+{
+  "themes": { "modern-edge--event-my-layout": ["demo"] }
+}
+```
+
+**Deploy Solo before Core** when you add a theme or layout. Local, preview and production share one Edge Config, so a choice saved in any of them reaches the live site straight away. A Solo deployment that doesn't know the theme shows the default one.
+
+### Preview it without a real event
+
+Core's theme editor shows the theme, variant and layout you pick before you save them. It also has sample events, each covering a different way of selling tickets.
+
+| Sample | Page | What it covers |
+| --- | --- | --- |
+| Two Day Congress | `/events/sample` | Passes and individual tickets in a pricing table, student prices, a sold-out ticket and a highlighted pass |
+| Massive Event | `/events/sample-massive` | Eleven days sold only in overlapping passes, with a highlighted pass |
+| Basic Event | `/events/sample-basic` | Bundles and items with no pricing table, so everything is a card |
+
+The pages only work in the preview. The events are defined in [sampleEvent.ts](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/lib/sampleEvent.ts) and the buttons in Core's `ThemeEditor.tsx`, so add a new sample to both.
 
 ## Add a variant
 

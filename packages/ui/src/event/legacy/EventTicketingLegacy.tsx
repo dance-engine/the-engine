@@ -1,6 +1,6 @@
 "use client";
 
-// The checkout from before checkout_version 2026-12-18: main's EventTicketing, unchanged except for its imports and the options section's checkout slot, now named selectionPanel.
+// The checkout from before checkout_version 2026-12-18: main's EventTicketing, unchanged except for its imports and the options section's checkout slot, now named selectionPanel, and the tabbed and summaryBeside options.
 // Shown to organisations whose checkout_version isn't CHECKOUT_VERSION (see EventTicketing). Delete with
 // legacy_checkout.py once every organisation is on 2026-12-18.
 
@@ -57,6 +57,8 @@ function EventTicketingContent({
   salesDisabled = false,
   discountCode,
   discount,
+  tabbed,
+  summaryBeside,
 }: {
   event: EventModelType;
   org: OrganisationType;
@@ -65,6 +67,8 @@ function EventTicketingContent({
   salesDisabled?: boolean;
   discountCode?: string;
   discount?: DiscountPreview;
+  tabbed?: boolean;
+  summaryBeside?: boolean;
 }) {
   const { selected, included, requested, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier } = usePassSelectorActions();
@@ -144,7 +148,7 @@ function EventTicketingContent({
     />
   );
   // Pass-only events show the order summary under the dot grid, beside the passes.
-  const passOnly = isPassOnlyPricingTable(event.pricing_table, items);
+  const inOptions = summaryBeside || isPassOnlyPricingTable(event.pricing_table, items);
 
   return hasTicketItems ? (
     <div className="space-y-8">
@@ -166,10 +170,12 @@ function EventTicketingContent({
           setPricingTier(pricingTier === "student" ? "standard" : "student")
         }
         discount={discount}
-        selectionPanel={passOnly ? checkout(true) : undefined}
+        selectionPanel={inOptions ? checkout(true) : undefined}
+        tabbed={tabbed}
+        summaryBeside={summaryBeside}
       />
 
-      {passOnly ? null : checkout(false)}
+      {inOptions ? null : checkout(false)}
     </div>
   ) : null
 }
@@ -182,6 +188,8 @@ export default function EventTicketingLegacy({
   salesDisabled = false,
   discountCode,
   discount,
+  tabbed,
+  summaryBeside,
 }: {
   event: EventModelType;
   org: OrganisationType;
@@ -192,6 +200,8 @@ export default function EventTicketingLegacy({
   /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
   discountCode?: string;
   discount?: DiscountPreview;
+  tabbed?: boolean;
+  summaryBeside?: boolean;
 }) {
   return (
     <PassSelectorProvider event={event} org={org}>
@@ -203,6 +213,8 @@ export default function EventTicketingLegacy({
         salesDisabled={salesDisabled}
         discountCode={discountCode}
         discount={discount}
+        tabbed={tabbed}
+        summaryBeside={summaryBeside}
       />
     </PassSelectorProvider>
   );

@@ -95,6 +95,8 @@ const ThemePageClient = () => {
 
   const [entity, setEntity] = useState<OrgEntity>({ ksuid: "" } as OrgEntity);
   const [themeData, setThemeData] = useState<ThemeEditorValues>(() => toEditorValues(undefined));
+  // The theme last picked in the switcher, saved or not, for the preview.
+  const [pickedTheme, setPickedTheme] = useState<{ org: string; name: string } | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
 
@@ -187,12 +189,13 @@ const ThemePageClient = () => {
       <div className="w-full pb-6">
         <h1 className="text-base font-semibold text-gray-900 dark:text-white">Theme</h1>
         <p className="mt-2 text-sm text-gray-700 dark:text-dark-secondary">
-          Choose your site&apos;s theme, then fine-tune its colours below.
+          Choose your site&apos;s theme, then fine-tune its colours below. The preview shows your
+          choices before you save them.
         </p>
       </div>
 
       <section className="mb-6 rounded-lg border border-gray-200 dark:border-slate-700 bg-white dark:bg-dark-background p-4 sm:p-6">
-        <SiteThemeSwitcher org={activeOrg} />
+        <SiteThemeSwitcher org={activeOrg} onPick={(name) => setPickedTheme({ org: activeOrg, name })} />
       </section>
 
       <h2 className="pb-4 text-sm font-semibold text-gray-900 dark:text-white">Colours</h2>
@@ -203,6 +206,7 @@ const ThemePageClient = () => {
         isSaving={isSaving}
         saveMessage={saveMessage}
         siteOrg={activeOrg}
+        siteTheme={pickedTheme?.org === activeOrg ? pickedTheme.name : undefined}
       />
     </div>
   );

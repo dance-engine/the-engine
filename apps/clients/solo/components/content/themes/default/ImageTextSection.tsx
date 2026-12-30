@@ -26,6 +26,8 @@ export default function ImageTextSection(props: SectionProps<"imageTextSection">
 export function ImageTextLayout(
   { section, project, compact = false }: SectionProps<"imageTextSection">,
   buttonStyles: ButtonStyles,
+  /** Classes for a frame around the image, e.g. a white border and shadow. Videos don't get it. */
+  imageFrameClassName = "",
 ) {
   const imagePosition = stegaClean(section.imagePosition);
   const imageAspectRatio = stegaClean(section.imageAspectRatio) || "original";
@@ -114,7 +116,7 @@ export function ImageTextLayout(
           <VideoEmbed src={videoSrc} title={section.heading} className={`rounded-2xl ${imageOrder} ${overhang}`} />
         ) : hasImage && (
           section.imageHref ? (
-            <Link href={stegaClean(section.imageHref)} className={`block rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--org-custom-primary,var(--color-keppel-on-light))] ${imageOrder} ${overhang}`}>
+            <Link href={stegaClean(section.imageHref)} className={`block rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--org-custom-primary,var(--color-keppel-on-light))] ${imageOrder} ${overhang} ${imageFrameClassName}`}>
               <SanityPicture {...pictureProps} className={`${imageClassName} transition hover:opacity-90`} />
             </Link>
           ) : (
@@ -123,7 +125,7 @@ export function ImageTextLayout(
               href={fullSizeImageUrl(project, section.image)}
               target="_blank"
               rel="noreferrer"
-              className={`block cursor-zoom-in rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--org-custom-primary,var(--color-keppel-on-light))] ${imageOrder} ${overhang}`}
+              className={`block cursor-zoom-in rounded-2xl focus:outline-none focus-visible:ring-4 focus-visible:ring-[var(--org-custom-primary,var(--color-keppel-on-light))] ${imageOrder} ${overhang} ${imageFrameClassName}`}
             >
               <SanityPicture {...pictureProps} className={imageClassName} />
             </a>

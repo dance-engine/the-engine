@@ -179,6 +179,33 @@ export const mergePalettes = (
   return { ...organisation, ...event };
 };
 
+/** Colours that only go with another one: a theme's default isn't used for them if that one has been chosen. */
+const goesWith: Partial<Record<PaletteRole, PaletteRole>> = {
+  primary: "page",
+  card: "page",
+  section_alt: "section_main",
+  // A header nobody chose takes the alternate section colour.
+  header: "section_alt",
+};
+
+/**
+ * A site theme's own colours under the chosen ones, for roles nobody chose. Each role is taken whole, so a
+ * chosen colour never gets the theme's dark value.
+ */
+export const withDefaultPalette = (chosen: Palette, defaults: Palette | null | undefined): Palette => {
+  if (!defaults) return chosen;
+  const isChosen = (role: PaletteRole) => Boolean(chosen[paletteField(role)] || chosen[paletteField(role, true)]);
+  const palette = { ...chosen };
+  paletteRoles.forEach((role) => {
+    const partner = goesWith[role];
+    if (isChosen(role) || (partner && isChosen(partner))) return;
+    for (const field of [paletteField(role), paletteField(role, true)]) {
+      if (defaults[field]) palette[field] = defaults[field];
+    }
+  });
+  return palette;
+};
+
 // ---- Colour maths ----------------------------------------------------------------------------------------
 
 type RGB = { r: number; g: number; b: number };
@@ -261,6 +288,10 @@ export const readableOn = (colour: string, background: string) => {
 // and by postMessage when they change. Only palette colours are carried: nothing else of the theme (no CSS).
 
 export const THEME_PREVIEW_PARAM = "theme-preview";
+/** An event's colours, when its theme is what's being edited: THEME_PREVIEW_PARAM is then the org's saved ones. */
+export const THEME_PREVIEW_EVENT_PARAM = "theme-preview-event";
+/** The site theme being tried out, by its full name (see solo-themes.ts), in place of the org's saved one. */
+export const THEME_PREVIEW_NAME_PARAM = "theme-preview-name";
 export const THEME_PREVIEW_MESSAGE = "dance-engine:theme-preview";
 export const THEME_PREVIEW_READY_MESSAGE = "dance-engine:theme-preview-ready";
 export type ThemePreviewScheme = "system" | "light" | "dark";

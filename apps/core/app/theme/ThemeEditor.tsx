@@ -9,6 +9,7 @@ import {
   paletteField,
   paletteRoleInfo,
   paletteRoles,
+  resolvePalette,
   sanitizePalette,
   type Palette,
   type PaletteColourField,
@@ -24,6 +25,14 @@ export type ThemeEditorValues = Partial<Record<PaletteColourField, string>> & {
 };
 
 export type PreviewScheme = "light" | "dark";
+
+/** The solo site's pages for its made-up events (lib/sampleEvent.ts in the solo app). */
+const sampleEvents = [
+  { value: "sample", label: "Two Day Congress" },
+  { value: "sample-massive", label: "Massive Event" },
+  { value: "sample-basic", label: "Basic Event" },
+] as const;
+type PreviewTab = "site" | (typeof sampleEvents)[number]["value"];
 
 const brandRoles = paletteRoles.filter((role) => paletteRoleInfo[role].group === "brand");
 const areaRoles = paletteRoles.filter((role) => paletteRoleInfo[role].group === "area");
@@ -42,7 +51,7 @@ const SegmentedControl = <T extends string>({
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
 }) => (
-  <div className="inline-flex rounded-md border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-white/5 p-1">
+  <div className="inline-flex flex-wrap rounded-md border border-gray-200 dark:border-slate-700 bg-gray-50 dark:bg-white/5 p-1">
     {options.map((option) => (
       <button
         key={option.value}
@@ -185,6 +194,7 @@ export default function ThemeEditor({
   showInheritanceToggle = false,
   saveMessage,
   siteOrg,
+  siteTheme,
 }: {
   value: ThemeEditorValues;
   onChange: (value: ThemeEditorValues) => void;
@@ -194,10 +204,16 @@ export default function ThemeEditor({
   inheritedTheme?: ThemeFields;
   showInheritanceToggle?: boolean;
   saveMessage?: string;
-  /** The organisation whose site the preview can show; without it only the sample event page is shown. */
+  /**
+   * The organisation whose site the preview shows: any page of it, or just the sample events when editing an
+   * event's theme, as the rest of the site doesn't use those colours.
+   */
   siteOrg?: string;
+  /** The site theme picked but maybe not saved yet, by its full name, for the preview to show. */
+  siteTheme?: string;
 }) {
-  const [previewTab, setPreviewTab] = useState<"site" | "event">(siteOrg ? "site" : "event");
+  const canPreviewSite = Boolean(siteOrg) && !showInheritanceToggle;
+  const [previewTab, setPreviewTab] = useState<PreviewTab>(canPreviewSite ? "site" : "sample");
   const [previewScheme, setPreviewScheme] = useState<PreviewScheme>("light");
 
   const updateField = (field: PaletteColourField | "css_vars", nextValue: string) =>
@@ -208,7 +224,15 @@ export default function ThemeEditor({
   const previewPalette = showInheritanceToggle
     ? mergePalettes(inheritedTheme, { ...ownTheme, inherit_organisation_theme: inherits })
     : editorPalette(value);
+  // The site header keeps the organisation's colours on event pages, so it matches the logo and the rest of the site.
+  const sitePalette = showInheritanceToggle ? resolvePalette(inheritedTheme) : previewPalette;
+  const shownAreaRoles = showInheritanceToggle ? areaRoles.filter((role) => role !== "header") : areaRoles;
   const placeholders: Palette = showInheritanceToggle && inherits ? mergePalettes(inheritedTheme, {}) : {};
+
+  // Drawn here rather than by the site, for organisations without one: always the standard event layout.
+  const sampleEvent = (
+    <EventPreview theme={{ ...previewPalette, palette_version: PALETTE_VERSION }} mode={previewScheme} />
+  );
 
   const renderGroup = (title: string, hint: string, roles: readonly PaletteRole[]) => (
     <fieldset className="space-y-4">
@@ -251,7 +275,7 @@ export default function ThemeEditor({
           {renderGroup(
             "Areas",
             "Tick Dark mode to give a colour its own value for visitors whose device is in dark mode.",
-            areaRoles,
+            shownAreaRoles,
           )}
 
           <div className="space-y-2">
@@ -294,8 +318,8 @@ export default function ThemeEditor({
               value={previewTab}
               onChange={setPreviewTab}
               options={[
-                { value: "site", label: "Your site" },
-                { value: "event", label: "Sample event" },
+                ...(canPreviewSite ? [{ value: "site" as const, label: "Your site" }] : []),
+                ...sampleEvents,
               ]}
             />
           ) : (
@@ -312,9 +336,27 @@ export default function ThemeEditor({
         </div>
         <div className="min-h-0 flex-1 overflow-auto">
           {siteOrg && previewTab === "site" ? (
-            <SitePreview org={siteOrg} palette={previewPalette} scheme={previewScheme} />
+            <SitePreview
+              key="site"
+              org={siteOrg}
+              themeName={siteTheme}
+              palette={previewPalette}
+              scheme={previewScheme}
+            />
+          ) : siteOrg ? (
+            <SitePreview
+              key={previewTab}
+              org={siteOrg}
+              themeName={siteTheme}
+              palette={sitePalette}
+              eventPalette={showInheritanceToggle ? previewPalette : undefined}
+              scheme={previewScheme}
+              startPath={`/events/${previewTab}`}
+              startLabel={sampleEvents.find((sample) => sample.value === previewTab)?.label}
+              fallback={sampleEvent}
+            />
           ) : (
-            <EventPreview theme={{ ...previewPalette, palette_version: PALETTE_VERSION }} mode={previewScheme} />
+            sampleEvent
           )}
         </div>
       </section>

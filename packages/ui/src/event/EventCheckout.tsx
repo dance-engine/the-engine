@@ -8,6 +8,7 @@ import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getEventTheme } from "./lib/organisationTheme";
 import { getPriceInCents, getPriceName, getStripePriceId, includedItem } from "./lib/eventPricing";
 import type { DiscountPreview } from "./lib/discount";
+import type { Palette } from "../theme/palette";
 import { useTicketCart } from "./contexts/TicketCartContext";
 import EventHeroBanner from "./EventHeroBanner";
 import EventFooter from "./EventFooter";
@@ -19,17 +20,20 @@ export default function EventCheckout({
   eventKsuid,
   discountCode,
   discount,
+  defaultPalette,
 }: {
   eventData: { event: EventResponseType };
   org: OrganisationType;
   eventKsuid: string;
   discountCode?: string;
   discount?: DiscountPreview;
+  /** The site theme's own colours, used where neither the event nor the organisation has chosen any. */
+  defaultPalette?: Palette;
 }) {
   const cart = useTicketCart();
   const { status, retry } = useHostedReturn(eventKsuid, cart.restoreCheckout);
   const event = createEvent(eventData.event);
-  const theme = getEventTheme(org, event.theme);
+  const theme = getEventTheme(org, event.theme, defaultPalette);
   const products = [...(event.bundles || []), ...Object.values(event.items || {})];
   const tickets = cart.entries.flatMap((entry) => {
     const selected = entry.productIds.map((id) =>
@@ -72,6 +76,7 @@ export default function EventCheckout({
     <div className="w-full">
       <style
         data-theme-preview-event={theme.previewEventTheme}
+        data-theme-preview-defaults={theme.previewDefaults}
         dangerouslySetInnerHTML={{ __html: theme.cssText }}
       />
       <div

@@ -11,7 +11,8 @@ import { ItemPopover, itemCellState, useItemPopover, type CellState } from "./pr
  * picked. Items covered by a chosen pass are ticked, so a pass's row or column lights up.
  * On phones the table becomes one block per column (e.g. per day).
  * Items on sale that aren't in the table (or whose column or row has gone) are listed underneath it.
- * PricingDotGrid is the same table with a dot per item, for events where everything comes in a pass.
+ * PricingDotGrid is the same table with a dot per item, for events where everything comes in a pass
+ * and the table sits beside the passes.
  */
 export default function PricingCardGrid({
   table,
@@ -143,7 +144,7 @@ function CellItems({ items, columns = false, ...state }: CellState & { items: It
 }
 
 function CellItem({ item, ...state }: CellState & { item: ItemType }) {
-  const { isRequested, isIncluded, isPreviewed, soldOut, passOnly, canToggle, status, hint, note } = itemCellState(item, state, { showValue: true });
+  const { isRequested, isIncluded, isPreviewed, soldOut, passOnly, canToggle, status, hint, note } = itemCellState(item, state);
   const description = item.description?.trim();
   const info = useItemPopover();
   const showDescription = (target: HTMLElement) => {

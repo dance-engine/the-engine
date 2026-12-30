@@ -1,13 +1,15 @@
 import { headers } from "next/headers";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import type { EventResponseType } from "@dance-engine/schemas/events";
 import { getEventLink, getExternalDestination } from "@dance-engine/schemas/eventLinks";
 import Event from "@dance-engine/ui/Event";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
+import { resolveEventPage, resolveTheme } from "@/components/content/themes/registry";
 import Header from "@/components/header/Header";
 import DanceEngineFooter from "@/components/footer/DanceEngine";
 import { getDiscountPreview } from "@/lib/stripeDiscount";
-import { withThemePreview } from "@/lib/themePreview";
+import { isSampleEvent, sampleEventUrl } from "@/lib/sampleEvent";
+import { THEME_PREVIEW_HEADER, withThemePreview } from "@/lib/themePreview";
 
 export default async function EventPage({
   params,
@@ -19,12 +21,16 @@ export default async function EventPage({
   const { ksuid } = await params;
   // /events/<ksuid>?preview also shows the event while it is still a draft.
   const query = await searchParams;
-  const preview = "preview" in query;
+  // Sample events are never for sale either.
+  const sample = isSampleEvent(ksuid);
+  const preview = sample || "preview" in query;
   // /events/<ksuid>?code=SUMMER20 pre-applies a Stripe promotion code at checkout.
   const rawCode = Array.isArray(query.code) ? query.code[0] : query.code;
   const discountCode =
     rawCode && /^[A-Za-z0-9_-]{1,64}$/.test(rawCode.trim()) ? rawCode.trim() : undefined;
   const requestHeaders = await headers();
+  // Sample events are only for the core theme editor's preview, not part of the live site.
+  if (sample && !requestHeaders.get(THEME_PREVIEW_HEADER)) notFound();
   const orgSlug = requestHeaders.get("x-site-org") || "default-org";
   const orgResponse = await fetch(
     `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/settings`,
@@ -47,7 +53,7 @@ export default async function EventPage({
   } as OrganisationType));
 
   // "Redirect to Event Site" events have no page here: send people straight to the organiser's site.
-  if (orgSlug !== "default-org") {
+  if (orgSlug !== "default-org" && !sample) {
     const eventResponse = await fetch(
       `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/${orgSlug}/events/${ksuid}${preview ? "?preview" : ""}`,
       { next: { revalidate: 30 } },
@@ -69,6 +75,8 @@ export default async function EventPage({
       ? await getDiscountPreview(discountCode, org.account_id)
       : undefined;
 
+  const theme = resolveTheme(requestHeaders.get("x-site-theme"));
+
   return (
     <div className="flex min-h-screen flex-col bg-de-background-dark text-white">
       <Header org={org} />
@@ -76,7 +84,16 @@ export default async function EventPage({
         {orgSlug === "default-org" ? (
           <div>Loading Event</div>
         ) : (
-          <Event org={org} eventKsuid={ksuid} preview={preview} discountCode={discountCode} discount={discount} />
+          <Event
+            org={org}
+            eventKsuid={ksuid}
+            components={resolveEventPage(theme, requestHeaders.get("x-site-event-layout"))}
+            defaultPalette={theme.palette}
+            eventUrl={sample ? sampleEventUrl(ksuid) : undefined}
+            preview={preview}
+            discountCode={discountCode}
+            discount={discount}
+          />
         )}
       </main>
       <DanceEngineFooter />

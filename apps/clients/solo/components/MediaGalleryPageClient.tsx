@@ -4,6 +4,7 @@ import EventHeroBanner from "@dance-engine/ui/event/EventHeroBanner";
 import { getEventTheme } from "@dance-engine/ui/event/lib/organisationTheme";
 import { createEvent } from "@dance-engine/schemas/events";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
+import type { Palette } from "@dance-engine/ui/theme/palette";
 import MediaGalleryClient from "./MediaGalleryClient";
 
 interface MediaGalleryPageClientProps {
@@ -11,15 +12,17 @@ interface MediaGalleryPageClientProps {
   org: OrganisationType;
   eventKsuid: string;
   orgSlug: string;
+  /** The site theme's own colours, used where neither the event nor the organisation has chosen any. */
+  defaultPalette?: Palette;
 }
 
-export default function MediaGalleryPageClient({ event, org, eventKsuid, orgSlug }: MediaGalleryPageClientProps) {
+export default function MediaGalleryPageClient({ event, org, eventKsuid, orgSlug, defaultPalette }: MediaGalleryPageClientProps) {
   const eventObj = event ? createEvent(event) : null;
-  const organisationTheme = getEventTheme(org, eventObj?.theme);
+  const organisationTheme = getEventTheme(org, eventObj?.theme, defaultPalette);
 
   return (
     <div className="w-full" style={{ background: "var(--area-page)", color: "var(--area-page-text)" }}>
-      <style data-theme-preview-event={organisationTheme.previewEventTheme} dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
+      <style data-theme-preview-event={organisationTheme.previewEventTheme} data-theme-preview-defaults={organisationTheme.previewDefaults} dangerouslySetInnerHTML={{ __html: organisationTheme.cssText }} />
       {eventObj && (
         <EventHeroBanner event={eventObj} org={org} theme={organisationTheme} />
       )}

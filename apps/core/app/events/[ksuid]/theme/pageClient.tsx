@@ -140,6 +140,7 @@ const EventThemePageClient = ({ ksuid }: { ksuid: string }) => {
         isSaving={isSaving}
         inheritedTheme={inheritedTheme}
         showInheritanceToggle
+        siteOrg={activeOrg || undefined}
         saveMessage={saveMessage}
       />
     </div>

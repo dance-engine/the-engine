@@ -2,24 +2,34 @@ import defaultTheme from "./default";
 import modernEdge from "./modern-edge";
 import classyCandela from "./classy-candela";
 import coolNights from "./cool-nights";
+import afterGlow from "./after-glow";
 import ruedx from "./ruedx";
 import merseysideLatinFestival from "./merseyside-latin-festival";
 import {
+  STANDARD_EVENT_LAYOUT,
   splitSoloThemeName,
+  type SoloEventLayoutName,
   type SoloThemeName,
   type SoloThemeVariantName,
 } from "@dance-engine/utils/solo-themes";
-import type { ResolvedTheme, Theme, ThemeVariant } from "./types";
+import type { EventPageComponents } from "@dance-engine/ui/event/eventPage";
+import type { EventLayout, ResolvedTheme, Theme, ThemeVariant } from "./types";
 
 // A theme must implement exactly the variants solo-themes.ts lists for it,
 // so a variant listed there but missing from the theme is a type error.
 type RegisteredVariants<N extends SoloThemeName> = [SoloThemeVariantName<N>] extends [never]
   ? { variants?: undefined }
   : { variants: Record<SoloThemeVariantName<N>, ThemeVariant> };
-type RegisteredTheme<N extends SoloThemeName> = Omit<Theme, "variants"> & RegisteredVariants<N>;
+// The same for the event layouts solo-themes.ts lists for it.
+type RegisteredEventLayouts<N extends SoloThemeName> = [SoloEventLayoutName<N>] extends [never]
+  ? Pick<Theme, "eventLayouts">
+  : { eventLayouts: Record<SoloEventLayoutName<N>, EventLayout> };
+type RegisteredTheme<N extends SoloThemeName> = Omit<Theme, "variants" | "eventLayouts"> &
+  RegisteredVariants<N> &
+  RegisteredEventLayouts<N>;
 
-// The default theme isn't in the map below, so its variants are checked here.
-const defaultThemeVariants: RegisteredVariants<"default"> = defaultTheme;
+// The default theme isn't in the map below, so its variants and event layouts are checked here.
+const defaultThemeVariants: RegisteredVariants<"default"> & RegisteredEventLayouts<"default"> = defaultTheme;
 
 // Themes are imported statically (never by a computed path) so a missing theme is a build
 // error, not a runtime one. To add a theme:
@@ -29,6 +39,7 @@ const defaultThemeVariants: RegisteredVariants<"default"> = defaultTheme;
 //      solo-themes.ts is a type error.
 // Variants (sub-themes) need no registering here: they come with their theme.
 const themes: { [N in Exclude<SoloThemeName, "default">]?: RegisteredTheme<N> } = {
+  "after-glow": afterGlow,
   "modern-edge": modernEdge,
   "classy-candela": classyCandela,
   "cool-nights": coolNights,
@@ -76,5 +87,20 @@ export function resolveTheme(name: string | null | undefined): ResolvedTheme {
     Header: firstDefined(variant?.Header, theme.Header, defaultTheme.Header) ?? null,
     PageShell: variant?.PageShell || theme.PageShell || defaultTheme.PageShell,
     sections: { ...defaultTheme.sections, ...theme.sections, ...variant?.sections },
+    eventSections: { ...defaultTheme.eventSections, ...theme.eventSections, ...variant?.eventSections },
+    eventLayouts: { ...defaultTheme.eventLayouts, ...theme.eventLayouts, ...variant?.eventLayouts },
+    palette: variant?.palette || theme.palette,
+    EventsPage: variant?.EventsPage || theme.EventsPage,
   };
+}
+
+/**
+ * What an event page is drawn with: the theme's event sections, with the layout's own over them.
+ * An unknown layout (e.g. one belonging to the theme the org was on before) uses the standard one.
+ */
+export function resolveEventPage(theme: ResolvedTheme, layoutName?: string | null): EventPageComponents {
+  const layout = layoutName && hasOwn(theme.eventLayouts, layoutName)
+    ? theme.eventLayouts[layoutName]
+    : theme.eventLayouts[STANDARD_EVENT_LAYOUT];
+  return { ...theme.eventSections, ...layout.sections, PageLayout: layout.PageLayout };
 }

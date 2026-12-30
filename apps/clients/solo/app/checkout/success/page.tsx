@@ -4,7 +4,8 @@ import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import Header from "@/components/header/Header";
 import DanceEngineFooter from "@/components/footer/DanceEngine";
 import { getOrganisationSettings } from "@/components/content/SanityContentRoute";
-import { ORG_COLOURS_CLASS, orgColourCss } from "@/lib/orgColourCss";
+import OrgColourStyle from "@/components/OrgColourStyle";
+import { ORG_COLOURS_CLASS } from "@/lib/orgColourCss";
 import { resolveTheme } from "@/components/content/themes/registry";
 import type { SectionProps } from "@/components/content/themes/types";
 import type { SanityProjectConfig } from "@/lib/sanity/projects";
@@ -23,7 +24,7 @@ export default async function CheckoutSuccessPage() {
 
   return (
     <div className={`${ORG_COLOURS_CLASS} flex min-h-screen flex-col`}>
-      <style dangerouslySetInnerHTML={{ __html: orgColourCss(org) }} />
+      <OrgColourStyle org={org} defaults={theme.palette} />
       <Header org={org} />
       <div className="flex-1">
         <theme.PageShell>

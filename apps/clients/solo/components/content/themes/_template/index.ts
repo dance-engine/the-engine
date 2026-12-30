@@ -29,6 +29,17 @@ const template = {
     // callToActionSection: CallToActionSection,
   },
 
+  // The events listing (/events). Props: EventsPageProps. See themes/after-glow/EventsPage.tsx for an example.
+  // EventsPage,
+
+  // Event pages (/events/<ksuid>): parts to restyle in every layout, and layouts to add or replace. New layouts must
+  // also be listed under this theme's `eventLayouts` in solo-themes.ts. Each component needs its own "use client" file.
+  // eventSections: { Hero },
+  // eventLayouts: { "my-layout": { PageLayout: MyLayout } },
+
+  // The theme's own colours, used where neither the organisation nor the event has chosen any.
+  // palette: { colour_primary: "#111111" },
+
   // Sub-themes, chosen as "<name>--<variant>": the same keys as above, for only the parts that
   // change. Each must also be listed under this theme's `variants` in solo-themes.ts.
   // variants: {

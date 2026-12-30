@@ -17,26 +17,18 @@ export type CellState = {
   onToggleItem: (item: ItemType) => void;
   /** Items the customer asked for: picked, or in a pass they ticked. */
   requestedItemIds: Set<string>;
+  /**
+   * Label a priced item that's only sold in a pass with what it's worth ("£45 value") rather than its
+   * cheapest pass. For tables where some items are sold on their own, so the value sits beside real prices.
+   */
+  showValue?: boolean;
 };
 
 /**
  * Where an item stands. Requested: asked for (picked, or in a pass they ticked); clicking unticks it.
  * Included: only here because a chosen pass has it; clicking asks for it, which costs nothing more.
  */
-export function itemCellState(
-  item: ItemType,
-  state: CellState,
-  {
-    showValue = false,
-  }: {
-    /**
-     * Label a priced item that's only sold in a pass with what it's worth ("£45 value") rather than its
-     * cheapest pass. PricingCardGrid does, as it's only used when some items in the table are sold on their
-     * own, so the value sits beside real prices; PricingDotGrid (everything in a pass) doesn't.
-     */
-    showValue?: boolean;
-  } = {},
-) {
+export function itemCellState(item: ItemType, state: CellState) {
   const isRequested = state.requestedItemIds.has(item.ksuid) || state.selectedItemIds.has(item.ksuid);
   const isIncluded = !isRequested && state.includedItemIds.has(item.ksuid);
   const isPreviewed = state.previewItemIds.has(item.ksuid);
@@ -45,7 +37,7 @@ export function itemCellState(
   const passPrice = state.cheapestPassFor.get(item.ksuid);
   // Not sold on its own, but given a price (e.g. a party only in passes, priced to show what it's worth).
   const value = passOnly && item.not_purchaseable ? getPriceInCents(item, state.pricingTier) : 0;
-  const showsValue = showValue && value > 0;
+  const showsValue = Boolean(state.showValue) && value > 0;
   // Anything requested or included can be clicked; otherwise only what's on sale, alone or in a pass.
   const canToggle = isRequested || isIncluded || (!soldOut && (!passOnly || passPrice !== undefined));
 

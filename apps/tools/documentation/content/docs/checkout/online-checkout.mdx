@@ -15,6 +15,8 @@ Check the organisation's public settings first. [Solo selects the checkout](http
 
 ## From cart to payment
 
+The cart is on the event page, below the tickets or beside them in the `invite` [layout](/docs/websites/theme-development#change-the-event-page). On phones, a **Jump to cart** tab stays at the side of the screen until the cart is in view.
+
 1. At `/events/<id>/checkout` the [checkout page](https://github.com/dance-engine/the-engine/blob/main/packages/ui/src/event/EventCheckout.tsx) expands quantities into separate tickets. The buyer supplies name, email and phone. Each ticket defaults to the buyer's name and email unless another holder is entered. Several tickets can share an email.
 2. [Solo's session route](https://github.com/dance-engine/the-engine/blob/main/apps/clients/solo/app/api/stripe/checkout_session/route.ts) posts `checkout_version`, `event_ksuid`, `buyer` and `tickets` to `POST /public/{organisation}/checkout/start`, along with payment options. A shop purchase uses `items` separately. The API treats an omitted version as legacy and rejects an explicitly unsupported version.
 3. The [order builder](https://github.com/dance-engine/the-engine/blob/main/functions/functions/checkout/order.py) checks the live hosted event, available places and products against DynamoDB. Each ticket needs a unique `ticket_id`, holder, pricing tier and at least one product. The same product can appear on different tickets but only once per ticket. Standard and student tickets can share an order.

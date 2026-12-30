@@ -7,6 +7,7 @@ import { loadStripe } from "@stripe/stripe-js";
 import { useMemo, useState, type FormEvent } from "react";
 import type { OrganisationType } from "@dance-engine/schemas/organisation";
 import { getOrganisationTheme } from "./event/lib/organisationTheme";
+import type { Palette } from "./theme/palette";
 import BuyerDetailsFields, { type BuyerDetails } from "./event/BuyerDetailsFields";
 import { cardStyle, money, primaryButton, primaryStyle, stepLink, textAction } from "./event/checkoutStyles";
 
@@ -30,12 +31,15 @@ export default function ShopCheckout({
   org,
   item,
   backHref = "/",
+  defaultPalette,
 }: {
   org: OrganisationType;
   item: ShopCheckoutItem;
   backHref?: string;
+  /** The site theme's own colours, used where the organisation hasn't chosen any. */
+  defaultPalette?: Palette;
 }) {
-  const theme = getOrganisationTheme(org);
+  const theme = getOrganisationTheme(org, defaultPalette);
   const accountId = org.account_id || "acct_1Ry9rvDqtDds31FK";
   const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
   const stripePromise = useMemo(

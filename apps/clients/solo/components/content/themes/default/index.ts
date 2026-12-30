@@ -2,6 +2,20 @@ import type { DefaultTheme } from "../types";
 import CallToActionSection from "./CallToActionSection";
 import CountdownSection from "./CountdownSection";
 import EmbedSection from "./EmbedSection";
+import About from "./event/About";
+import Concluded from "./event/Concluded";
+import ExternalTickets from "./event/ExternalTickets";
+import Facts from "./event/Facts";
+import EventHero from "./event/Hero";
+import InviteFacts from "./event/InviteFacts";
+import InviteHero from "./event/InviteHero";
+import InviteLayout from "./event/InviteLayout";
+import InviteTickets from "./event/InviteTickets";
+import PreviousEvent from "./event/PreviousEvent";
+import StandardLayout from "./event/StandardLayout";
+import TabbedTickets from "./event/TabbedTickets";
+import Tickets from "./event/Tickets";
+import Venue from "./event/Venue";
 import EventListSection from "./EventListSection";
 import FaqSection from "./FaqSection";
 import Header from "./Header";
@@ -44,6 +58,26 @@ const defaultTheme = {
     itemPurchaseSection: ItemPurchaseSection,
     embedSection: EmbedSection,
     countdownSection: CountdownSection,
+  },
+
+  // The event page (/events/<ksuid>): its parts, and the ways of laying them out that every theme can use.
+  // Each layout must also be listed in solo-themes.ts.
+  eventSections: {
+    Hero: EventHero,
+    Facts,
+    Tickets,
+    ExternalTickets,
+    Concluded,
+    PreviousEvent,
+    About,
+    Venue,
+  },
+  eventLayouts: {
+    standard: { PageLayout: StandardLayout },
+    // The standard page, with passes and individual tickets behind a switch instead of one after the other.
+    "tabbed-selector": { PageLayout: StandardLayout, sections: { Tickets: TabbedTickets } },
+    // Title and facts beside the picture, and the order beside the tickets.
+    invite: { PageLayout: InviteLayout, sections: { Hero: InviteHero, Facts: InviteFacts, Tickets: InviteTickets } },
   },
 
   // Sub-themes, chosen in Edge Config as "default--<variant>". Each must also be listed in solo-themes.ts.

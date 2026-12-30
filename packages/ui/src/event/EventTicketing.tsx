@@ -30,6 +30,8 @@ function EventTicketingContent({
   salesDisabled = false,
   discountCode,
   discount,
+  tabbed,
+  summaryBeside,
 }: {
   event: EventModelType;
   eventKsuid?: string;
@@ -37,6 +39,8 @@ function EventTicketingContent({
   salesDisabled?: boolean;
   discountCode?: string;
   discount?: DiscountPreview;
+  tabbed?: boolean;
+  summaryBeside?: boolean;
 }) {
   const { selected, included, requested, pricingTier } = usePassSelectorState();
   const { toggleBundle, toggleItem, setPricingTier, setSelection } = usePassSelectorActions();
@@ -65,7 +69,7 @@ function EventTicketingContent({
     tier: pricingTier,
   };
   const add = (quantity: number) => {
-    if (!draft.productIds.length || salesDisabled) return;
+    if (!draft.productIds.length) return;
     cart.add(draft, quantity);
     setSelection([], pricingTier);
   };
@@ -79,6 +83,7 @@ function EventTicketingContent({
       salesDisabled={salesDisabled}
       discountCode={discountCode}
       discount={discount}
+      besideTickets={summaryBeside}
     >
       {(selectionPanel) => (
       <EventTicketOptionsSection
@@ -96,6 +101,8 @@ function EventTicketingContent({
         onTogglePricingTier={() => setPricingTier(pricingTier === "student" ? "standard" : "student")}
         discount={discount}
         selectionPanel={selectionPanel}
+        tabbed={tabbed}
+        summaryBeside={summaryBeside}
       />
       )}
     </EventCartSummary>
@@ -108,11 +115,15 @@ type EventTicketingProps = {
   org: OrganisationType;
   hasTicketItems: boolean;
   isFutureEvent: boolean;
-  /** Tickets can be picked but not bought (the event page was opened with ?preview). */
+  /** Tickets can be picked, and added to the cart, but not bought (the event page was opened with ?preview). */
   salesDisabled?: boolean;
   /** Promotion code from the event URL (?code=), applied in Stripe Checkout. */
   discountCode?: string;
   discount?: DiscountPreview;
+  /** Show passes and individual tickets one at a time, with buttons to switch, when the event sells both. */
+  tabbed?: boolean;
+  /** On wide screens, keep the order (selection and cart) in view beside the tickets rather than under them. */
+  summaryBeside?: boolean;
 };
 
 /** The organisation's checkout: the cart and checkout pages if its checkout_version is current, otherwise the one before. */
@@ -128,6 +139,8 @@ function EventTicketingCart({
   salesDisabled = false,
   discountCode,
   discount,
+  tabbed,
+  summaryBeside,
 }: EventTicketingProps) {
   return (
     <TicketCartBoundary>
@@ -139,6 +152,8 @@ function EventTicketingCart({
           salesDisabled={salesDisabled}
           discountCode={discountCode}
           discount={discount}
+          tabbed={tabbed}
+          summaryBeside={summaryBeside}
         />
       </PassSelectorProvider>
     </TicketCartBoundary>

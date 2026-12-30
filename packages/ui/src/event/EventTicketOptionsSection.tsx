@@ -15,6 +15,7 @@ import {
   PriceTier,
 } from "./lib/eventPricing";
 import EventTicketCard from "./EventTicketCard";
+import JumpToCartTab from "./JumpToCartTab";
 import PricingCardGrid from "./PricingCardGrid";
 import PricingDotGrid from "./PricingDotGrid";
 import { isPricingTableShown } from "../pricingTable/pricingTable";
@@ -35,6 +36,8 @@ export default function EventTicketOptionsSection({
   onTogglePricingTier,
   discount,
   selectionPanel,
+  tabbed = false,
+  summaryBeside = false,
 }: {
   event: EventModelType;
   orderedBundles: BundleTypeExtended[];
@@ -53,6 +56,10 @@ export default function EventTicketOptionsSection({
   discount?: DiscountPreview;
   /** What's being picked, with Add to cart: under the pass selector (in its column beside the passes, if any). */
   selectionPanel?: ReactNode;
+  /** Show passes and individual tickets one at a time, with buttons to switch, when the event sells both. */
+  tabbed?: boolean;
+  /** On wide screens, one pass per row with the selection panel beside the tickets, kept in view. */
+  summaryBeside?: boolean;
 }) {
   /**
    * `fullValue` is what the card would cost without any saving: for a bundle,
@@ -80,8 +87,14 @@ export default function EventTicketOptionsSection({
   // When nothing in the table can be bought on its own, the passes go on the left (on wide screens) and a
   // dot grid of what they cover on the right, kept in view so pointing at a pass outlines its dots.
   const passOnly = isPassOnlyPricingTable(pricingTable, items);
-  const PricingGrid = passOnly ? PricingDotGrid : PricingCardGrid;
-  // The column beside the passes (dot grid and order summary) stays in view as the passes scroll by.
+  const [tab, setTab] = useState<"passes" | "items">("passes");
+  const showTabs = tabbed && orderedBundles.length > 0 && (Boolean(pricingTable) || singleItems.length > 0);
+  const showPasses = !showTabs || tab === "passes";
+  const showItems = !showTabs || tab === "items";
+  const sideBySide = passOnly && !showTabs && !summaryBeside;
+  // Anywhere but beside the passes, the table has room for cards that name and price each item.
+  const PricingGrid = sideBySide ? PricingDotGrid : PricingCardGrid;
+  // The column beside the passes (dot grid and order summary, or just the summary) stays in view as they scroll by.
   const besidePasses = useRef<HTMLDivElement>(null);
   const besidePassesTop = useStickyTop(besidePasses);
   // Beside the dot grid, passes run from the dearest down (by the price shown); a highlighted pass stays first.
@@ -138,6 +151,7 @@ export default function EventTicketOptionsSection({
 
   return (
     <section id="ticket-options" className="p-6">
+      <JumpToCartTab />
       <div className="flex flex-col gap-4 pb-6 md:flex-row md:items-end md:justify-between">
         <div>
           <p
@@ -179,11 +193,43 @@ export default function EventTicketOptionsSection({
         ) : null}
       </div>
 
+      {showTabs ? (
+        <div
+          role="group"
+          aria-label="Ways to choose tickets"
+          className="flex gap-6 border-b"
+          style={{ borderColor: "var(--area-page-border)" }}
+        >
+          {(
+            [
+              ["passes", "Choose a pass"],
+              ["items", pricingTable ? "Build by session" : "Individual tickets"],
+            ] as const
+          ).map(([key, label]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={tab === key}
+              onClick={() => setTab(key)}
+              className="-mb-px cursor-pointer border-b-2 py-3 text-base font-bold transition"
+              style={
+                tab === key
+                  ? { borderColor: "var(--brand-primary-on-page)", color: "var(--area-page-text)" }
+                  : { borderColor: "transparent", color: "var(--area-page-muted)" }
+              }
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      ) : null}
+
+      <div className={summaryBeside ? "grid gap-x-10 lg:grid-cols-[minmax(0,1fr)_22rem] lg:items-start" : undefined}>
       <div
-        className={passOnly ? "mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_min-content] lg:items-start" : undefined}
+        className={sideBySide ? "mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_min-content] lg:items-start" : undefined}
       >
-      {hasBundleCards || bundleFallbackAsCards ? (
-      <div className={passOnly ? undefined : "mt-8"}>
+      {showPasses && (hasBundleCards || bundleFallbackAsCards) ? (
+      <div className={sideBySide ? undefined : "mt-8"}>
         <div className="mb-4 flex items-center justify-between gap-4">
           <h3
             className="text-xl font-black tracking-tight"
@@ -193,7 +239,7 @@ export default function EventTicketOptionsSection({
           </h3>
           <Link
             href="#checkout"
-            className="text-sm font-semibold text-[var(--brand-primary-on-page)]"
+            className="hidden text-sm font-semibold text-[var(--brand-primary-on-page)] md:inline"
           >
             Jump to cart
           </Link>
@@ -201,11 +247,13 @@ export default function EventTicketOptionsSection({
 
         <div
           className={`grid gap-5 ${
-            passOnly
+            sideBySide
               ? "md:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2"
-              : highlightBundleKsuid
-                ? "lg:grid-cols-2"
-                : "md:grid-cols-2 xl:grid-cols-3"
+              : summaryBeside
+                ? ""
+                : highlightBundleKsuid
+                  ? "lg:grid-cols-2"
+                  : "md:grid-cols-2 xl:grid-cols-3"
           }`}
         >
           {bundleFallbackAsCards
@@ -254,8 +302,8 @@ export default function EventTicketOptionsSection({
                     onFocus={() => setPreviewBundleKsuid(bundle.ksuid)}
                     onBlur={() => setPreviewBundleKsuid(null)}
                     className={`flex flex-col gap-3 ${
-                      bundle.ksuid === highlightBundleKsuid
-                        ? passOnly
+                      bundle.ksuid === highlightBundleKsuid && !summaryBeside
+                        ? sideBySide
                           ? "md:col-span-2 lg:col-span-1 xl:col-span-2"
                           : "md:col-span-2 lg:col-span-2"
                         : ""
@@ -299,15 +347,15 @@ export default function EventTicketOptionsSection({
 
       ) : null}
 
-      {pricingTable ? (
+      {!showItems ? null : pricingTable ? (
         <div
-          ref={passOnly ? besidePasses : undefined}
-          className={passOnly ? "mt-4 lg:sticky lg:mt-0" : "mt-12"}
-          style={passOnly ? { top: besidePassesTop } : undefined}
+          ref={sideBySide ? besidePasses : undefined}
+          className={sideBySide ? "mt-4 lg:sticky lg:mt-0" : showTabs ? "mt-8" : "mt-12"}
+          style={sideBySide ? { top: besidePassesTop } : undefined}
         >
           {/* The same size as the section's main heading. */}
           <h3
-            className={`${passOnly ? "text-xl" : "text-3xl"} font-black tracking-tight`}
+            className={`${sideBySide ? "text-xl" : "text-3xl"} font-black tracking-tight`}
             style={{ color: "var(--area-page-text)" }}
           >
             {hasBundleCards ? "Pass Selector" : "Tickets"}
@@ -317,7 +365,9 @@ export default function EventTicketOptionsSection({
             style={{ color: "var(--area-page-muted)" }}
           >
             {hasBundleCards
-              ? "Pick what you'd like and we'll find the best pass for it, or point at a pass to see what it covers."
+              ? showTabs
+                ? "Pick what you'd like and we'll find the best pass for it."
+                : "Pick what you'd like and we'll find the best pass for it, or point at a pass to see what it covers."
               : "Pick the sessions you'd like from the table."}
           </p>
           <div className="mt-6">
@@ -331,13 +381,14 @@ export default function EventTicketOptionsSection({
               pricingTier={pricingTier}
               onToggleItem={onToggleItem}
               requestedItemIds={requestedItemIds ?? selectedItemIds}
+              showValue={!passOnly}
             />
           </div>
-          {passOnly && selectionPanel ? <div className="mt-6">{selectionPanel}</div> : null}
+          {sideBySide && selectionPanel ? <div className="mt-6">{selectionPanel}</div> : null}
 
         </div>
       ) : !bundleFallbackAsCards && singleItems.length > 0 ? (
-        <div className="mt-12">
+        <div className={showTabs ? "mt-8" : "mt-12"}>
           <h3
             className="text-xl font-black tracking-tight"
             style={{ color: "var(--area-page-text)" }}
@@ -351,13 +402,22 @@ export default function EventTicketOptionsSection({
             Prefer to build your own? Add individual items below.
           </p>
 
-          <div className="mt-6 grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className={`mt-6 grid gap-5 md:grid-cols-2 ${summaryBeside ? "" : "xl:grid-cols-3"}`}>
             {singleItems.map(singleItemCard)}
           </div>
         </div>
       ) : null}
       </div>
-      {!passOnly && selectionPanel ? <div className="mt-8">{selectionPanel}</div> : null}
+      {!sideBySide && selectionPanel ? (
+        <div
+          ref={summaryBeside ? besidePasses : undefined}
+          className={summaryBeside ? "mt-8 min-w-0 lg:sticky" : "mt-8"}
+          style={summaryBeside ? { top: besidePassesTop } : undefined}
+        >
+          {selectionPanel}
+        </div>
+      ) : null}
+      </div>
     </section>
   );
 }

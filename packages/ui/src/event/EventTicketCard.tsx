@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useContext, useState } from "react";
+import { HighlightIconContext } from "./contexts/HighlightIconContext";
 import { SparklesIcon } from "./Icons";
 
 
@@ -45,6 +46,7 @@ export default function EventTicketCard({
   onClick: () => void;
 }) {
   const [showAllIncludes, setShowAllIncludes] = useState(false);
+  const highlightIcon = useContext(HighlightIconContext);
   const toggleIncludes = (e: React.SyntheticEvent) => {
     e.preventDefault();
     e.stopPropagation();
@@ -70,15 +72,19 @@ export default function EventTicketCard({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`group relative flex h-full flex-col overflow-hidden rounded-xl px-5 pb-4 pt-6 text-left transition ${
+      className={`group relative flex h-full flex-col overflow-hidden rounded-xl px-5 pb-4 text-left transition ${highlighted ? "pt-10" : "pt-6"} ${
         disabled ? "cursor-not-allowed opacity-85" : "cursor-pointer hover:-translate-y-0.5"
       }`}
       style={{
-        backgroundColor: "var(--area-card)",
+        backgroundColor: highlighted
+          ? "color-mix(in srgb, var(--brand-accent) 10%, var(--area-card))"
+          : "var(--area-card)",
         color: "var(--area-card-text)",
         outline: selected
           ? "2px solid var(--brand-primary)"
-          : "1px solid var(--area-card-border)",
+          : highlighted
+            ? "2px solid var(--brand-accent)"
+            : "1px solid var(--area-card-border)",
         outlineOffset: "-1px",
       }}
     >
@@ -93,8 +99,9 @@ export default function EventTicketCard({
           {banner}
         </div>
       ) : highlighted ? (
-        <div className="absolute right-4 top-1 inline-flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.24em] text-[var(--brand-accent-on-card)]">
-          <SparklesIcon className="h-4 w-4" />
+        // A filled tag in the corner, not a band across the top, so it doesn't look like a pass that's been picked.
+        <div className="absolute right-0 top-0 inline-flex items-center gap-2 rounded-bl-xl bg-(--brand-accent) px-4 py-1.5 text-xs font-black uppercase tracking-[0.18em] text-(--brand-accent-text)">
+          {highlightIcon ?? <SparklesIcon className="h-4 w-4" />}
           Highlighted pass
         </div>
       ) : null}

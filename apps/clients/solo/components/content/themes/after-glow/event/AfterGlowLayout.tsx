@@ -3,12 +3,7 @@
 import { HighlightIconContext } from "@dance-engine/ui/event/contexts/HighlightIconContext";
 import type { EventPageLayoutProps } from "@dance-engine/ui/event/eventPage";
 import InviteLayout from "../../default/event/InviteLayout";
-
-/**
- * One of the page's colours as a glow: evened out to a mid lightness and see-through, so a very dark or very bright
- * colour is as soft as the others, on light and dark pages alike.
- */
-const glow = (colour: string, opacity: number) => `oklch(from var(${colour}) 0.75 min(c, 0.15) h / ${opacity})`;
+import { glow } from "../styles";
 
 const glows = [
   `radial-gradient(ellipse 60% 520px at 85% 360px, ${glow("--area-section-main", 0.4)}, transparent)`,

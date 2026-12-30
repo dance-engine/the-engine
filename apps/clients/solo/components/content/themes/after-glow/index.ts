@@ -1,25 +1,47 @@
 import type { Theme } from "../types";
 import InviteTickets from "../default/event/InviteTickets";
 import TabbedTickets from "../default/event/TabbedTickets";
+import CallToActionSection from "./CallToActionSection";
 import AfterGlowLayout from "./event/AfterGlowLayout";
 import Facts from "./event/Facts";
 import Hero from "./event/Hero";
+import EventListSection from "./EventListSection";
+import EventsPage from "./EventsPage";
+import FaqSection from "./FaqSection";
+import Header from "./Header";
+import HeroSection from "./HeroSection";
+import ImageTextSection from "./ImageTextSection";
+import PageShell from "./PageShell";
+import SectionGrid from "./SectionGrid";
+import ThreeColumnCalloutSection from "./ThreeColumnCalloutSection";
 
-// after-glow: event pages as a playful party invite. Soft glows of colour behind the page, a tilted print of the
-// event's picture, emoji and a huge tight title. From Connor's event theme spike (spike/theme-styling).
+// after-glow: a playful party invite. Soft glows of colour behind the page, pictures as tilted prints, emoji and huge
+// tight titles. From Connor's event theme spike (spike/theme-styling).
 //
-// Only event pages are styled so far: everything else on the site uses the default theme.
+// Sections not listed here use the default theme's components, which pick up the glows, headings and labels from PageShell.
 //
 // Every event layout opens as an invite here (the title beside the picture), so they differ in their tickets.
 const afterGlow = {
   name: "after-glow",
+  Header,
+  PageShell,
+  EventsPage,
+  sections: {
+    heroSection: HeroSection,
+    imageTextSection: ImageTextSection,
+    callToActionSection: CallToActionSection,
+    threeColumnCalloutSection: ThreeColumnCalloutSection,
+    sectionGrid: SectionGrid,
+    faqSection: FaqSection,
+    eventListSection: EventListSection,
+  },
   eventSections: { Hero, Facts },
   eventLayouts: {
     standard: { PageLayout: AfterGlowLayout },
     "tabbed-selector": { PageLayout: AfterGlowLayout, sections: { Tickets: TabbedTickets } },
     invite: { PageLayout: AfterGlowLayout, sections: { Tickets: InviteTickets } },
   },
-  // Black buttons (white in dark mode) on white, with pink, peach and sky blue glows.
+  // Black header and buttons (white buttons in dark mode) on white, with pink, peach and sky blue glows.
   palette: {
     colour_primary: "#111111",
     colour_primary_dark: "#ffffff",
@@ -33,6 +55,7 @@ const afterGlow = {
     colour_section_main_dark: "#22304a",
     colour_section_alt: "#f7c6f0",
     colour_section_alt_dark: "#3d2440",
+    colour_header: "#111111",
   },
 } satisfies Theme;
 

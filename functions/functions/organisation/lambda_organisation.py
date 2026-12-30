@@ -46,6 +46,13 @@ def _preprocess_organisation_item(item: dict) -> dict:
             pass
     return item
 
+def _is_staged_upload(value) -> bool:
+    """
+    True for an image still at its temporary upload address. The upload processor handles the same event: it moves the
+    file and writes its final URL to the core table too. Copying the temporary address could overwrite that URL.
+    """
+    return isinstance(value, str) and value.startswith("uploads/")
+
 def _super_admin_fields_changed(table, org_model: OrganisationModel, org_data: OrganisationObject) -> list[str]:
     """The SUPER_ADMIN_FIELDS this update would change from what's stored."""
     sent = {
@@ -238,7 +245,7 @@ def eventbridge_handler(event, context):
             raise RuntimeError(theme_response.error or "Failed to upsert organisation theme")
 
     org_model = OrganisationModel.model_validate({
-        **{k: v for k, v in org_data.items() if k != 'theme'},
+        **{k: v for k, v in org_data.items() if k != 'theme' and not _is_staged_upload(v)},
         "updated_at":current_time,
         "organisation": organisation_slug
     })

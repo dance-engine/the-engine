@@ -91,6 +91,12 @@ export const soloThemes = {
       "no-header": { label: "No header" },
     },
   },
+  // demo has it to show to the congress.
+  "newcastle-salsa-congress": {
+    name: "newcastle-salsa-congress",
+    label: "Newcastle Salsa Congress",
+    access: privateTo("newcastle-salsa-congress", "demo"),
+  },
 } as const satisfies Record<string, SoloThemeDefinition>;
 
 /** A theme's own name, without any variant. */

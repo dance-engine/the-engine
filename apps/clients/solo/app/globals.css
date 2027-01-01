@@ -71,6 +71,8 @@ body {
   --font-classy: var(--font-cormorant-garamond);
   --font-cool-nights: var(--font-inter), system-ui, sans-serif;
   --font-marker: var(--font-permanent-marker), cursive;
+  --font-glitter-brush: var(--font-kaushan-script), cursive;
+  --font-glitter-caps: var(--font-amatic-sc), sans-serif;
 }
 
 /* cool-nights theme spacing. Unlayered, so these beat the sections' own padding utilities.
@@ -159,6 +161,28 @@ body {
 }
 @media (prefers-reduced-motion: reduce) {
   [data-cn-bulb] {
+    animation: none;
+  }
+}
+
+/* newcastle-salsa-congress: the spots of light behind the page drift and the glitter ball's mirrors glint. Visitors who
+   ask for reduced motion get still ones. */
+@keyframes nsc-drift {
+  to { transform: translate3d(5rem, 4rem, 0); }
+}
+@keyframes nsc-glint {
+  0%, 55%, 100% { opacity: 0; scale: 0.4; }
+  70% { opacity: 1; scale: 1; }
+}
+[data-nsc-spots] {
+  animation: nsc-drift 30s ease-in-out infinite alternate;
+}
+[data-nsc-glint] {
+  animation: nsc-glint 5s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-nsc-spots],
+  [data-nsc-glint] {
     animation: none;
   }
 }

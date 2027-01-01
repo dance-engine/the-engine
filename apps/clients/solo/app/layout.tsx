@@ -1,6 +1,6 @@
 import { draftMode, headers } from 'next/headers';
 import { VisualEditing } from 'next-sanity/visual-editing';
-import { Geist, Geist_Mono, Luckiest_Guy, Oswald, Yesteryear, Caveat_Brush, Reenie_Beanie, Shadows_Into_Light_Two, Cormorant_Garamond, Inter, Permanent_Marker} from "next/font/google";
+import { Geist, Geist_Mono, Luckiest_Guy, Oswald, Yesteryear, Caveat_Brush, Reenie_Beanie, Shadows_Into_Light_Two, Cormorant_Garamond, Inter, Permanent_Marker, Kaushan_Script, Amatic_SC} from "next/font/google";
 import "./globals.css";
 import ThemePreviewBridge from "@/components/ThemePreviewBridge";
 import { THEME_PREVIEW_HEADER } from "@/lib/themePreview";
@@ -70,6 +70,22 @@ const permanentMarker = Permanent_Marker({
   subsets: ["latin"],
 });
 
+// newcastle-salsa-congress theme: brush lettering for titles and hand-drawn capitals for headings, as in its logo.
+// Not preloaded, as only that theme uses them.
+const kaushanScript = Kaushan_Script({
+  variable: "--font-kaushan-script",
+  weight: "400",
+  subsets: ["latin"],
+  preload: false,
+});
+
+const amaticSc = Amatic_SC({
+  variable: "--font-amatic-sc",
+  weight: "700",
+  subsets: ["latin"],
+  preload: false,
+});
+
 const domainConfig: Record<string, { title: string; favicon: string }> = {
   'power-of-woman': {
     title: 'Power of Woman',
@@ -110,7 +126,7 @@ export default async function RootLayout({
     <html lang="en">
       <body
         className={`${geistSans.variable} ${geistMono.variable} \
-        ${yesteryear.variable} ${shadowsIntoLightTwo.variable} ${reenieBeanie.variable} ${caveatBrush.variable} ${oswald.variable} ${luckiestGuy.variable} ${cormorantGaramond.variable} ${inter.variable} ${permanentMarker.variable} \
+        ${yesteryear.variable} ${shadowsIntoLightTwo.variable} ${reenieBeanie.variable} ${caveatBrush.variable} ${oswald.variable} ${luckiestGuy.variable} ${cormorantGaramond.variable} ${inter.variable} ${permanentMarker.variable} ${kaushanScript.variable} ${amaticSc.variable} \
         antialiased min-h-full`}
       >
         {children}

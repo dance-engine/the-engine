@@ -5,6 +5,7 @@ import coolNights from "./cool-nights";
 import afterGlow from "./after-glow";
 import ruedx from "./ruedx";
 import merseysideLatinFestival from "./merseyside-latin-festival";
+import newcastleSalsaCongress from "./newcastle-salsa-congress";
 import {
   STANDARD_EVENT_LAYOUT,
   splitSoloThemeName,
@@ -45,6 +46,7 @@ const themes: { [N in Exclude<SoloThemeName, "default">]?: RegisteredTheme<N> } 
   "cool-nights": coolNights,
   ruedx: ruedx,
   "merseyside-latin-festival": merseysideLatinFestival,
+  "newcastle-salsa-congress": newcastleSalsaCongress,
 };
 
 const hasOwn = (object: object, key: string) => Object.prototype.hasOwnProperty.call(object, key);

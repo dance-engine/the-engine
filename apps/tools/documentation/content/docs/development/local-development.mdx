@@ -18,6 +18,8 @@ Use Node 22 and pnpm 9. Run `pnpm install` from the repository root after depend
 
 In development, Solo reads the organisation slug directly from `<slug>.localhost` before consulting Edge Config. For example, `demo.localhost` selects `demo`. For other hosts, check the Solo domain mapping in Edge Config. An unmatched host falls back to `default-org`.
 
+To test on a phone, point `<slug>.danceengine` at your computer in your local network's DNS and open `http://<slug>.danceengine:3003`. It selects the organisation the same way, in development only.
+
 Core uses HTTPS. If it fails before rendering, check port 443 and the local development certificate. For Scanner and EPOS, check that Clerk and `NEXT_PUBLIC_DANCE_ENGINE_API` target the intended environment before scanning or selling. A local UI can still write to a remote API.
 
 ## Activate the Python tools

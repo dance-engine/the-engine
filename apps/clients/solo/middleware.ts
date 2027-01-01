@@ -15,8 +15,9 @@ export async function middleware(request: NextRequest) {
   const edgeDomainToOrgMap = soloEdgeConfig?.domains ? toDomainLookupMap(soloEdgeConfig.domains) : null;
   const edgeOrgToThemeMap = soloEdgeConfig?.themes ? toDomainLookupMap(soloEdgeConfig.themes) : null;
 
+  // <org>.localhost on this computer, or <org>.danceengine from a phone (a name set up on the local network).
   const localOrganisation = process.env.NODE_ENV === 'development'
-    ? hostname.match(/^(?:www\.)?([a-z0-9]+(?:-[a-z0-9]+)*)\.localhost$/)?.[1]
+    ? hostname.match(/^(?:www\.)?([a-z0-9]+(?:-[a-z0-9]+)*)\.(?:localhost|danceengine)$/)?.[1]
     : null;
   const org = localOrganisation || edgeDomainToOrgMap?.[hostname] || 'default-org';
   // The core theme editor's preview: the colours being edited, and the theme if another one is being tried out.

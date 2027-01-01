@@ -1,10 +1,11 @@
 import { headers } from 'next/headers';
+import { notFound } from 'next/navigation';
 import { format } from 'date-fns/format';
 import { BsInstagram } from 'react-icons/bs';
 import { OrganisationType } from '@dance-engine/schemas/organisation';
 import Header from '@/components/header/Header';
 import DanceEngineFooter from '@/components/footer/DanceEngine';
-import { artists } from '../artists-data';
+import { getArtists } from '../data';
 
 const ArtistsPage = async ({ params }: {params: Promise<{ slug: string }>}) => {  
   const {slug} = await params; // Extract slug if it exists, else null
@@ -19,6 +20,9 @@ const ArtistsPage = async ({ params }: {params: Promise<{ slug: string }>}) => {
     `;
   const h = await headers();
   const orgSlug = h.get('x-site-org') || 'default-org';
+  const artists = getArtists(orgSlug);
+  if (!artists) notFound();
+
   const theme = h.get('x-site-theme') || 'default';
   const ORGS_API_URL = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/organisations`
   const orgs_res = await fetch(ORGS_API_URL, { cache: 'force-cache', next: { revalidate: 120, tags: [format(new Date(), 'yyyy-MM-ddTHH:mm:ss.SSSxxx')] } });

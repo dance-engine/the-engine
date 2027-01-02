@@ -10,7 +10,7 @@ import { nameFromHypenated } from "@dance-engine/utils/textHelpers";
 type WebsiteStep = {
   id: string;
   label: string;
-  status: "pending" | "running" | "done" | "skipped" | "failed";
+  status: "pending" | "running" | "done" | "skipped" | "manual" | "failed";
 };
 
 export type WebsiteSetup = {
@@ -31,6 +31,7 @@ const STEP_MARKS: Record<WebsiteStep["status"], { mark: string; text: string; cl
   running: { mark: "…", text: "In progress", className: "text-blue-700 dark:text-blue-300" },
   done: { mark: "✓", text: "Done", className: "text-green-700 dark:text-green-300" },
   skipped: { mark: "–", text: "Skipped", className: "text-gray-500 dark:text-gray-400" },
+  manual: { mark: "→", text: "To do by hand", className: "text-amber-700 dark:text-amber-300" },
   failed: { mark: "✕", text: "Failed", className: "text-red-700 dark:text-red-300" },
 };
 
@@ -188,8 +189,8 @@ const OnboardingWebsitePageClient = ({
                   className={inputClass}
                 />
                 <span className="mt-1 block text-xs font-normal text-gray-500 dark:text-gray-400">
-                  {useExistingValue ? "Only if someone new needs access: they" : "They"}&apos;ll be emailed an invite to
-                  Sanity, as an administrator of this website only.
+                  {useExistingValue ? "Only if someone new needs access. " : ""}You&apos;ll invite them in Sanity
+                  yourself, once the project is ready.
                 </span>
               </label>
               {canSubmit && (
@@ -219,6 +220,22 @@ const OnboardingWebsitePageClient = ({
                     );
                   })}
                 </ul>
+                {setup.projectId && setup.steps.some((step) => step.status === "manual") && (
+                  <div className="mt-4 rounded-md border border-amber-100 dark:border-amber-500/30 bg-amber-50 dark:bg-amber-500/10 px-3 py-2 text-sm text-amber-700 dark:text-amber-300">
+                    Invite {setup.editorEmail ? <span className="break-all font-medium">{setup.editorEmail}</span> : "the editor"}
+                    {!setup.existingProject && " and a Dance Engine admin"} as <span className="font-medium">Administrator</span>,
+                    under Members in{" "}
+                    <a
+                      href={`https://www.sanity.io/manage/project/${setup.projectId}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-medium underline"
+                    >
+                      the Sanity project
+                    </a>
+                    .
+                  </div>
+                )}
                 {setup.status === "complete" ? (
                   <p className="mt-4 text-sm text-green-800 dark:text-green-300">
                     {setup.steps.some((step) => step.id === "connect" && step.status === "skipped")

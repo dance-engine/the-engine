@@ -8,7 +8,7 @@ STEPS = [
     ("cors", "Allow the editor to connect"),
     ("webhook", "Add the publish webhook"),
     ("content", "Add the starter content"),
-    ("invites", "Send the invites"),
+    ("invites", "Invite the editors"),
     ("preview_token", "Save the preview token"),
     ("deploy", "Redeploy the websites"),
     ("connect", "Connect the website"),

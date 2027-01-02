@@ -17,7 +17,7 @@ CreateWebsiteRequest:
           editor_email:
             type: string
             pattern: '^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$'
-            description: "Who to invite to edit the website. Needed for a new project"
+            description: "Who should be invited to edit the website, by hand in Sanity. Needed for a new project"
           project_id:
             type: string
             pattern: '^\s*[a-z0-9]+\s*$'
@@ -61,7 +61,7 @@ WebsiteSetupResponse:
                   type: string
                 status:
                   type: string
-                  enum: ["pending", "running", "done", "skipped", "failed"]
+                  enum: ["pending", "running", "done", "skipped", "manual", "failed"]
 
 WebsiteSetupListResponse:
   name: "WebsiteSetupListResponse"

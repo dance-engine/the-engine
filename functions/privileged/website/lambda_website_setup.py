@@ -33,7 +33,6 @@ UPDATE_SOLO = os.environ.get("STAGE_NAME") == "prod"
 STUDIO_ORIGINS = os.environ.get("STUDIO_ORIGINS", "").split()
 SANITY_ORGANISATION_ID = os.environ.get("SANITY_ORGANISATION_ID", "")
 SANITY_MANAGEMENT_TOKEN = os.environ.get("SANITY_MANAGEMENT_TOKEN", "")
-SANITY_ADMIN_EMAIL = os.environ.get("SANITY_ADMIN_EMAIL", "")
 SANITY_WEBHOOK_URL = os.environ.get("SANITY_WEBHOOK_URL", "")
 SANITY_WEBHOOK_SECRET = os.environ.get("SANITY_WEBHOOK_SECRET", "")
 VERCEL_API_TOKEN = os.environ.get("VERCEL_API_TOKEN", "")
@@ -44,7 +43,6 @@ VERCEL_EDGE_CONFIG_ID = os.environ.get("VERCEL_EDGE_CONFIG_ID", "")
 DATASET = "production"
 TOKENS_VARIABLE = "SANITY_PREVIEW_TOKENS_JSON"
 SANITY_API = "https://api.sanity.io/v2021-06-07"
-SANITY_ACCESS_API = "https://api.sanity.io/v2025-07-11/access"
 VERCEL_API = "https://api.vercel.com"
 SOLO_STEPS = {"preview_token", "deploy", "connect"}
 
@@ -286,19 +284,12 @@ def add_content(record: dict, context):
     })
 
 
-def send_invites(record: dict, context):
-    """Administrators, as people can only be that or viewers on Sanity's free plan."""
-    path = f"{SANITY_ACCESS_API}/project/{record['project_id']}/invites"
-    pending = call("GET", path, SANITY_MANAGEMENT_TOKEN)[1].get("data") or []
-    invited = {*record.get("invited", []), *(str(invite.get("email", "")).lower() for invite in pending)}
-    # An existing project already has its people: only invite someone if asked to.
-    emails = [record["editor_email"]] if record.get("existing_project") else [SANITY_ADMIN_EMAIL.lower(), record["editor_email"]]
-    if not any(emails):
-        return "skipped"
-    for email in dict.fromkeys(emails):
-        if email not in invited:
-            call("POST", path, SANITY_MANAGEMENT_TOKEN, {"email": email, "role": "administrator"})
-        save(record, invited=[*record.get("invited", []), email])
+def leave_invites(record: dict, context):
+    """
+    Left for a person, shown in the core app: Sanity only lets administrators invite administrators, which a token
+    can't be, and people can only be that or viewers on its free plan.
+    """
+    return "manual" if record.get("editor_email") or not record.get("existing_project") else "skipped"
 
 
 # ---------------------------------------------------------------------------
@@ -443,7 +434,7 @@ RUN = {
     "cors": allow_studio,
     "webhook": create_webhook,
     "content": add_content,
-    "invites": send_invites,
+    "invites": leave_invites,
     "preview_token": save_preview_token,
     "deploy": deploy_solo,
     "connect": connect_website,
@@ -452,7 +443,7 @@ RUN = {
 
 def check_settings():
     """Everything needed, before anything is created."""
-    needed = ["STUDIO_ORIGINS", "SANITY_ORGANISATION_ID", "SANITY_MANAGEMENT_TOKEN", "SANITY_ADMIN_EMAIL",
+    needed = ["STUDIO_ORIGINS", "SANITY_ORGANISATION_ID", "SANITY_MANAGEMENT_TOKEN",
               "SANITY_WEBHOOK_URL", "SANITY_WEBHOOK_SECRET"]
     if UPDATE_SOLO:
         needed += ["VERCEL_API_TOKEN", "VERCEL_SOLO_PROJECT_ID", "VERCEL_EDGE_CONFIG_ID"]
@@ -469,9 +460,9 @@ def run_setup(record: dict, context):
         if UPDATE_SOLO:
             check_not_connected(record)
             if steps.get("preview_token") != "done":
-                read_tokens() # find out now if they can't be, not after the invites have gone
+                read_tokens() # find out now if they can't be, not after making a project
         for current, _ in STEPS:
-            if steps.get(current) == "done" or (steps.get(current) == "skipped" and current not in SOLO_STEPS):
+            if steps.get(current) in ("done", "manual") or (steps.get(current) == "skipped" and current not in SOLO_STEPS):
                 continue
             if current in SOLO_STEPS and not UPDATE_SOLO:
                 steps[current] = "skipped"
@@ -479,7 +470,7 @@ def run_setup(record: dict, context):
                 continue
             steps[current] = "running"
             save(record, steps=steps)
-            steps[current] = RUN[current](record, context) or "done" # or "skipped"
+            steps[current] = RUN[current](record, context) or "done" # or "skipped" or "manual"
             save(record, steps=steps)
         save(record, status="complete")
         logger.info("Website set up for %s", record["organisation"])

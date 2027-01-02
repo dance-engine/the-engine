@@ -152,7 +152,7 @@ def test_a_run_that_died_shows_as_failed(stored):
 class Services:
     def __init__(self):
         self.calls = []
-        self.projects, self.invites = {}, []
+        self.projects = {}
         self.variable = {"id": "env1", "key": "SANITY_PREVIEW_TOKENS_JSON", "type": "encrypted", "target": ["production"]}
         self.tokens = '{"old1": "old-token"}'
         self.solo = {"domains": {"demo": ["demo.example"]}, "themes": {}, "sanityProjects": {"other": {"projectId": "old1", "dataset": "production"}}}
@@ -182,10 +182,6 @@ class Services:
             if method == "GET" and "/v2021-06-07/projects/" in url:
                 project = self.projects.get(url.rsplit("/", 1)[1])
                 return (200, project) if project else (404, {})
-            if url.endswith("/invites"):
-                if method == "POST":
-                    self.invites.append(body["email"])
-                return 200, {"data": []}
             if url.endswith("/tokens"):
                 return 201, {"id": "tok1", "key": "new-token"}
             return 200, {}
@@ -217,7 +213,7 @@ class Services:
 
 SETTINGS = {
     "UPDATE_SOLO": True, "STUDIO_ORIGINS": ["https://core.example", "https://local.example"], "SANITY_ORGANISATION_ID": "org1",
-    "SANITY_MANAGEMENT_TOKEN": "sanity-token", "SANITY_ADMIN_EMAIL": "team@example.com",
+    "SANITY_MANAGEMENT_TOKEN": "sanity-token",
     "SANITY_WEBHOOK_URL": "https://solo.example/api/sanity/revalidate", "SANITY_WEBHOOK_SECRET": "secret",
     "VERCEL_API_TOKEN": "vercel-token", "VERCEL_TEAM_ID": "team1", "VERCEL_SOLO_PROJECT_ID": "solo",
     "VERCEL_EDGE_CONFIG_ID": "ecfg_1",
@@ -239,8 +235,8 @@ def run(record, minutes_left=10):
 def test_full_setup(services):
     record = run(website())
     assert record["status"] == "complete", record.get("error")
-    assert set(record["steps"].values()) == {"done"}
-    assert services.invites == ["team@example.com", "editor@example.com"]
+    assert {step for step, status in record["steps"].items() if status != "done"} == {"invites"}
+    assert record["steps"]["invites"] == "manual"
     assert json.loads(services.tokens) == {"old1": "old-token", record["project_id"]: "new-token"}
     assert services.solo["sanityProjects"] == {
         "other": {"projectId": "old1", "dataset": "production"},
@@ -261,7 +257,7 @@ def test_other_stages_leave_solo_alone(services):
 
 
 @pytest.mark.parametrize("failing,step", [
-    (("PUT", "/datasets/"), "dataset"), (("POST", "/hooks/"), "webhook"), (("POST", "/invites"), "invites"),
+    (("PUT", "/datasets/"), "dataset"), (("POST", "/hooks/"), "webhook"), (("POST", "/mutate/"), "content"),
     (("PATCH", "/env/"), "preview_token"), (("POST", "/deployments"), "deploy"), (("PATCH", "/items"), "connect"),
 ])
 def test_retry_carries_on_from_the_failed_step(services, failing, step):
@@ -273,7 +269,6 @@ def test_retry_carries_on_from_the_failed_step(services, failing, step):
     run(record)
     assert record["status"] == "complete"
     assert len(services.projects) == 1
-    assert services.invites == ["team@example.com", "editor@example.com"]
 
 
 def test_project_made_but_not_recorded_is_reused(services):
@@ -344,10 +339,25 @@ def test_connect_existing_project(services):
     record = connect(services)
     assert record["status"] == "complete", record.get("error")
     assert record["steps"]["content"] == record["steps"]["invites"] == "skipped"
-    assert list(services.projects) == ["mine1"] and not services.invites and not services.made("POST", "/mutate/")
+    assert list(services.projects) == ["mine1"] and not services.made("POST", "/mutate/")
     assert not services.made("PUT", "/datasets/")
     assert json.loads(services.tokens) == {"old1": "old-token", "mine1": "new-token"}
     assert services.solo["sanityProjects"]["demo"] == {"projectId": "mine1", "dataset": "production"}
+
+
+def test_connect_with_someone_to_invite(services):
+    services.projects["mine1"] = {"id": "mine1", "organizationId": "org1"}
+    record = run(website(project_id="mine1", existing_project=True))
+    assert record["status"] == "complete" and record["steps"]["invites"] == "manual"
+
+
+def test_setup_stopped_by_invites_carries_on(services):
+    """Setups from when invites were sent by the lambda, and refused."""
+    services.projects["mine1"] = {"id": "mine1", "organizationId": "org1"}
+    done = {step: "done" for step in ("project", "dataset", "cors", "webhook", "content")}
+    record = run(website(project_id="mine1", steps={**done, "invites": "failed"}))
+    assert record["status"] == "complete"
+    assert not services.made("PUT", "/datasets/") and not services.made("POST", "/mutate/")
 
 
 def test_connect_keeps_a_saved_token(services):
@@ -381,9 +391,9 @@ def test_connect_refuses_unusable_projects(services, change, error):
 
 
 def test_missing_settings_stop_it(services):
-    with mock.patch.object(setup, "SANITY_ADMIN_EMAIL", ""):
+    with mock.patch.object(setup, "SANITY_WEBHOOK_SECRET", ""):
         record = run(website())
-    assert "SANITY_ADMIN_EMAIL" in record["error"] and not services.calls
+    assert "SANITY_WEBHOOK_SECRET" in record["error"] and not services.calls
 
 
 def test_repeated_event_is_ignored():

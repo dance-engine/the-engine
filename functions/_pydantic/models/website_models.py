@@ -18,7 +18,7 @@ class CreateWebsiteRequest(BaseModel):
     )
     editor_email: Optional[str] = Field(
         None,
-        description='Who to invite to edit the website. Needed for a new project',
+        description='Who should be invited to edit the website, by hand in Sanity. Needed for a new project',
         pattern='^\\s*[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\s*$',
     )
     project_id: Optional[str] = Field(
@@ -40,6 +40,7 @@ class Status1(Enum):
     running = 'running'
     done = 'done'
     skipped = 'skipped'
+    manual = 'manual'
     failed = 'failed'
 
 

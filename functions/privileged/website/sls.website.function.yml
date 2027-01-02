@@ -55,7 +55,6 @@ WebsiteSetup:
     # Empty when not set up yet, so other deploys aren't blocked: the setup then stops before it changes anything.
     SANITY_ORGANISATION_ID: ${ssm:/danceengine/sanity/organisation_id, ''}
     SANITY_MANAGEMENT_TOKEN: ${ssm:/danceengine/sanity/management_token, ''}
-    SANITY_ADMIN_EMAIL: ${ssm:/danceengine/sanity/admin_email, ''}
     # https://<a live solo domain>/api/sanity/revalidate. Its domain is also used to find solo's live deployment.
     SANITY_WEBHOOK_URL: ${ssm:/danceengine/sanity/webhook_url, ''}
     SANITY_WEBHOOK_SECRET: ${ssm:/danceengine/sanity/webhook_secret, ''}

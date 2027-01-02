@@ -16,6 +16,7 @@ class EventType(str, Enum):
     checkout = "checkout"
     ticket = "ticket"
     media = "media"
+    website = "website"
 
 class Action(str, Enum):
     requested = "requested"

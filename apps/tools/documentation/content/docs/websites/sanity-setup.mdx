@@ -5,7 +5,28 @@ description: Connect a Solo organisation to its Sanity dataset and enable Presen
 
 Create the organisation in Core first. Then start with its slug and [working primary domain](/docs/websites/domains-and-redirects). Keep the slug and the Sanity project ID separate. The site mapping uses the **slug**, while the preview token lookup uses the **project ID**.
 
-## Configure the project
+## Set it up from Core
+
+In **Core → Admin → Sites**, choose **Set up** in the Website column. Enter the site name and the editor's email. The [setup Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/privileged/website/lambda_website_setup.py) then creates the Sanity project, adds the preview token to Solo, redeploys Solo and connects the site. If a step fails, **Retry** carries on from it. Then invite the editor and a Dance Engine admin as Administrators from the project's **Members** page in Sanity. The checklist links to it. Sanity only lets administrators invite administrators, which the setup's token can't be. **Preview and live share the same website.** Every stage reads the same Edge Config and Solo variable, so setting a site up from preview connects it in production too, and redeploys live Solo.
+
+To use a project that already exists, choose **Connect an existing one** and enter its project ID. It must be in Dance Engine's Sanity organisation with a public `production` dataset. Its content and people are left alone. Sanity only lets the setup manage webhooks in projects it created, so the webhook step may be skipped for older ones. Their changes take about a minute to show until you add the webhook by hand.
+
+The Lambda reads these SSM parameters when it's deployed. Store the tokens and the secret as SecureStrings.
+
+| Parameter | Value |
+| --- | --- |
+| `/danceengine/sanity/organisation_id` | Sanity organisation ID |
+| `/danceengine/sanity/management_token` | Organisation token with the Access Editor and Blueprints roles, among others |
+| `/danceengine/sanity/webhook_url` | `https://<a live Solo domain>/api/sanity/revalidate`. Its domain is also used to find Solo's live deployment |
+| `/danceengine/sanity/webhook_secret` | Same value as Solo's `SANITY_REVALIDATE_SECRET` |
+| `/danceengine/prod/vercel/api_token` | Vercel token that can edit Solo's variables, deployments and Edge Config |
+| `/danceengine/prod/vercel/team_id` | Vercel team ID |
+| `/danceengine/prod/vercel/solo_project_id` | Solo's Vercel project ID |
+| `/danceengine/prod/vercel/edge_config_id` | Edge Config ID (`ecfg_…`) |
+
+`SANITY_PREVIEW_TOKENS_JSON` must not be a sensitive variable in Vercel, as the Lambda reads it before adding a token. Keep the steps below for repairing a site by hand.
+
+## Configure the project by hand
 
 1. In [Sanity Manage](https://www.sanity.io/manage), create the project and `production` dataset. Record the project ID. Solo's published reader does not send a viewer token, so verify published content is publicly readable.
 2. In **API → CORS origins**, add `https://app.danceengine.co.uk` with credentials allowed. Add the exact development Studio origin if needed.

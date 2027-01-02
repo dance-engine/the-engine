@@ -27,6 +27,10 @@ models:
   - ${file(privileged/organisations/sls.organisations.models.yml):DeleteOrganisationResponse}
   - ${file(privileged/organisations/sls.organisations.models.yml):OrganisationStackStatusResponse}
 
+  - ${file(privileged/website/sls.website.models.yml):CreateWebsiteRequest}
+  - ${file(privileged/website/sls.website.models.yml):WebsiteSetupResponse}
+  - ${file(privileged/website/sls.website.models.yml):WebsiteSetupListResponse}
+
   - ${file(functions/items/sls.items.models.yml):PriceScheduleObject}
   - ${file(functions/items/sls.items.models.yml):ItemObject}
   - ${file(functions/items/sls.items.models.yml):ItemObjectPublic}

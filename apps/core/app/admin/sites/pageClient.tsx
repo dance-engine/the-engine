@@ -2,12 +2,14 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import useSWR from "swr";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useOrgContext } from "@dance-engine/utils/OrgContext";
 import useClerkSWR from "@dance-engine/utils/clerkSWR";
 import { nameFromHypenated } from "@dance-engine/utils/textHelpers";
 import type { SitesConfigResponse } from "../../api/super-admin/sites/route";
 import type { SiteCheckResult } from "../../api/super-admin/sites/check/route";
+import type { WebsiteSetup } from "../onboarding/website/pageClient";
 
 type CoreOrganisation = { organisation?: string; name?: string; status?: string };
 
@@ -23,6 +25,7 @@ type SiteRow = {
 type CheckState = SiteCheckResult | "checking" | undefined;
 
 const ORGS_API_URL = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/organisations`;
+const WEBSITES_API_URL = `${ORGS_API_URL}/websites`;
 const CHECK_CONCURRENCY = 4;
 const SLOW_MS = 3000;
 
@@ -79,6 +82,17 @@ const CheckBadge = ({ check }: { check: CheckState }) => {
   );
 };
 
+const WebsiteCell = ({ row, connected, setup }: { row: SiteRow; connected: boolean; setup?: WebsiteSetup }) => {
+  const href = `/admin/onboarding/website?org=${encodeURIComponent(row.slug)}`;
+  const linkClass = "text-keppel-on-light hover:underline";
+
+  if (setup?.status === "failed") return <Link href={href} className="text-red-700 dark:text-red-300 hover:underline">Needs attention</Link>;
+  if (setup && setup.status !== "complete") return <Link href={href} className={linkClass}>Setting up…</Link>;
+  if (connected || setup) return <span className="text-gray-700 dark:text-dark-secondary">Ready</span>;
+  if (!row.inCore || ["archived", "suspended"].includes(row.status ?? "")) return <span className="text-gray-400 dark:text-gray-500">—</span>;
+  return <Link href={href} className={linkClass}>Set up</Link>;
+};
+
 const SitesPageClient = () => {
   const router = useRouter();
   const { activeOrg, switchOrg } = useOrgContext();
@@ -89,6 +103,13 @@ const SitesPageClient = () => {
     "/api/super-admin/sites",
     fetchJson,
     { revalidateOnFocus: false },
+  );
+
+  // Extra detail only, so the page still works without it.
+  const { data: websiteData } = useClerkSWR(WEBSITES_API_URL, { revalidateOnFocus: false });
+  const websiteSetups = useMemo(
+    () => new Map(((websiteData?.websites ?? []) as WebsiteSetup[]).map((setup) => [setup.organisation, setup])),
+    [websiteData],
   );
 
   const [checks, setChecks] = useState<Record<string, CheckState>>({});
@@ -275,6 +296,7 @@ const SitesPageClient = () => {
                 <th className="px-4 py-3 font-semibold">Status</th>
                 <th className="px-4 py-3 font-semibold">Domains</th>
                 <th className="px-4 py-3 font-semibold">Theme</th>
+                <th className="px-4 py-3 font-semibold">Website</th>
                 <th className="px-4 py-3">
                   <span className="sr-only">Actions</span>
                 </th>
@@ -324,6 +346,13 @@ const SitesPageClient = () => {
                       )}
                     </td>
                     <td className="px-4 py-3 font-mono text-xs text-gray-700 dark:text-dark-secondary">{row.theme ?? "default"}</td>
+                    <td className="whitespace-nowrap px-4 py-3">
+                      <WebsiteCell
+                        row={row}
+                        connected={config?.websites.includes(row.slug) ?? false}
+                        setup={websiteSetups.get(row.slug)}
+                      />
+                    </td>
                     <td className="px-4 py-3">
                       <div className="flex justify-end gap-2 whitespace-nowrap">
                         {rowDomains.length > 0 && (

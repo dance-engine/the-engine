@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
         tags.add(`sanity-page:${body.projectId}:${body.previousSlug}`);
       }
     } else if (
-      (body._type === "socialProfile" || body._type === "testimonial") &&
+      (body._type === "socialProfile" || body._type === "testimonial" || body._type === "logo") &&
       isUsableDocumentId(body._id)
     ) {
       const pageSlugs = await getPagesReferencingDocument(

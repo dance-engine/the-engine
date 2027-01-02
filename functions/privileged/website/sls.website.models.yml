@@ -1,0 +1,79 @@
+CreateWebsiteRequest:
+  name: "CreateWebsiteRequest"
+  description: "Request model for setting up an organisation's website"
+  x-internal-group: "website"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        $schema: "http://json-schema.org/draft-04/schema#"
+        type: object
+        properties:
+          site_name:
+            type: string
+            minLength: 2
+            maxLength: 80
+            description: "Name of the website and its Sanity project. Needed for a new project"
+          editor_email:
+            type: string
+            pattern: '^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$'
+            description: "Who should be invited to edit the website, by hand in Sanity. Needed for a new project"
+          project_id:
+            type: string
+            pattern: '^\s*[a-z0-9]+\s*$'
+            description: "An existing Sanity project to connect, instead of creating one"
+
+WebsiteSetupResponse:
+  name: "WebsiteSetupResponse"
+  description: "Response model for the progress of an organisation's website setup"
+  x-internal-group: "website"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          organisation:
+            type: string
+          status:
+            type: string
+            enum: ["requested", "running", "complete", "failed"]
+          error:
+            type: string
+          siteName:
+            type: string
+          editorEmail:
+            type: string
+          projectId:
+            type: string
+          existingProject:
+            type: boolean
+          updatedAt:
+            type: string
+          steps:
+            type: array
+            items:
+              type: object
+              properties:
+                id:
+                  type: string
+                label:
+                  type: string
+                status:
+                  type: string
+                  enum: ["pending", "running", "done", "skipped", "manual", "failed"]
+
+WebsiteSetupListResponse:
+  name: "WebsiteSetupListResponse"
+  description: "Response model for every organisation's website setup"
+  x-internal-group: "website"
+  x-internal-path: "_pydantic/models"
+  content:
+    application/json:
+      schema:
+        type: object
+        properties:
+          websites:
+            type: array
+            items:
+              $ref: "#/components/schemas/WebsiteSetupResponse"

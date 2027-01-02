@@ -487,20 +487,3 @@ export const setOrgAccountUrl = (org: string, url: string | null, accountIdOverr
 
     config.accountUrls[accountId] = parsed.origin;
   });
-
-/** Sets (or with null, removes) the org's Sanity project. */
-export const setOrgSanityProject = (
-  org: string,
-  project: { projectId: string; dataset: string } | null,
-) =>
-  mutateForOrg(org, (config) => {
-    config.sanityProjects = { ...config.sanityProjects };
-    if (project) {
-      config.sanityProjects[org] = {
-        projectId: project.projectId.trim(),
-        dataset: project.dataset.trim(),
-      };
-    } else {
-      delete config.sanityProjects[org];
-    }
-  });

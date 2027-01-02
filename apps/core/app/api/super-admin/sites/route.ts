@@ -8,11 +8,13 @@ export type SitesConfigResponse = {
   domains: Record<string, string[]>;
   /** Org slug → theme name (with any "--variant"). */
   themes: Record<string, string>;
+  /** Slugs of the orgs with a website (a Sanity project). */
+  websites: string[];
 };
 
 /**
  * GET /api/super-admin/sites
- * The solo Edge Config's domains and themes for every org, for the sites status page.
+ * The solo Edge Config's domains, themes and websites for every org, for the sites status page.
  */
 export async function GET() {
   const user = await currentUser();
@@ -29,6 +31,10 @@ export async function GET() {
     });
   });
 
-  const body: SitesConfigResponse = { domains: config?.domains ?? {}, themes };
+  const body: SitesConfigResponse = {
+    domains: config?.domains ?? {},
+    themes,
+    websites: Object.keys(config?.sanityProjects ?? {}),
+  };
   return NextResponse.json(body, { headers: { "Cache-Control": "no-store" } });
 }

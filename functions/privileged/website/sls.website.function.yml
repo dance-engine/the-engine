@@ -1,0 +1,75 @@
+Website:
+  runtime: python3.11
+  handler: privileged/website/lambda_website.lambda_handler
+  name: "${sls:stage}-${self:service}-website"
+  package:
+    patterns:
+      - '!**/**'
+      - "privileged/website/**"
+      - "_shared/**"
+      - "_pydantic/**"
+  environment:
+    STAGE_NAME: ${sls:stage}
+    CORE_TABLE_NAME: ${self:custom.core_table_name}
+  layers:
+    - !Ref UtilsLambdaLayer
+    - !Ref PydanticLambdaLayer
+  events:
+    - httpApi:
+        path: /organisations/websites
+        method: get
+        authorizer:
+          adminAuthorizer
+        documentation: ${file(privileged/website/sls.website.doc.yml):Website.GETall}
+    - httpApi:
+        path: /organisations/{organisationId}/website
+        method: get
+        authorizer:
+          adminAuthorizer
+        documentation: ${file(privileged/website/sls.website.doc.yml):Website.GET}
+    - httpApi:
+        path: /organisations/{organisationId}/website
+        method: post
+        authorizer:
+          adminAuthorizer
+        documentation: ${file(privileged/website/sls.website.doc.yml):Website.POST}
+
+# Does the work, in the background. The only lambda with the Sanity and Vercel tokens, so it has no API route.
+WebsiteSetup:
+  runtime: python3.11
+  handler: privileged/website/lambda_website_setup.lambda_handler
+  name: "${sls:stage}-${self:service}-website-setup"
+  timeout: 900 # waits for solo to deploy
+  maximumRetryAttempts: 0 # a failed setup is retried from the core app
+  package:
+    patterns:
+      - '!**/**'
+      - "privileged/website/**"
+      - "_shared/**"
+      - "_pydantic/**"
+  environment:
+    STAGE_NAME: ${sls:stage}
+    CORE_TABLE_NAME: ${self:custom.core_table_name}
+    # Where the editor is opened from: live, and a developer's machine.
+    STUDIO_ORIGINS: "https://app.danceengine.co.uk https://local.danceengine.co.uk"
+    # Empty when not set up yet, so other deploys aren't blocked: the setup then stops before it changes anything.
+    SANITY_ORGANISATION_ID: ${ssm:/danceengine/sanity/organisation_id, ''}
+    SANITY_MANAGEMENT_TOKEN: ${ssm:/danceengine/sanity/management_token, ''}
+    # https://<a live solo domain>/api/sanity/revalidate. Its domain is also used to find solo's live deployment.
+    SANITY_WEBHOOK_URL: ${ssm:/danceengine/sanity/webhook_url, ''}
+    SANITY_WEBHOOK_SECRET: ${ssm:/danceengine/sanity/webhook_secret, ''}
+    # Solo is shared by every stage.
+    VERCEL_API_TOKEN: ${ssm:/danceengine/prod/vercel/api_token, ''}
+    VERCEL_TEAM_ID: ${ssm:/danceengine/prod/vercel/team_id, ''}
+    VERCEL_SOLO_PROJECT_ID: ${ssm:/danceengine/prod/vercel/solo_project_id, ''}
+    VERCEL_EDGE_CONFIG_ID: ${ssm:/danceengine/prod/vercel/edge_config_id, ''}
+  layers:
+    - !Ref UtilsLambdaLayer
+    - !Ref PydanticLambdaLayer
+  events:
+    - eventBridge:
+        pattern:
+          source:
+            - ${param:default_event_bus_source}
+          detail-type:
+            - "website.requested"

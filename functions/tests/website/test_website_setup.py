@@ -212,7 +212,7 @@ class Services:
 
 
 SETTINGS = {
-    "UPDATE_SOLO": True, "STUDIO_ORIGINS": ["https://core.example", "https://local.example"], "SANITY_ORGANISATION_ID": "org1",
+    "STUDIO_ORIGINS": ["https://core.example", "https://local.example"], "SANITY_ORGANISATION_ID": "org1",
     "SANITY_MANAGEMENT_TOKEN": "sanity-token",
     "SANITY_WEBHOOK_URL": "https://solo.example/api/sanity/revalidate", "SANITY_WEBHOOK_SECRET": "secret",
     "VERCEL_API_TOKEN": "vercel-token", "VERCEL_TEAM_ID": "team1", "VERCEL_SOLO_PROJECT_ID": "solo",
@@ -246,14 +246,6 @@ def test_full_setup(services):
     deployment = services.made("POST", "/deployments")[0]
     assert deployment["gitSource"]["sha"] == "abc" and "deploymentId" not in deployment
     assert "new-token" not in json.dumps(record)
-
-
-def test_other_stages_leave_solo_alone(services):
-    with mock.patch.object(setup, "UPDATE_SOLO", False):
-        record = run(website())
-    assert record["status"] == "complete"
-    assert {step for step, status in record["steps"].items() if status == "skipped"} == setup.SOLO_STEPS
-    assert not [url for _, url, _ in services.calls if "vercel" in url]
 
 
 @pytest.mark.parametrize("failing,step", [

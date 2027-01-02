@@ -115,7 +115,7 @@ const OnboardingWebsitePageClient = ({
       </div>
 
       {connected && !setup ? (
-        <p className="text-sm text-gray-700 dark:text-dark-secondary">This organisation already has a website.</p>
+        <p className="text-sm text-gray-700 dark:text-dark-secondary">This organisation already has a website. Preview and live share it, so there&apos;s nothing more to set up.</p>
       ) : isLoading ? (
         <p className="text-sm text-gray-700 dark:text-dark-secondary">Loading…</p>
       ) : error ? (
@@ -238,9 +238,7 @@ const OnboardingWebsitePageClient = ({
                 )}
                 {setup.status === "complete" ? (
                   <p className="mt-4 text-sm text-green-800 dark:text-green-300">
-                    {setup.steps.some((step) => step.id === "connect" && step.status === "skipped")
-                      ? `Sanity is ready, but the website isn't connected: only the live setup does that. There, connect project ${setup.projectId}.`
-                      : "Website set up. Switch to this organisation and open Content to start editing."}
+                    Website set up, for both preview and live. Switch to this organisation and open Content to start editing.
                   </p>
                 ) : setup.status === "failed" ? (
                   <p className="mt-4 text-sm text-red-700 dark:text-red-300">{setup.error || "The setup failed."}</p>

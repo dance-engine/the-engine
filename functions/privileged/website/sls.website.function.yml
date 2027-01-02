@@ -58,10 +58,11 @@ WebsiteSetup:
     # https://<a live solo domain>/api/sanity/revalidate. Its domain is also used to find solo's live deployment.
     SANITY_WEBHOOK_URL: ${ssm:/danceengine/sanity/webhook_url, ''}
     SANITY_WEBHOOK_SECRET: ${ssm:/danceengine/sanity/webhook_secret, ''}
-    VERCEL_API_TOKEN: ${ssm:/danceengine/${sls:stage}/vercel/api_token, ''}
-    VERCEL_TEAM_ID: ${ssm:/danceengine/${sls:stage}/vercel/team_id, ''}
-    VERCEL_SOLO_PROJECT_ID: ${ssm:/danceengine/${sls:stage}/vercel/solo_project_id, ''}
-    VERCEL_EDGE_CONFIG_ID: ${ssm:/danceengine/${sls:stage}/vercel/edge_config_id, ''}
+    # Solo is shared by every stage.
+    VERCEL_API_TOKEN: ${ssm:/danceengine/prod/vercel/api_token, ''}
+    VERCEL_TEAM_ID: ${ssm:/danceengine/prod/vercel/team_id, ''}
+    VERCEL_SOLO_PROJECT_ID: ${ssm:/danceengine/prod/vercel/solo_project_id, ''}
+    VERCEL_EDGE_CONFIG_ID: ${ssm:/danceengine/prod/vercel/edge_config_id, ''}
   layers:
     - !Ref UtilsLambdaLayer
     - !Ref PydanticLambdaLayer

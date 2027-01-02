@@ -3,6 +3,9 @@ Sets up an organisation's website in the background: its Sanity project, then so
 
 Each finished step is saved on the record, so a retry carries on from the one that failed. Steps that could have
 half finished check what already exists.
+
+Preview and live share solo's settings (its Edge Config and preview tokens), so setting a website up in either stage
+sets it up for both.
 """
 ## python libraries
 import json
@@ -28,8 +31,6 @@ logger.setLevel("INFO")
 ## ENV variables
 # will throw an error if the env variable does not exist
 CORE_TABLE_NAME = os.environ.get('CORE_TABLE_NAME') or (_ for _ in ()).throw(KeyError("Environment variable 'CORE_TABLE_NAME' not found"))
-# Solo and its Edge Config are shared by every stage, so only prod changes them.
-UPDATE_SOLO = os.environ.get("STAGE_NAME") == "prod"
 STUDIO_ORIGINS = os.environ.get("STUDIO_ORIGINS", "").split()
 SANITY_ORGANISATION_ID = os.environ.get("SANITY_ORGANISATION_ID", "")
 SANITY_MANAGEMENT_TOKEN = os.environ.get("SANITY_MANAGEMENT_TOKEN", "")
@@ -44,7 +45,6 @@ DATASET = "production"
 TOKENS_VARIABLE = "SANITY_PREVIEW_TOKENS_JSON"
 SANITY_API = "https://api.sanity.io/v2021-06-07"
 VERCEL_API = "https://api.vercel.com"
-SOLO_STEPS = {"preview_token", "deploy", "connect"}
 
 LOCK_KEY = {"PK": "WEBSITE#lock", "SK": "WEBSITE#lock"}
 LOCK_SECONDS = 120
@@ -150,7 +150,10 @@ def claim(organisation: str, run_id: str) -> dict | None:
 
 
 class SoloLock:
-    """One setup at a time changes solo's shared settings, as each change rewrites every site's."""
+    """
+    One setup at a time changes solo's shared settings, as each change rewrites every site's. Each stage has its own
+    lock, so a change is also checked after it's made.
+    """
 
     def __init__(self, run_id: str):
         self.run_id = run_id
@@ -444,9 +447,8 @@ RUN = {
 def check_settings():
     """Everything needed, before anything is created."""
     needed = ["STUDIO_ORIGINS", "SANITY_ORGANISATION_ID", "SANITY_MANAGEMENT_TOKEN",
-              "SANITY_WEBHOOK_URL", "SANITY_WEBHOOK_SECRET"]
-    if UPDATE_SOLO:
-        needed += ["VERCEL_API_TOKEN", "VERCEL_SOLO_PROJECT_ID", "VERCEL_EDGE_CONFIG_ID"]
+              "SANITY_WEBHOOK_URL", "SANITY_WEBHOOK_SECRET", "VERCEL_API_TOKEN", "VERCEL_SOLO_PROJECT_ID",
+              "VERCEL_EDGE_CONFIG_ID"]
     missing = [name for name in needed if not globals()[name]]
     if missing:
         raise SetupError(f"Website setup isn't configured. Missing: {', '.join(missing)}.")
@@ -457,16 +459,11 @@ def run_setup(record: dict, context):
     current = None
     try:
         check_settings()
-        if UPDATE_SOLO:
-            check_not_connected(record)
-            if steps.get("preview_token") != "done":
-                read_tokens() # find out now if they can't be, not after making a project
+        check_not_connected(record)
+        if steps.get("preview_token") != "done":
+            read_tokens() # find out now if they can't be, not after making a project
         for current, _ in STEPS:
-            if steps.get(current) in ("done", "manual") or (steps.get(current) == "skipped" and current not in SOLO_STEPS):
-                continue
-            if current in SOLO_STEPS and not UPDATE_SOLO:
-                steps[current] = "skipped"
-                save(record, steps=steps)
+            if steps.get(current) in ("done", "manual", "skipped"):
                 continue
             steps[current] = "running"
             save(record, steps=steps)

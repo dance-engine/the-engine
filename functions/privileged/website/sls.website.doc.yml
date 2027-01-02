@@ -1,0 +1,98 @@
+Website:
+  GETall:
+    summary: "Get website setups"
+    description: "Every organisation's website setup. Super admins only."
+    tags:
+      - Organisations
+    methodResponses:
+      - statusCode: 200
+        responseBody:
+          description: Every website setup.
+        responseModels:
+          application/json: "WebsiteSetupListResponse"
+      - statusCode: 403
+        responseBody:
+          description: Not a super admin.
+        responseModels:
+          application/json: "ErrorResponse"
+      - statusCode: 500
+        responseBody:
+          description: Internal server error.
+        responseModels:
+          application/json: "ErrorResponse"
+  GET:
+    summary: "Get website setup"
+    description: "Progress of an organisation's website setup. Super admins only."
+    tags:
+      - Organisations
+    pathParams:
+      - name: organisationId
+        description: Organisation slug
+        schema:
+          type: string
+    methodResponses:
+      - statusCode: 200
+        responseBody:
+          description: Progress of the setup.
+        responseModels:
+          application/json: "WebsiteSetupResponse"
+      - statusCode: 403
+        responseBody:
+          description: Not a super admin.
+        responseModels:
+          application/json: "ErrorResponse"
+      - statusCode: 404
+        responseBody:
+          description: No website has been set up.
+        responseModels:
+          application/json: "ErrorResponse"
+      - statusCode: 500
+        responseBody:
+          description: Internal server error.
+        responseModels:
+          application/json: "ErrorResponse"
+  POST:
+    summary: "Set up a website"
+    description: "Starts setting up an organisation's website, or carries on a setup that failed. Super admins only."
+    tags:
+      - Organisations
+    pathParams:
+      - name: organisationId
+        description: Organisation slug
+        schema:
+          type: string
+    requestBody:
+      description: "The website's name and editor"
+    requestModels:
+      application/json: "CreateWebsiteRequest"
+    methodResponses:
+      - statusCode: 202
+        responseBody:
+          description: The setup has started.
+        responseModels:
+          application/json: "WebsiteSetupResponse"
+      - statusCode: 400
+        responseBody:
+          description: Invalid request.
+        responseModels:
+          application/json: "ErrorResponse"
+      - statusCode: 403
+        responseBody:
+          description: Not a super admin.
+        responseModels:
+          application/json: "ErrorResponse"
+      - statusCode: 404
+        responseBody:
+          description: Organisation not found.
+        responseModels:
+          application/json: "ErrorResponse"
+      - statusCode: 409
+        responseBody:
+          description: Already set up or in progress.
+        responseModels:
+          application/json: "ErrorResponse"
+      - statusCode: 500
+        responseBody:
+          description: Internal server error.
+        responseModels:
+          application/json: "ErrorResponse"

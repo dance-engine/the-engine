@@ -50,7 +50,8 @@ WebsiteSetup:
   environment:
     STAGE_NAME: ${sls:stage}
     CORE_TABLE_NAME: ${self:custom.core_table_name}
-    STUDIO_ORIGIN: "https://app.danceengine.co.uk"
+    # Where the editor is opened from: live, and a developer's machine.
+    STUDIO_ORIGINS: "https://app.danceengine.co.uk https://local.danceengine.co.uk"
     # Empty when not set up yet, so other deploys aren't blocked: the setup then stops before it changes anything.
     SANITY_ORGANISATION_ID: ${ssm:/danceengine/sanity/organisation_id, ''}
     SANITY_MANAGEMENT_TOKEN: ${ssm:/danceengine/sanity/management_token, ''}

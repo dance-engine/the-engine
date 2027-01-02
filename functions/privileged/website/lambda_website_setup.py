@@ -30,7 +30,7 @@ logger.setLevel("INFO")
 CORE_TABLE_NAME = os.environ.get('CORE_TABLE_NAME') or (_ for _ in ()).throw(KeyError("Environment variable 'CORE_TABLE_NAME' not found"))
 # Solo and its Edge Config are shared by every stage, so only prod changes them.
 UPDATE_SOLO = os.environ.get("STAGE_NAME") == "prod"
-STUDIO_ORIGIN = os.environ.get("STUDIO_ORIGIN", "")
+STUDIO_ORIGINS = os.environ.get("STUDIO_ORIGINS", "").split()
 SANITY_ORGANISATION_ID = os.environ.get("SANITY_ORGANISATION_ID", "")
 SANITY_MANAGEMENT_TOKEN = os.environ.get("SANITY_MANAGEMENT_TOKEN", "")
 SANITY_ADMIN_EMAIL = os.environ.get("SANITY_ADMIN_EMAIL", "")
@@ -189,6 +189,12 @@ class SoloLock:
 # ---------------------------------------------------------------------------
 
 def create_project(record: dict, context):
+    if record.get("existing_project"):
+        status, project = sanity("GET", f"/projects/{record['project_id']}", allow=(401, 403, 404))
+        if status != 200 or project.get("organizationId") != SANITY_ORGANISATION_ID:
+            raise SetupError("That project isn't in Dance Engine's Sanity organisation. Check the project ID.")
+        return
+
     # The id is ours and saved first, so a retry finds the project rather than making another.
     if not record.get("project_id"):
         letters = string.ascii_lowercase
@@ -211,16 +217,35 @@ def create_project(record: dict, context):
 
 
 def create_dataset(record: dict, context):
+    if record.get("existing_project"):
+        datasets = sanity("GET", f"/projects/{record['project_id']}/datasets")[1]
+        dataset = next((dataset for dataset in datasets if dataset.get("name") == DATASET), None)
+        if not dataset:
+            raise SetupError(f"That project has no {DATASET} dataset.")
+        if dataset.get("aclMode") != "public":
+            raise SetupError(f"That project's {DATASET} dataset isn't public, so the website couldn't read it.")
+        return
+
     sanity("PUT", f"/projects/{record['project_id']}/datasets/{DATASET}", {"aclMode": "public"}, allow=(409,))
 
 
 def allow_studio(record: dict, context):
-    sanity("POST", f"/projects/{record['project_id']}/cors", {"origin": STUDIO_ORIGIN, "allowCredentials": True}, allow=(409,))
+    for origin in STUDIO_ORIGINS:
+        sanity("POST", f"/projects/{record['project_id']}/cors", {"origin": origin, "allowCredentials": True}, allow=(409,))
 
 
 def create_webhook(record: dict, context):
     project_id = record["project_id"]
-    call("POST", f"https://{project_id}.api.sanity.io/v2025-02-19/hooks/projects/{project_id}", SANITY_MANAGEMENT_TOKEN, {
+    hooks = f"https://{project_id}.api.sanity.io/v2025-02-19/hooks/projects/{project_id}"
+    if record.get("existing_project"):
+        # Sanity only lets the token manage webhooks in projects it created. Without one, changes still show on the
+        # website, just about a minute later.
+        status, existing = call("GET", hooks, SANITY_MANAGEMENT_TOKEN, allow=(401, 403))
+        if status != 200:
+            return "skipped"
+        if any("/api/sanity/revalidate" in (hook.get("url") or "") for hook in existing):
+            return
+    call("POST", hooks, SANITY_MANAGEMENT_TOKEN, {
         "type": "document",
         "name": "Refresh the website",
         "url": SANITY_WEBHOOK_URL,
@@ -239,6 +264,8 @@ def create_webhook(record: dict, context):
 
 def add_content(record: dict, context):
     """Site settings, which every page links to, and an unpublished home page to start from."""
+    if record.get("existing_project"):
+        return "skipped"
     call("POST", f"https://{record['project_id']}.api.sanity.io/v2026-08-01/data/mutate/{DATASET}", SANITY_MANAGEMENT_TOKEN, {
         "mutations": [
             {"createIfNotExists": {
@@ -264,7 +291,11 @@ def send_invites(record: dict, context):
     path = f"{SANITY_ACCESS_API}/project/{record['project_id']}/invites"
     pending = call("GET", path, SANITY_MANAGEMENT_TOKEN)[1].get("data") or []
     invited = {*record.get("invited", []), *(str(invite.get("email", "")).lower() for invite in pending)}
-    for email in dict.fromkeys([SANITY_ADMIN_EMAIL.lower(), record["editor_email"]]):
+    # An existing project already has its people: only invite someone if asked to.
+    emails = [record["editor_email"]] if record.get("existing_project") else [SANITY_ADMIN_EMAIL.lower(), record["editor_email"]]
+    if not any(emails):
+        return "skipped"
+    for email in dict.fromkeys(emails):
         if email not in invited:
             call("POST", path, SANITY_MANAGEMENT_TOKEN, {"email": email, "role": "administrator"})
         save(record, invited=[*record.get("invited", []), email])
@@ -375,9 +406,13 @@ def read_solo_config() -> dict:
 
 
 def check_not_connected(record: dict):
-    existing = (read_solo_config().get("sanityProjects") or {}).get(record["organisation"])
+    projects = read_solo_config().get("sanityProjects") or {}
+    existing = projects.get(record["organisation"])
     if existing and existing.get("projectId") != record.get("project_id"):
         raise SetupError("This organisation already has a website.")
+    for organisation, project in projects.items():
+        if organisation != record["organisation"] and project.get("projectId") == record.get("project_id"):
+            raise SetupError("That Sanity project is already another organisation's website.")
 
 
 def connect_website(record: dict, context):
@@ -417,7 +452,7 @@ RUN = {
 
 def check_settings():
     """Everything needed, before anything is created."""
-    needed = ["STUDIO_ORIGIN", "SANITY_ORGANISATION_ID", "SANITY_MANAGEMENT_TOKEN", "SANITY_ADMIN_EMAIL",
+    needed = ["STUDIO_ORIGINS", "SANITY_ORGANISATION_ID", "SANITY_MANAGEMENT_TOKEN", "SANITY_ADMIN_EMAIL",
               "SANITY_WEBHOOK_URL", "SANITY_WEBHOOK_SECRET"]
     if UPDATE_SOLO:
         needed += ["VERCEL_API_TOKEN", "VERCEL_SOLO_PROJECT_ID", "VERCEL_EDGE_CONFIG_ID"]
@@ -436,7 +471,7 @@ def run_setup(record: dict, context):
             if steps.get("preview_token") != "done":
                 read_tokens() # find out now if they can't be, not after the invites have gone
         for current, _ in STEPS:
-            if steps.get(current) == "done":
+            if steps.get(current) == "done" or (steps.get(current) == "skipped" and current not in SOLO_STEPS):
                 continue
             if current in SOLO_STEPS and not UPDATE_SOLO:
                 steps[current] = "skipped"
@@ -444,8 +479,7 @@ def run_setup(record: dict, context):
                 continue
             steps[current] = "running"
             save(record, steps=steps)
-            RUN[current](record, context)
-            steps[current] = "done"
+            steps[current] = RUN[current](record, context) or "done" # or "skipped"
             save(record, steps=steps)
         save(record, status="complete")
         logger.info("Website set up for %s", record["organisation"])

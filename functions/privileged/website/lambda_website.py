@@ -70,22 +70,35 @@ def start_setup(organisation: str, request: CreateWebsiteRequest, actor: str):
     if previous and is_running(previous):
         return make_response(409, {"message": "This organisation's website is already being set up."})
 
+    project_id = (request.project_id or "").strip()
+    site_name = (request.site_name or "").strip()
+    editor_email = (request.editor_email or "").strip().lower()
+    if not project_id and not (site_name and editor_email):
+        return make_response(400, {"message": "A new website needs a site name and an editor's email."})
+
+    # Carry on with the same project, but start afresh if they've switched to or from an existing one.
+    was_existing = bool(previous and previous.get("existing_project"))
+    same_project = previous and (previous.get("project_id") == project_id if project_id else not was_existing)
+    carried_on = previous if same_project else {}
+
     timestamp = now_iso()
     record = {
         "created_at": timestamp,
         "steps": {},
-        **(previous or {}),
+        **carried_on,
         **website_key(organisation),
         "entity_type": "WEBSITE",
         "organisation": organisation,
-        "site_name": request.site_name.strip(),
-        "editor_email": request.editor_email.strip().lower(),
+        "site_name": site_name,
+        "editor_email": editor_email,
         "status": "requested",
         "run_id": uuid.uuid4().hex,
         "started_at": timestamp,
         "updated_at": timestamp,
     }
     record.pop("error", None)
+    if project_id and not same_project:
+        record.update(project_id=project_id, existing_project=True)
 
     # Only if nobody else started one since the read above.
     condition = (

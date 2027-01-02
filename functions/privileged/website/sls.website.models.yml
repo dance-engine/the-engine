@@ -8,17 +8,20 @@ CreateWebsiteRequest:
       schema:
         $schema: "http://json-schema.org/draft-04/schema#"
         type: object
-        required: ["site_name", "editor_email"]
         properties:
           site_name:
             type: string
             minLength: 2
             maxLength: 80
-            description: "Name of the website and its Sanity project"
+            description: "Name of the website and its Sanity project. Needed for a new project"
           editor_email:
             type: string
             pattern: '^\s*[^@\s]+@[^@\s]+\.[^@\s]+\s*$'
-            description: "Who to invite to edit the website"
+            description: "Who to invite to edit the website. Needed for a new project"
+          project_id:
+            type: string
+            pattern: '^\s*[a-z0-9]+\s*$'
+            description: "An existing Sanity project to connect, instead of creating one"
 
 WebsiteSetupResponse:
   name: "WebsiteSetupResponse"
@@ -43,6 +46,8 @@ WebsiteSetupResponse:
             type: string
           projectId:
             type: string
+          existingProject:
+            type: boolean
           updatedAt:
             type: string
           steps:

@@ -10,16 +10,21 @@ from pydantic import BaseModel, Field
 
 
 class CreateWebsiteRequest(BaseModel):
-    site_name: str = Field(
-        ...,
-        description='Name of the website and its Sanity project',
+    site_name: Optional[str] = Field(
+        None,
+        description='Name of the website and its Sanity project. Needed for a new project',
         max_length=80,
         min_length=2,
     )
-    editor_email: str = Field(
-        ...,
-        description='Who to invite to edit the website',
+    editor_email: Optional[str] = Field(
+        None,
+        description='Who to invite to edit the website. Needed for a new project',
         pattern='^\\s*[^@\\s]+@[^@\\s]+\\.[^@\\s]+\\s*$',
+    )
+    project_id: Optional[str] = Field(
+        None,
+        description='An existing Sanity project to connect, instead of creating one',
+        pattern='^\\s*[a-z0-9]+\\s*$',
     )
 
 
@@ -51,6 +56,7 @@ class WebsiteSetupResponse(BaseModel):
     site_name: Optional[str] = Field(None, alias='siteName')
     editor_email: Optional[str] = Field(None, alias='editorEmail')
     project_id: Optional[str] = Field(None, alias='projectId')
+    existing_project: Optional[bool] = Field(None, alias='existingProject')
     updated_at: Optional[str] = Field(None, alias='updatedAt')
     steps: Optional[List[Step]] = None
 

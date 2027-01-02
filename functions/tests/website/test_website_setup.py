@@ -4,6 +4,7 @@ solo's shared settings (every site's preview tokens and Edge Config) are never l
 """
 import json
 import os
+from datetime import datetime, timedelta, timezone
 from unittest import mock
 
 import pytest
@@ -86,7 +87,7 @@ def test_two_people_starting_at_once(stored):
     assert not stored[2].called
 
 
-@pytest.mark.parametrize("body", [{}, {"site_name": "Demo", "editor_email": "nope"}])
+@pytest.mark.parametrize("body", [{}, {"site_name": "Demo"}, {"site_name": "Demo", "editor_email": "nope"}, {"project_id": "../x"}])
 def test_bad_request(stored, body):
     assert api.lambda_handler(request("POST", body={**body, "x": 1}), None)["statusCode"] == 400
 
@@ -95,6 +96,46 @@ def test_unknown_or_archived_organisation(stored):
     assert api.lambda_handler(request("POST", organisation="other", body=BODY), None)["statusCode"] == 404
     stored[0]["ORG#demo"]["status"] = "archived"
     assert api.lambda_handler(request("POST", body=BODY), None)["statusCode"] == 404
+
+
+def start(body):
+    return api.lambda_handler(request("POST", body=body), None)["statusCode"]
+
+
+def test_connect_needs_only_the_project(stored):
+    assert start({"project_id": " abc123 "}) == 202
+    record = stored[0]["WEBSITE#demo"]
+    assert record["project_id"] == "abc123" and record["existing_project"] is True
+
+
+def test_switching_between_new_and_existing_starts_afresh(stored):
+    stored[0]["WEBSITE#demo"] = website(status="failed", project_id="made1", steps={"project": "done"}, invited=["a@b.c"], deployment_id="d1")
+    assert start({"project_id": "abc123"}) == 202
+    record = stored[0]["WEBSITE#demo"]
+    assert (record["project_id"], record["steps"]) == ("abc123", {}) and not {"invited", "deployment_id"} & set(record)
+
+    record.update(status="failed", steps={"project": "done"})
+    assert start({"project_id": "abc123"}) == 202
+    assert stored[0]["WEBSITE#demo"]["steps"] == {"project": "done"}
+
+    stored[0]["WEBSITE#demo"]["status"] = "failed"
+    assert start(BODY) == 202
+    record = stored[0]["WEBSITE#demo"]
+    assert record["steps"] == {} and "project_id" not in record and "existing_project" not in record
+
+
+def test_connecting_the_project_it_made_carries_on(stored):
+    stored[0]["WEBSITE#demo"] = website(status="failed", project_id="made1", steps={"project": "done"})
+    assert start({"project_id": "made1"}) == 202
+    assert stored[0]["WEBSITE#demo"]["steps"] == {"project": "done"}
+
+
+def test_a_missed_event_can_be_retried_sooner(stored):
+    three_minutes_ago = (datetime.now(timezone.utc) - timedelta(minutes=3)).isoformat()
+    stored[0]["WEBSITE#demo"] = website(started_at=three_minutes_ago)
+    assert start(BODY) == 409
+    stored[0]["WEBSITE#demo"]["status"] = "requested"
+    assert start(BODY) == 202
 
 
 def test_a_run_that_died_shows_as_failed(stored):
@@ -117,6 +158,8 @@ class Services:
         self.solo = {"domains": {"demo": ["demo.example"]}, "themes": {}, "sanityProjects": {"other": {"projectId": "old1", "dataset": "production"}}}
         self.ready = {"readyState": "READY", "readySubstate": "PROMOTED"}
         self.fail = None
+        self.datasets = [{"name": "production", "aclMode": "public"}]
+        self.hooks = (200, [])
         self.lose_first_write = False
 
     def made(self, method, part):
@@ -129,6 +172,10 @@ class Services:
             raise setup.SetupError("failed on purpose")
         if "sanity.io" in url:
             assert token == "sanity-token"
+            if method == "GET" and url.endswith("/datasets"):
+                return 200, self.datasets
+            if method == "GET" and "/hooks/" in url:
+                return self.hooks
             if url.endswith("/projects"):
                 self.projects[body["id"]] = {"id": body["id"], "organizationId": body["organizationId"]}
                 return 201, self.projects[body["id"]]
@@ -169,7 +216,7 @@ class Services:
 
 
 SETTINGS = {
-    "UPDATE_SOLO": True, "STUDIO_ORIGIN": "https://core.example", "SANITY_ORGANISATION_ID": "org1",
+    "UPDATE_SOLO": True, "STUDIO_ORIGINS": ["https://core.example", "https://local.example"], "SANITY_ORGANISATION_ID": "org1",
     "SANITY_MANAGEMENT_TOKEN": "sanity-token", "SANITY_ADMIN_EMAIL": "team@example.com",
     "SANITY_WEBHOOK_URL": "https://solo.example/api/sanity/revalidate", "SANITY_WEBHOOK_SECRET": "secret",
     "VERCEL_API_TOKEN": "vercel-token", "VERCEL_TEAM_ID": "team1", "VERCEL_SOLO_PROJECT_ID": "solo",
@@ -286,6 +333,51 @@ def test_existing_website_is_left_alone(services):
     record = run(website())
     assert "already has a website" in record["error"]
     assert not services.projects and services.solo["sanityProjects"]["demo"]["projectId"] == "theirs"
+
+
+def connect(services, **fields):
+    services.projects.setdefault("mine1", {"id": "mine1", "organizationId": "org1"})
+    return run(website(project_id="mine1", existing_project=True, site_name="", editor_email="", **fields))
+
+
+def test_connect_existing_project(services):
+    record = connect(services)
+    assert record["status"] == "complete", record.get("error")
+    assert record["steps"]["content"] == record["steps"]["invites"] == "skipped"
+    assert list(services.projects) == ["mine1"] and not services.invites and not services.made("POST", "/mutate/")
+    assert not services.made("PUT", "/datasets/")
+    assert json.loads(services.tokens) == {"old1": "old-token", "mine1": "new-token"}
+    assert services.solo["sanityProjects"]["demo"] == {"projectId": "mine1", "dataset": "production"}
+
+
+def test_connect_keeps_a_saved_token(services):
+    services.tokens = '{"old1": "old-token", "mine1": "its-token"}'
+    assert connect(services)["status"] == "complete"
+    assert not services.made("POST", "/tokens") and json.loads(services.tokens)["mine1"] == "its-token"
+
+
+@pytest.mark.parametrize("hooks,step,made", [
+    ((401, {}), "skipped", 0), ((200, [{"url": "https://x.example/api/sanity/revalidate"}]), "done", 0), ((200, []), "done", 1),
+])
+def test_connect_webhook(services, hooks, step, made):
+    services.hooks = hooks
+    record = connect(services)
+    assert record["status"] == "complete" and record["steps"]["webhook"] == step
+    assert len(services.made("POST", "/hooks/")) == made
+
+
+@pytest.mark.parametrize("change,error", [
+    (lambda s: s.projects.update(mine1={"id": "mine1", "organizationId": "someone-else"}), "isn't in Dance Engine's"),
+    (lambda s: s.datasets.clear(), "no production dataset"),
+    (lambda s: s.datasets[0].update(aclMode="private"), "isn't public"),
+    (lambda s: s.solo["sanityProjects"].update(other={"projectId": "mine1", "dataset": "production"}), "another organisation's"),
+])
+def test_connect_refuses_unusable_projects(services, change, error):
+    change(services)
+    before = json.dumps(services.solo)
+    record = connect(services)
+    assert error in record["error"]
+    assert json.dumps(services.solo) == before and not services.made("POST", "")
 
 
 def test_missing_settings_stop_it(services):

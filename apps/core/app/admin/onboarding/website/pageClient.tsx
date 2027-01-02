@@ -20,6 +20,7 @@ export type WebsiteSetup = {
   siteName?: string;
   editorEmail?: string;
   projectId?: string | null;
+  existingProject?: boolean;
   steps: WebsiteStep[];
 };
 
@@ -29,7 +30,7 @@ const STEP_MARKS: Record<WebsiteStep["status"], { mark: string; text: string; cl
   pending: { mark: "○", text: "Waiting", className: "text-gray-400 dark:text-gray-500" },
   running: { mark: "…", text: "In progress", className: "text-blue-700 dark:text-blue-300" },
   done: { mark: "✓", text: "Done", className: "text-green-700 dark:text-green-300" },
-  skipped: { mark: "–", text: "Skipped: only the live setup changes the websites", className: "text-gray-500 dark:text-gray-400" },
+  skipped: { mark: "–", text: "Skipped", className: "text-gray-500 dark:text-gray-400" },
   failed: { mark: "✕", text: "Failed", className: "text-red-700 dark:text-red-300" },
 };
 
@@ -57,12 +58,16 @@ const OnboardingWebsitePageClient = ({
   // A 404 (not set up yet) comes back as its message, without any steps.
   const setup = isSetup(data) ? data : null;
 
+  const [useExisting, setUseExisting] = useState<boolean | null>(null);
+  const [projectId, setProjectId] = useState<string | null>(null);
   const [siteName, setSiteName] = useState<string | null>(null);
   const [editorEmail, setEditorEmail] = useState<string | null>(null);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
 
-  const siteNameValue = siteName ?? setup?.siteName ?? nameFromHypenated(organisation);
+  const useExistingValue = useExisting ?? setup?.existingProject ?? false;
+  const projectIdValue = projectId ?? (setup?.existingProject ? setup.projectId : null) ?? "";
+  const siteNameValue = siteName ?? (setup?.siteName || null) ?? nameFromHypenated(organisation);
   const editorEmailValue = editorEmail ?? setup?.editorEmail ?? "";
   const canSubmit = !setup || setup.status === "failed";
 
@@ -76,7 +81,11 @@ const OnboardingWebsitePageClient = ({
       const response = await fetch(endpoint, {
         method: "POST",
         headers: { "Content-Type": "application/json", Authorization: `Bearer ${await getToken()}` },
-        body: JSON.stringify({ site_name: siteNameValue, editor_email: editorEmailValue }),
+        body: JSON.stringify(
+          useExistingValue
+            ? { project_id: projectIdValue.trim(), ...(editorEmailValue.trim() && { editor_email: editorEmailValue }) }
+            : { site_name: siteNameValue, editor_email: editorEmailValue },
+        ),
       });
       const payload = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -100,7 +109,7 @@ const OnboardingWebsitePageClient = ({
         </p>
         <h1 className="mt-2 text-base font-semibold text-gray-900 dark:text-white">Set up website</h1>
         <p className="mt-2 text-sm text-gray-700 dark:text-dark-secondary">
-          Create the website editor for <span className="font-mono">{organisation}</span> and invite its editor.
+          Create a Sanity project for <span className="font-mono">{organisation}</span>, or connect one it already has.
         </p>
       </div>
 
@@ -125,31 +134,62 @@ const OnboardingWebsitePageClient = ({
             )}
 
             <form onSubmit={handleSubmit} className="space-y-4">
+              <fieldset disabled={!canSubmit || isSubmitting} className="space-y-2 text-sm text-gray-900 dark:text-white">
+                <legend className="font-medium">Sanity project</legend>
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="project" checked={!useExistingValue} onChange={() => setUseExisting(false)} />
+                  Create a new one
+                </label>
+                <label className="flex items-center gap-2">
+                  <input type="radio" name="project" checked={useExistingValue} onChange={() => setUseExisting(true)} />
+                  Connect an existing one
+                </label>
+              </fieldset>
+              {useExistingValue ? (
+                <label className="block text-sm font-medium text-gray-900 dark:text-white">
+                  Project ID
+                  <input
+                    type="text"
+                    required
+                    pattern="\s*[a-z0-9]+\s*"
+                    title="Lowercase letters and numbers, e.g. oilcafsh"
+                    value={projectIdValue}
+                    onChange={(event) => setProjectId(event.target.value)}
+                    disabled={!canSubmit || isSubmitting}
+                    className={`${inputClass} font-mono`}
+                  />
+                  <span className="mt-1 block text-xs font-normal text-gray-500 dark:text-gray-400">
+                    From the project&apos;s page in Sanity. Its content and people are left as they are.
+                  </span>
+                </label>
+              ) : (
+                <label className="block text-sm font-medium text-gray-900 dark:text-white">
+                  Site name
+                  <input
+                    type="text"
+                    required
+                    minLength={2}
+                    maxLength={80}
+                    value={siteNameValue}
+                    onChange={(event) => setSiteName(event.target.value)}
+                    disabled={!canSubmit || isSubmitting}
+                    className={inputClass}
+                  />
+                </label>
+              )}
               <label className="block text-sm font-medium text-gray-900 dark:text-white">
-                Site name
-                <input
-                  type="text"
-                  required
-                  minLength={2}
-                  maxLength={80}
-                  value={siteNameValue}
-                  onChange={(event) => setSiteName(event.target.value)}
-                  disabled={!canSubmit || isSubmitting}
-                  className={inputClass}
-                />
-              </label>
-              <label className="block text-sm font-medium text-gray-900 dark:text-white">
-                Editor&apos;s email
+                Editor&apos;s email{useExistingValue && " (optional)"}
                 <input
                   type="email"
-                  required
+                  required={!useExistingValue}
                   value={editorEmailValue}
                   onChange={(event) => setEditorEmail(event.target.value)}
                   disabled={!canSubmit || isSubmitting}
                   className={inputClass}
                 />
                 <span className="mt-1 block text-xs font-normal text-gray-500 dark:text-gray-400">
-                  They&apos;ll be emailed an invite to Sanity, as an administrator of this website only.
+                  {useExistingValue ? "Only if someone new needs access: they" : "They"}&apos;ll be emailed an invite to
+                  Sanity, as an administrator of this website only.
                 </span>
               </label>
               {canSubmit && (
@@ -158,7 +198,7 @@ const OnboardingWebsitePageClient = ({
                   disabled={isSubmitting}
                   className="rounded-md bg-keppel-on-light px-3 py-2 text-sm font-semibold text-white shadow-sm hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
                 >
-                  {isSubmitting ? "Starting…" : setup ? "Retry" : "Set up website"}
+                  {isSubmitting ? "Starting…" : setup ? "Retry" : useExistingValue ? "Connect website" : "Set up website"}
                 </button>
               )}
             </form>
@@ -181,7 +221,9 @@ const OnboardingWebsitePageClient = ({
                 </ul>
                 {setup.status === "complete" ? (
                   <p className="mt-4 text-sm text-green-800 dark:text-green-300">
-                    Website set up. Switch to this organisation and open Content to start editing.
+                    {setup.steps.some((step) => step.id === "connect" && step.status === "skipped")
+                      ? `Sanity is ready, but the website isn't connected: only the live setup does that. There, connect project ${setup.projectId}.`
+                      : "Website set up. Switch to this organisation and open Content to start editing."}
                   </p>
                 ) : setup.status === "failed" ? (
                   <p className="mt-4 text-sm text-red-700 dark:text-red-300">{setup.error || "The setup failed."}</p>

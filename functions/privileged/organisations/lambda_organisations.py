@@ -14,7 +14,7 @@ from boto3.dynamodb.conditions import Key
 
 ## custom scripts
 from _shared.DecimalEncoder import DecimalEncoder
-from _shared.helpers import make_response
+from _shared.helpers import is_super_admin, make_response
 from _shared.parser import parse_event
 from _shared.naming import generateSlug
 from _pydantic.models.organisation_models import CreateOrganisationRequest, DeleteOrganisationRequest, OrganisationsListResponsePublic, OrganisationsListResponse, Status
@@ -598,6 +598,11 @@ def lambda_handler(event, context):
         raw_path         = event.get("rawPath", "")
         path_params      = event.get("pathParameters") or {}
         organisation_id  = path_params.get("organisationId")
+
+        # Creating organisations and anything to do with their stacks is for super admins, as in /admin in apps/core.
+        # The authoriser can't tell: it lets any organisation's admin through when the path has no {organisation}.
+        if (http_method != "GET" or organisation_id) and not is_super_admin(event):
+            return make_response(403, {"message": "Only super admins can manage organisations."})
 
         # POST /organisations/{organisationId}/delete-stack
         if http_method == "POST" and raw_path.endswith("/delete-stack") and organisation_id:

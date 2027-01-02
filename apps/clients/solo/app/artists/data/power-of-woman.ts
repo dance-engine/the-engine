@@ -1,12 +1,6 @@
-export type ArtistType = {
-  name: string;
-  bio: string[];
-  image: string;
-  handle: string;
-  instagram: string;
-};
+import type { ArtistType } from ".";
 
-export const artists: Record<string, ArtistType> = {
+export const powerOfWomanArtists: Record<string, ArtistType> = {
   robyn: {
     name: "Robyn Body Wisdom",
     bio: [

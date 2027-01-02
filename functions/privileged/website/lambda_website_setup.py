@@ -331,7 +331,7 @@ def save_preview_token(record: dict, context):
             return
 
         # Labels must be unique in a project, and Sanity only shows a token once.
-        _, created = sanity("POST", f"/projects/{project_id}/tokens?sendNotification=false", {
+        _, created = sanity("POST", f"/projects/{project_id}/tokens", {
             "label": f"Website previews {record['run_id'][:8]}",
             "roleName": "viewer",
         })

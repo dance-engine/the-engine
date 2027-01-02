@@ -1,10 +1,17 @@
+import type { Metadata } from 'next';
 import { headers } from 'next/headers';
 import { format } from 'date-fns/format';
 import { OrganisationType } from '@dance-engine/schemas/organisation';
 import Header from '@/components/header/Header';
 import DanceEngineFooter from '@/components/footer/DanceEngine';
-import { artists } from './artists-data';
+import { SanityContentRoute, getSanityPageMetadata } from '@/components/content/SanityContentRoute';
+import { getArtists } from './data';
 import Link from 'next/link';
+
+export async function generateMetadata(): Promise<Metadata> {
+  const orgSlug = (await headers()).get('x-site-org') || 'default-org';
+  return getArtists(orgSlug) ? {} : getSanityPageMetadata(orgSlug, 'artists');
+}
 
 const ArtistsListPage = async () => {  
 
@@ -18,6 +25,10 @@ const ArtistsListPage = async () => {
     `;
   const h = await headers();
   const orgSlug = h.get('x-site-org') || 'default-org';
+  const artists = getArtists(orgSlug);
+  // This page takes the address from app/[slug], so show the organisation's own content page here if it has one.
+  if (!artists) return <SanityContentRoute organisation={orgSlug} slug="artists" />;
+
   const theme = h.get('x-site-theme') || 'default';
   const ORGS_API_URL = `${process.env.NEXT_PUBLIC_DANCE_ENGINE_API}/public/organisations`
   const orgs_res = await fetch(ORGS_API_URL, { cache: 'force-cache', next: { revalidate: 120, tags: [format(new Date(), 'yyyy-MM-ddTHH:mm:ss.SSSxxx')] } });

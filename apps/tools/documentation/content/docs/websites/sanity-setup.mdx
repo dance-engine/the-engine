@@ -9,6 +9,8 @@ Create the organisation in Core first. Then start with its slug and [working pri
 
 In **Core → Admin → Sites**, choose **Set up** in the Website column. Enter the site name and the editor's email. The [setup Lambda](https://github.com/dance-engine/the-engine/blob/main/functions/privileged/website/lambda_website_setup.py) then creates the Sanity project, sends the invites, adds the preview token to Solo, redeploys Solo and connects the site. If a step fails, **Retry** carries on from it. Only production changes Solo: other stages create the Sanity project and skip the last three steps.
 
+To use a project that already exists, choose **Connect an existing one** and enter its project ID. It must be in Dance Engine's Sanity organisation with a public `production` dataset. Its content and people are left alone. One project serves both preview and live, because every stage reads the same Edge Config. If you tried the setup outside production first, connect that project in production instead of creating another. Sanity only lets the setup manage webhooks in projects it created, so the webhook step may be skipped for older ones. Their changes take about a minute to show until you add the webhook by hand.
+
 The Lambda reads these SSM parameters when it's deployed. Store the tokens and the secret as SecureStrings.
 
 | Parameter | Value |

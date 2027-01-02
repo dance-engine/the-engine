@@ -4,7 +4,6 @@ import {
   setOrgAccountUrl,
   setOrgDomains,
   setOrgRedirects,
-  setOrgSanityProject,
   setOrgTheme,
 } from "@dance-engine/utils/solo-edge-config-write";
 
@@ -97,26 +96,9 @@ export async function PATCH(request: Request, { params }: RouteContext) {
         );
         break;
 
-      case "sanityProject": {
-        const project = value as { projectId?: unknown; dataset?: unknown } | null;
-        if (
-          project !== null &&
-          (typeof project !== "object" ||
-            typeof project.projectId !== "string" ||
-            typeof project.dataset !== "string")
-        ) {
-          return badRequest("sanityProject must be { projectId, dataset } or null");
-        }
-        await setOrgSanityProject(
-          org,
-          project && { projectId: project.projectId as string, dataset: project.dataset as string },
-        );
-        break;
-      }
-
       default:
         return badRequest(
-          "area must be one of: domains, theme, redirects, accountUrl, sanityProject",
+          "area must be one of: domains, theme, redirects, accountUrl",
         );
     }
 
